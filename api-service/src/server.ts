@@ -16,6 +16,7 @@ import { todayRoute } from './routes/fortune/today.js';
 import { healthzRoute } from './routes/healthz.js';
 import { classifyRoute } from './routes/intent/classify.js';
 import { avatarRoute } from './routes/me/avatar.js';
+import { phoneChangeRoute } from './routes/me/phone/change.js';
 import { profilesRoute } from './routes/me/profiles.js';
 
 const app = new Hono();
@@ -44,6 +45,7 @@ app.route('/conversations', conversationsByIdRoute);
 app.route('/fortune/today', todayRoute);
 app.route('/intent/classify', classifyRoute);
 app.route('/me/avatar', avatarRoute);
+app.route('/me/phone/change', phoneChangeRoute);
 app.route('/me/profiles', profilesRoute);
 
 const port = Number(process.env.PORT ?? 8787);
