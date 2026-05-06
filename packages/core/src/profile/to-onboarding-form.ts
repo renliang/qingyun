@@ -1,4 +1,3 @@
-import "server-only";
 import type { Profile } from "@occult/db/schema";
 import type { OnboardingForm } from "@/app/onboarding/_components/schema";
 import { findCity } from "@occult/core/regions/data";

@@ -1,4 +1,3 @@
-import "server-only";
 import type { BaziChartV2 } from "@occult/core/bazi/chart";
 
 /**

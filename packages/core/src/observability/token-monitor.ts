@@ -1,4 +1,3 @@
-import "server-only";
 import { and, desc, gte, lte, sum } from "drizzle-orm";
 import { getDb } from "@occult/db/client";
 import { messages } from "@occult/db/schema";

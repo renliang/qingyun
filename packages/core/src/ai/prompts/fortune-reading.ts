@@ -1,4 +1,3 @@
-import "server-only";
 import type { DailyDim7, DimensionScores7 } from "@occult/core/fortune/daily-7dim";
 import type { Attributes } from "@occult/core/fortune/attributes";
 

@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./session": "./src/session.ts",
+    "./session-keys": "./src/session-keys.ts",
     "./cookie-flags": "./src/cookie-flags.ts",
     "./phone-otp": "./src/phone-otp.ts",
     "./ensure-placeholder-profile": "./src/ensure-placeholder-profile.ts",

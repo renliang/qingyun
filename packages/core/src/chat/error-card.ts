@@ -1,4 +1,3 @@
-import "server-only";
 
 /**
  * 统一错误兜底（M2.28, spec §4.4 error_card）

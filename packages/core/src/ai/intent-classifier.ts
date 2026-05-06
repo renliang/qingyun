@@ -1,4 +1,3 @@
-import "server-only";
 import { classifyIntent as classifyIntentCore, type LlmIntentCall, type IntentClassification } from "./intent";
 import { chat } from "./client";
 import type { Intent } from "@/types/domain";

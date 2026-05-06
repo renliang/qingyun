@@ -1,4 +1,3 @@
-import "server-only";
 import type { MeihuaV2Result } from "@occult/core/divination/meihua-v2";
 
 /**

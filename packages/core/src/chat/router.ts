@@ -1,4 +1,3 @@
-import "server-only";
 import { desc, eq } from "drizzle-orm";
 import type { ModelMessage } from "ai";
 import { getDb } from "@occult/db/client";

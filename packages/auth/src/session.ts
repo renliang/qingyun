@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import type { NextResponse } from "next/server";
 import { shouldSecureCookie } from "./cookie-flags";
+import { SESSION_COOKIE_KEY } from "./session-keys";
 
 /**
  * 微信绑定的 session（V2.0）
@@ -13,7 +14,7 @@ import { shouldSecureCookie } from "./cookie-flags";
  *
  * V1.0 的匿名 proxy.ts 已废弃 — V2.0 不再 bootstrap 匿名用户。
  */
-export const SESSION_COOKIE_KEY = "qy_uid";
+export { SESSION_COOKIE_KEY } from "./session-keys";
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
 export async function getCurrentUserId(): Promise<string | null> {

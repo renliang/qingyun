@@ -1,4 +1,3 @@
-import "server-only";
 import type { SpecLevel } from "@occult/core/divination/slip-level";
 
 /**

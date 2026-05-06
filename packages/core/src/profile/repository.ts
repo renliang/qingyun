@@ -1,4 +1,3 @@
-import "server-only";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { getDb } from "@occult/db/client";
 import { profiles, type Profile } from "@occult/db/schema";
