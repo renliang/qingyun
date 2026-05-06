@@ -1,0 +1,26 @@
+import { serve } from '@hono/node-server';
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import { logger } from 'hono/logger';
+import { errorHandler } from './middleware/error-handler.js';
+import { healthzRoute } from './routes/healthz.js';
+
+const app = new Hono();
+
+app.use('*', logger());
+app.use(
+  '*',
+  cors({
+    origin: (origin) =>
+      origin === 'http://localhost:3000' ? origin : null,
+    credentials: true,
+  }),
+);
+app.onError(errorHandler);
+
+app.route('/healthz', healthzRoute);
+
+const port = Number(process.env.PORT ?? 8787);
+console.log(`[api-service] listening on :${port}`);
+
+serve({ fetch: app.fetch, port });
