@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Noto_Serif_SC, Noto_Sans_SC, Ma_Shan_Zheng } from "next/font/google";
-import { cn } from "@/lib/utils";
+import { cn } from "@occult/core/utils";
 import { Toaster } from "@/components/ui/sonner";
 import { AppShell } from "@/components/layout";
 import { LoginSheet } from "@/components/auth/LoginSheet";

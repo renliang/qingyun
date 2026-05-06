@@ -22,7 +22,7 @@ import { requireUserId, UnauthenticatedError } from "@/lib/auth/session";
 import { sendOtp, verifyOtp } from "@/lib/auth/phone-otp";
 import { getDb } from "@/lib/db/client";
 import { phoneBind, users } from "@/lib/db/schema";
-import { resetEnvCache } from "@/lib/env";
+import { resetEnvCache } from "@occult/core/env";
 import { eq } from "drizzle-orm";
 
 /**

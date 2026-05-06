@@ -6,15 +6,15 @@ vi.mock("@/lib/auth/session", () => ({
   ensureUserId: vi.fn(async () => "user-1"),
 }));
 
-vi.mock("@/lib/ai/check-rate-limit", () => ({
+vi.mock("@occult/core/ai/check-rate-limit", () => ({
   checkRateLimit: vi.fn(async () => ({ allowed: true, used: 0, limit: 30 })),
 }));
 
-vi.mock("@/lib/safety/guard", () => ({
+vi.mock("@occult/core/safety/guard", () => ({
   guardTexts: vi.fn(() => null),
 }));
 
-vi.mock("@/lib/ai/intent-classifier", () => ({
+vi.mock("@occult/core/ai/intent-classifier", () => ({
   classifyIntent: vi.fn(async (text: string) => {
     if (text.includes("抽签") || text.includes("抽灵签")) {
       return { intent: "divination", confidence: 1, source: "keyword" };
@@ -26,7 +26,7 @@ vi.mock("@/lib/ai/intent-classifier", () => ({
   }),
 }));
 
-vi.mock("@/lib/ai/client", () => ({
+vi.mock("@occult/core/ai/client", () => ({
   chat: vi.fn(async () => ({
     textStream: (async function* () {
       yield "好的";
@@ -35,7 +35,7 @@ vi.mock("@/lib/ai/client", () => ({
   })),
 }));
 
-vi.mock("@/lib/ai/summarizer", () => ({
+vi.mock("@occult/core/ai/summarizer", () => ({
   K_RECENT: 6,
   buildPromptMessages: vi.fn(() => [
     { role: "system", content: "S" },
@@ -221,7 +221,7 @@ describe("POST /api/chat — M2.15 SSE 路由", () => {
   });
 
   it("限流命中 → 429 不进 SSE", async () => {
-    const { checkRateLimit } = await import("@/lib/ai/check-rate-limit");
+    const { checkRateLimit } = await import("@occult/core/ai/check-rate-limit");
     (checkRateLimit as unknown as { mockResolvedValueOnce: (v: unknown) => void }).mockResolvedValueOnce({
       allowed: false,
       used: 30,
@@ -239,7 +239,7 @@ describe("POST /api/chat — M2.15 SSE 路由", () => {
   });
 
   it("安全词 guard 拦截 → 不进 SSE", async () => {
-    const { guardTexts } = await import("@/lib/safety/guard");
+    const { guardTexts } = await import("@occult/core/safety/guard");
     (guardTexts as unknown as { mockReturnValueOnce: (v: unknown) => void }).mockReturnValueOnce(
       new Response(JSON.stringify({ error: "blocked" }), {
         status: 422,

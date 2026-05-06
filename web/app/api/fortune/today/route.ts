@@ -3,7 +3,7 @@ import { ensureUserId } from "@/lib/auth/session";
 import {
   fetchTodayFortune,
   NoDefaultProfileError,
-} from "@/lib/fortune/fetch-today";
+} from "@occult/core/fortune/fetch-today";
 
 export const runtime = "nodejs";
 

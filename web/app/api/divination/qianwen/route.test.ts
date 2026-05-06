@@ -6,11 +6,11 @@ vi.mock("@/lib/auth/session", () => ({
   ensureUserId: vi.fn(async () => "user-1"),
 }));
 
-vi.mock("@/lib/ai/check-rate-limit", () => ({
+vi.mock("@occult/core/ai/check-rate-limit", () => ({
   checkRateLimit: vi.fn(async () => ({ allowed: true, used: 0, limit: 30 })),
 }));
 
-vi.mock("@/lib/safety/guard", () => ({
+vi.mock("@occult/core/safety/guard", () => ({
   guardTexts: vi.fn(() => null),
 }));
 
@@ -193,7 +193,7 @@ describe("POST /api/divination/qianwen — error paths", () => {
   });
 
   it("rate limit → 429", async () => {
-    const { checkRateLimit } = await import("@/lib/ai/check-rate-limit");
+    const { checkRateLimit } = await import("@occult/core/ai/check-rate-limit");
     (checkRateLimit as unknown as { mockResolvedValueOnce: (v: unknown) => void }).mockResolvedValueOnce({
       allowed: false,
       used: 30,

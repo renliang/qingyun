@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 
 vi.mock("server-only", () => ({}));
 
-import { resetEnvCache } from "@/lib/env";
+import { resetEnvCache } from "@occult/core/env";
 import { getDb } from "@/lib/db/client";
 import { users, wechatBind, profiles } from "@/lib/db/schema";
 

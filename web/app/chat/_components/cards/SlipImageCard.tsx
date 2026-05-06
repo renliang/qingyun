@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { GlassCard, Sparkle, Divider } from "@/components/su";
-import { cn } from "@/lib/utils";
+import { cn } from "@occult/core/utils";
 import type { SlipLevel } from "@/db/seed/slips-v2";
 
 interface SlipImageCardProps {

@@ -7,7 +7,7 @@ import {
   DimensionDetailCards,
   parseReadingSections,
 } from "./DimensionDetailCards";
-import type { DimensionScores7 } from "@/lib/fortune/daily-7dim";
+import type { DimensionScores7 } from "@occult/core/fortune/daily-7dim";
 
 const SCORES: DimensionScores7 = {
   爱情: 75,

@@ -1,5 +1,5 @@
 import { GlassCard, Sparkle } from "@/components/su";
-import { cn } from "@/lib/utils";
+import { cn } from "@occult/core/utils";
 
 /**
  * 梅花结果卡（设计 §6 MeihuaResultCard，参考 mockup

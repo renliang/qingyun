@@ -7,7 +7,7 @@ import {
 } from "@/components/profile/ProfileCardList";
 import { LoginGate } from "@/components/auth/LoginGate";
 import { requireUserId, UnauthenticatedError } from "@/lib/auth/session";
-import { listProfiles } from "@/lib/profile/repository";
+import { listProfiles } from "@occult/core/profile/repository";
 
 /**
  * /me/profiles — 档案信息列表（参考"轻运阁"极简）

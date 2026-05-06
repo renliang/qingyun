@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "@occult/core/utils";
 
 const COLOR_MAP = {
   lavender: "rgba(201,161,217,0.5)",

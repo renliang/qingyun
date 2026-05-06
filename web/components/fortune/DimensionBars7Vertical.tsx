@@ -1,5 +1,5 @@
-import type { DimensionScores7 } from "@/lib/fortune/daily-7dim";
-import { DAILY_7_DIMS } from "@/lib/fortune/daily-7dim";
+import type { DimensionScores7 } from "@occult/core/fortune/daily-7dim";
+import { DAILY_7_DIMS } from "@occult/core/fortune/daily-7dim";
 
 interface DimensionBars7VerticalProps {
   scores: DimensionScores7;

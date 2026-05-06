@@ -3,12 +3,12 @@ import { and, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { conversations, messages } from "@/lib/db/schema";
 import { ensureUserId } from "@/lib/auth/session";
-import { classifyIntent } from "@/lib/ai/intent-classifier";
-import { checkRateLimit } from "@/lib/ai/check-rate-limit";
-import { guardTexts } from "@/lib/safety/guard";
-import { shouldSummarize, summarize } from "@/lib/ai/summarizer";
-import { routeIntent } from "@/lib/chat/router";
-import { frame, heartbeat, safeEnqueue, SSE_HEADERS } from "@/lib/chat/sse";
+import { classifyIntent } from "@occult/core/ai/intent-classifier";
+import { checkRateLimit } from "@occult/core/ai/check-rate-limit";
+import { guardTexts } from "@occult/core/safety/guard";
+import { shouldSummarize, summarize } from "@occult/core/ai/summarizer";
+import { routeIntent } from "@occult/core/chat/router";
+import { frame, heartbeat, safeEnqueue, SSE_HEADERS } from "@occult/core/chat/sse";
 import type { Intent } from "@/types/domain";
 
 /**

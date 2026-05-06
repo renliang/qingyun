@@ -11,7 +11,7 @@ vi.mock("./client", () => ({
 
 import { getDb } from "@/lib/db/client";
 import { wechatToken } from "@/lib/db/schema";
-import { resetEnvCache } from "@/lib/env";
+import { resetEnvCache } from "@occult/core/env";
 import { wechatFetch } from "./client";
 import { __resetMemCacheForTests, getToken } from "./token-store";
 

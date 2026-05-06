@@ -6,7 +6,7 @@ import {
   deleteProfile,
   ProfileNotFoundError,
   CannotDeleteDefaultProfileError,
-} from "@/lib/profile/repository";
+} from "@occult/core/profile/repository";
 
 /**
  * PUT    /api/me/profiles/[id] — 更新档案；带 is_default=true 时原子切默认档

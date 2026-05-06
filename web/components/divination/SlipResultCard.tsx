@@ -1,8 +1,8 @@
 "use client";
 import * as React from "react";
 import { GlassCard, Sparkle } from "@/components/su";
-import { cn } from "@/lib/utils";
-import { chineseSignature } from "@/lib/util/cn-numerals";
+import { cn } from "@occult/core/utils";
+import { chineseSignature } from "@occult/core/util/cn-numerals";
 import type { SlipLevel } from "@/db/seed/slips-v2";
 
 interface SlipResultCardProps {

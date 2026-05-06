@@ -3,10 +3,10 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { conversations, messages } from "@/lib/db/schema";
 import { ensureUserId } from "@/lib/auth/session";
-import { guardTexts } from "@/lib/safety/guard";
-import { chat } from "@/lib/ai/client";
-import { sanitizeAiOutput } from "@/lib/ai/output-sanitizer";
-import { frame, heartbeat, safeEnqueue, SSE_HEADERS } from "@/lib/chat/sse";
+import { guardTexts } from "@occult/core/safety/guard";
+import { chat } from "@occult/core/ai/client";
+import { sanitizeAiOutput } from "@occult/core/ai/output-sanitizer";
+import { frame, heartbeat, safeEnqueue, SSE_HEADERS } from "@occult/core/chat/sse";
 import { serializeJson } from "@/lib/db/json";
 import {
   bumpConversationActivity,
@@ -14,7 +14,7 @@ import {
   jsonError,
   parseJsonBody,
   requireConversationOwned,
-} from "@/lib/chat/route-helpers";
+} from "@occult/core/chat/route-helpers";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;

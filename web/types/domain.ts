@@ -1,4 +1,4 @@
-import type { Stem, Branch, Wuxing, TenGod } from "@/lib/bazi/stems-branches";
+import type { Stem, Branch, Wuxing, TenGod } from "@occult/core/bazi/stems-branches";
 
 export interface BaziPillar {
   gan: Stem;

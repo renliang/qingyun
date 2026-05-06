@@ -11,9 +11,9 @@ vi.mock("@/lib/auth/session", async (importOriginal) => {
   };
 });
 
-vi.mock("@/lib/profile/repository", async (importOriginal) => {
+vi.mock("@occult/core/profile/repository", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("@/lib/profile/repository")>();
+    await importOriginal<typeof import("@occult/core/profile/repository")>();
   return {
     ...actual,
     listProfiles: vi.fn(),
@@ -33,7 +33,7 @@ import {
   deleteProfile,
   ProfileNotFoundError,
   CannotDeleteDefaultProfileError,
-} from "@/lib/profile/repository";
+} from "@occult/core/profile/repository";
 
 /**
  * M1.9 Route 测试 — 8 必填路径 + 校验细节

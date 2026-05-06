@@ -4,7 +4,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { DimensionBars7 } from "./DimensionBars7";
-import type { DimensionScores7 } from "@/lib/fortune/daily-7dim";
+import type { DimensionScores7 } from "@occult/core/fortune/daily-7dim";
 
 const SAMPLE: DimensionScores7 = {
   爱情: 75,

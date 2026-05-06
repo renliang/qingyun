@@ -1,6 +1,6 @@
 "use client";
 import { GlassCard, Sparkle } from "@/components/su";
-import { cn } from "@/lib/utils";
+import { cn } from "@occult/core/utils";
 
 interface DreamResultCardProps {
   mode: "fast" | "precise";

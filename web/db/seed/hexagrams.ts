@@ -1,4 +1,4 @@
-import { listHexagrams } from "@/lib/meihua/hexagrams";
+import { listHexagrams } from "@occult/core/meihua/hexagrams";
 
 /**
  * 64 卦 seed 数据（spec §3.6 hexagrams 表）

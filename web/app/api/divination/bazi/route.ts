@@ -3,21 +3,21 @@ import { and, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { conversations, messages, profiles } from "@/lib/db/schema";
 import { ensureUserId } from "@/lib/auth/session";
-import { guardTexts } from "@/lib/safety/guard";
-import { chat } from "@/lib/ai/client";
-import { frame, heartbeat, safeEnqueue, SSE_HEADERS } from "@/lib/chat/sse";
+import { guardTexts } from "@occult/core/safety/guard";
+import { chat } from "@occult/core/ai/client";
+import { frame, heartbeat, safeEnqueue, SSE_HEADERS } from "@occult/core/chat/sse";
 import { serializeJson } from "@/lib/db/json";
-import { buildChartV2 } from "@/lib/bazi/chart";
-import { buildBaziPrompt, type V2DivinationDim } from "@/lib/ai/prompts/bazi-interpret";
-import { sanitizeAiOutput } from "@/lib/ai/output-sanitizer";
-import { parsePillarsCache, serializePillars } from "@/lib/profile/bazi-pillars";
+import { buildChartV2 } from "@occult/core/bazi/chart";
+import { buildBaziPrompt, type V2DivinationDim } from "@occult/core/ai/prompts/bazi-interpret";
+import { sanitizeAiOutput } from "@occult/core/ai/output-sanitizer";
+import { parsePillarsCache, serializePillars } from "@occult/core/profile/bazi-pillars";
 import {
   bumpConversationActivity,
   enforceRateLimit,
   jsonError,
   parseJsonBody,
   requireConversationOwned,
-} from "@/lib/chat/route-helpers";
+} from "@occult/core/chat/route-helpers";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;

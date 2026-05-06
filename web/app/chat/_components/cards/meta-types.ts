@@ -7,7 +7,7 @@
 
 import type { SlipLevel } from "@/db/seed/slips-v2";
 import type { BaziPillars, BaziTenGods } from "@/types/domain";
-import type { Wuxing } from "@/lib/bazi/stems-branches";
+import type { Wuxing } from "@occult/core/bazi/stems-branches";
 import type { ErrorCode } from "./ErrorCard";
 import type { LongTaskStage } from "./ProgressLongTaskCard";
 import type { SlipImageLevel } from "./SlipImageFullscreen";

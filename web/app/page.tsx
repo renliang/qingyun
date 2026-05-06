@@ -9,12 +9,12 @@ import { LauncherStack } from "@/components/fortune/LauncherStack";
 import { ProfileSwitcher, type ProfileSwitcherItem } from "@/components/profile/ProfileSwitcher";
 import { LoginGate } from "@/components/auth/LoginGate";
 import { requireUserId, UnauthenticatedError } from "@/lib/auth/session";
-import { listProfiles } from "@/lib/profile/repository";
+import { listProfiles } from "@occult/core/profile/repository";
 import {
   fetchTodayFortune,
   NoDefaultProfileError,
-} from "@/lib/fortune/fetch-today";
-import { getLunarToday } from "@/lib/util/lunar-date";
+} from "@occult/core/fortune/fetch-today";
+import { getLunarToday } from "@occult/core/util/lunar-date";
 
 /**
  * 首页 — 参考"轻运阁"三卡式：FortuneSummaryCard / LuckyAttrsCard / LauncherStack

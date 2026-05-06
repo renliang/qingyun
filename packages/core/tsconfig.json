@@ -1,8 +1,18 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "outDir": "dist",
-    "rootDir": "src"
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "noUncheckedIndexedAccess": false,
+    "baseUrl": ".",
+    "paths": {
+      "@occult/core/*": ["./src/*"],
+      "@/lib/auth/*": ["../../web/lib/auth/*"],
+      "@/lib/db/*": ["../../web/lib/db/*"],
+      "@/lib/wechat/*": ["../../web/lib/wechat/*"],
+      "@/db/seed/*": ["../../web/db/seed/*"],
+      "@/app/*": ["../../web/app/*"],
+      "@/types/*": ["../../web/types/*"]
+    }
   },
   "include": ["src/**/*"]
 }

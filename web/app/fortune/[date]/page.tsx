@@ -9,11 +9,11 @@ import { DeepAskButton } from "@/components/fortune/DeepAskButton";
 import { FortuneScopeNav } from "./_FortuneScopeNav";
 import { LoginGate } from "@/components/auth/LoginGate";
 import { requireUserId, UnauthenticatedError } from "@/lib/auth/session";
-import { listProfiles } from "@/lib/profile/repository";
+import { listProfiles } from "@occult/core/profile/repository";
 import {
   fetchTodayFortune,
   NoDefaultProfileError,
-} from "@/lib/fortune/fetch-today";
+} from "@occult/core/fortune/fetch-today";
 
 /**
  * /fortune/[date] — 参考"轻运阁"运势详情：

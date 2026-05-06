@@ -7,7 +7,7 @@ import { z } from "zod";
 import { GlassCard, Divider } from "@/components/su";
 import { StepShell } from "./StepShell";
 import { toProfilePatch, type OnboardingForm } from "./schema";
-import { apiFetch } from "@/lib/util/api-fetch";
+import { apiFetch } from "@occult/core/util/api-fetch";
 
 // 最小 zod schema — 只校验我们用到的字段。`.passthrough()` 让 M2/M4 增加新字段时
 // 不破坏 onboarding 提交流程。

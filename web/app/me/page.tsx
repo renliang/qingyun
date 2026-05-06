@@ -6,7 +6,7 @@ import { GlassCard } from "@/components/su";
 import { AvatarPicker } from "@/components/profile/AvatarPicker";
 import { LoginGate } from "@/components/auth/LoginGate";
 import { requireUserId, UnauthenticatedError } from "@/lib/auth/session";
-import { listProfiles } from "@/lib/profile/repository";
+import { listProfiles } from "@occult/core/profile/repository";
 import type { Profile } from "@/lib/db/schema";
 
 /**

@@ -7,8 +7,9 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "."),
-      "server-only": path.resolve(__dirname, "lib/test-utils/server-only-stub.ts"),
+      "server-only": path.resolve(__dirname, "../packages/core/src/test-utils/server-only-stub.ts"),
     },
+    dedupe: ["react", "react-dom"],
   },
   test: {
     environment: "jsdom",

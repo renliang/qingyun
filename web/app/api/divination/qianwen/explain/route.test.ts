@@ -6,11 +6,11 @@ vi.mock("@/lib/auth/session", () => ({
   ensureUserId: vi.fn(async () => "user-1"),
 }));
 
-vi.mock("@/lib/ai/check-rate-limit", () => ({
+vi.mock("@occult/core/ai/check-rate-limit", () => ({
   checkRateLimit: vi.fn(async () => ({ allowed: true, used: 0, limit: 30 })),
 }));
 
-vi.mock("@/lib/ai/client", () => ({
+vi.mock("@occult/core/ai/client", () => ({
   chat: vi.fn(async () => ({
     textStream: (async function* () {
       yield "解读";
@@ -181,7 +181,7 @@ describe("POST /api/divination/qianwen/explain — error paths", () => {
   });
 
   it("rate limit → 429", async () => {
-    const { checkRateLimit } = await import("@/lib/ai/check-rate-limit");
+    const { checkRateLimit } = await import("@occult/core/ai/check-rate-limit");
     (checkRateLimit as unknown as { mockResolvedValueOnce: (v: unknown) => void }).mockResolvedValueOnce({
       allowed: false,
       used: 30,
@@ -235,7 +235,7 @@ describe("POST /api/divination/qianwen/explain — error paths", () => {
   });
 
   it("AI timeout → SSE error event with code=ai_timeout retryable=true", async () => {
-    const { chat } = await import("@/lib/ai/client");
+    const { chat } = await import("@occult/core/ai/client");
     (chat as unknown as { mockRejectedValueOnce: (e: Error) => void }).mockRejectedValueOnce(
       new Error("AbortError: timeout exceeded"),
     );

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-vi.mock("@/lib/ai/client", () => ({
+vi.mock("@occult/core/ai/client", () => ({
   chat: vi.fn(async ({ messages }: { messages: Array<{ content: string }> }) => {
     const text = messages[messages.length - 1].content;
     if (/命理|大运/.test(text)) return { text: "bazi", tokensUsed: 5 };

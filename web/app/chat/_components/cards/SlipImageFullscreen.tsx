@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { GlassCard, Sparkle } from "@/components/su";
-import { cn } from "@/lib/utils";
+import { cn } from "@occult/core/utils";
 import { SlipImageRitualOverlay } from "./SlipImageRitualOverlay";
 
 export type SlipImageLevel = "上上" | "上吉" | "中吉" | "中平" | "下下";

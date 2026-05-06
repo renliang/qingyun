@@ -3,7 +3,7 @@
 import { ChevronRight } from "lucide-react";
 import { GlassCard, Sparkle } from "@/components/su";
 import { FunctionIcon, type FunctionIconName } from "@/components/icons/FunctionIcon";
-import { cn } from "@/lib/utils";
+import { cn } from "@occult/core/utils";
 
 type IntentKey = "divination" | "meihua" | "dream" | "bazi";
 

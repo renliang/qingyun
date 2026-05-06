@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
+import { cn } from "@occult/core/utils";
 import { AvatarPicker } from "@/components/profile/AvatarPicker";
 import { StepShell } from "./StepShell";
 import type { OnboardingForm } from "./schema";

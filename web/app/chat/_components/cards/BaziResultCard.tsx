@@ -1,9 +1,9 @@
 "use client";
 import { GlassCard, Sparkle } from "@/components/su";
-import { cn } from "@/lib/utils";
-import { wuxingOf } from "@/lib/bazi/stems-branches";
+import { cn } from "@occult/core/utils";
+import { wuxingOf } from "@occult/core/bazi/stems-branches";
 import type { BaziPillars, BaziTenGods } from "@/types/domain";
-import type { Wuxing, Stem, Branch } from "@/lib/bazi/stems-branches";
+import type { Wuxing, Stem, Branch } from "@occult/core/bazi/stems-branches";
 
 interface BaziChartView {
   pillars: BaziPillars;

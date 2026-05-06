@@ -2,7 +2,7 @@ import Link from "next/link";
 import { GlassCard } from "@/components/su";
 import { ScoreRing } from "./ScoreRing";
 import { DimensionBars7Vertical } from "./DimensionBars7Vertical";
-import type { DimensionScores7 } from "@/lib/fortune/daily-7dim";
+import type { DimensionScores7 } from "@occult/core/fortune/daily-7dim";
 
 interface FortuneSummaryCardProps {
   date: string;

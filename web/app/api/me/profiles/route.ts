@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUserId, UnauthenticatedError } from "@/lib/auth/session";
-import { listProfiles, createProfile } from "@/lib/profile/repository";
+import { listProfiles, createProfile } from "@occult/core/profile/repository";
 
 /**
  * GET /api/me/profiles  — 列出当前用户所有档案（默认档优先，按 created_at 升序）

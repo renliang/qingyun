@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { GlassCard, Sparkle } from "@/components/su";
-import { cn } from "@/lib/utils";
-import { apiFetch } from "@/lib/util/api-fetch";
+import { cn } from "@occult/core/utils";
+import { apiFetch } from "@occult/core/util/api-fetch";
 
 export interface ProfileCardItem {
   id: string;

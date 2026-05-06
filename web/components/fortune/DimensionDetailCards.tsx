@@ -1,5 +1,5 @@
-import type { DailyDim7, DimensionScores7 } from "@/lib/fortune/daily-7dim";
-import { DAILY_7_DIMS } from "@/lib/fortune/daily-7dim";
+import type { DailyDim7, DimensionScores7 } from "@occult/core/fortune/daily-7dim";
+import { DAILY_7_DIMS } from "@occult/core/fortune/daily-7dim";
 import { FunctionIcon, type FunctionIconName } from "@/components/icons/FunctionIcon";
 
 /** 7 home dim → FunctionIcon name 映射（M4.27 复用） */

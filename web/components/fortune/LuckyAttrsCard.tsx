@@ -1,6 +1,6 @@
 import { GlassCard } from "@/components/su";
 import { AttributesGrid8 } from "./AttributesGrid8";
-import type { Attributes } from "@/lib/fortune/attributes";
+import type { Attributes } from "@occult/core/fortune/attributes";
 
 interface LuckyAttrsCardProps {
   attrs: Partial<Attributes>;

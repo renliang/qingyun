@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "@occult/core/utils";
 import { ChoiceCard } from "./cards/ChoiceCard";
 import { FormCard } from "./cards/FormCard";
 import { SlipImageCard } from "./cards/SlipImageCard";

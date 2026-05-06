@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { toast } from "sonner";
-import { apiFetch } from "@/lib/util/api-fetch";
+import { apiFetch } from "@occult/core/util/api-fetch";
 import type { DisplayMessage } from "./MessageBubble";
 import type { CardActionCallback, CardPickCallback, CardSubmitCallback } from "./MessageBubble";
 

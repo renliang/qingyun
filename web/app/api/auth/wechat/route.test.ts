@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { GET } from "./route";
-import { resetEnvCache } from "@/lib/env";
+import { resetEnvCache } from "@occult/core/env";
 
 const ENV_BASELINE = {
   DATABASE_URL: "file:./dev.db",

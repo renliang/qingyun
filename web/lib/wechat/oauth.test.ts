@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { signState, verifyState, buildAuthorizeUrl, exchangeCodeForToken, fetchUserinfo } from "./oauth";
-import { resetEnvCache } from "@/lib/env";
+import { resetEnvCache } from "@occult/core/env";
 
 const ENV_BASELINE = {
   DATABASE_URL: "file:./dev.db",

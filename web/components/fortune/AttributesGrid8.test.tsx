@@ -4,7 +4,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { AttributesGrid8 } from "./AttributesGrid8";
-import type { Attributes } from "@/lib/fortune/attributes";
+import type { Attributes } from "@occult/core/fortune/attributes";
 
 const FULL: Attributes = {
   color: { name: "新柳绿", hex: "#BFD9C2" },

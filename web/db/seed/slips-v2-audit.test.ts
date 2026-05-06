@@ -2,9 +2,9 @@ import { describe, it, expect } from "vitest";
 import { SLIPS_V2 } from "./slips-v2";
 import {
   ALL_FORBIDDEN,
-} from "@/lib/ai/prompts/forbidden-words";
-import { seedToSpecLevel, type SpecLevel } from "@/lib/divination/slip-level";
-import { BASE_WEIGHTS } from "@/lib/divination/slips";
+} from "@occult/core/ai/prompts/forbidden-words";
+import { seedToSpecLevel, type SpecLevel } from "@occult/core/divination/slip-level";
+import { BASE_WEIGHTS } from "@occult/core/divination/slips";
 
 const DIMS = [
   "综合运势",

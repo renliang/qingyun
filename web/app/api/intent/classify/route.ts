@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { classifyIntent } from "@/lib/ai/intent-classifier";
+import { classifyIntent } from "@occult/core/ai/intent-classifier";
 
 export const runtime = "nodejs";
 

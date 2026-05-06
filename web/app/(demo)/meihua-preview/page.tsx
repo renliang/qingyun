@@ -1,7 +1,7 @@
 import { AppHeader } from "@/components/layout";
 import { MeihuaResultCard } from "@/components/divination/MeihuaResultCard";
-import { castByNumbers } from "@/lib/meihua/cast";
-import { interpretMeihua } from "@/lib/meihua/interpret";
+import { castByNumbers } from "@occult/core/meihua/cast";
+import { interpretMeihua } from "@occult/core/meihua/interpret";
 
 /**
  * Design lab：MeihuaResultCard 视觉预览

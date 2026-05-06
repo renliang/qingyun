@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { renderSlipToBuffer, type SlipCategory } from "@/lib/canvas/slip-render";
-import { getSlip, DIVINATION_DIMS } from "@/lib/divination/slips";
+import { renderSlipToBuffer, type SlipCategory } from "@occult/core/canvas/slip-render";
+import { getSlip, DIVINATION_DIMS } from "@occult/core/divination/slips";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;

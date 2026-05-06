@@ -4,8 +4,8 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Camera, Loader2 } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { apiFetch } from "@/lib/util/api-fetch";
+import { cn } from "@occult/core/utils";
+import { apiFetch } from "@occult/core/util/api-fetch";
 
 interface AvatarPickerProps {
   /** 当前头像 URL（已上传的 /api/avatar/xxx 或 null） */

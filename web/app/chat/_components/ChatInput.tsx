@@ -2,9 +2,9 @@
 
 import * as React from "react";
 import { Send } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@occult/core/utils";
 import { Textarea } from "@/components/ui/textarea";
-import { useVisualViewportInset } from "@/lib/util/use-visual-viewport-inset";
+import { useVisualViewportInset } from "@occult/core/util/use-visual-viewport-inset";
 import { IntentChips } from "./IntentChips";
 
 interface ChatInputProps {

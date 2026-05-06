@@ -7,7 +7,7 @@ import { GlassCard, Sparkle } from "@/components/su";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { apiFetch } from "@/lib/util/api-fetch";
+import { apiFetch } from "@occult/core/util/api-fetch";
 
 interface PhoneBindCardProps {
   /** 已绑定的 E.164 号码（已脱敏后端给的字段：+86 138****1234） */

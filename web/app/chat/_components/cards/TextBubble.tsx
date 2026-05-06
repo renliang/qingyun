@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "@occult/core/utils";
 import { Sparkle } from "@/components/su";
 import type { DisplayMessage } from "../MessageBubble";
 

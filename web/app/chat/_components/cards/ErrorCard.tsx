@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { GlassCard } from "@/components/su";
-import { cn } from "@/lib/utils";
+import { cn } from "@occult/core/utils";
 
 export type ErrorCode =
   | "ai_timeout"

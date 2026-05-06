@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@occult/core/utils";
 import {
   Select,
   SelectContent,
@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { REGIONS, findProvince, findCity, type City } from "@/lib/regions/data";
+import { REGIONS, findProvince, findCity, type City } from "@occult/core/regions/data";
 
 export interface RegionPickerValue {
   province: string;

@@ -1,4 +1,4 @@
-import type { Attributes } from "@/lib/fortune/attributes";
+import type { Attributes } from "@occult/core/fortune/attributes";
 
 interface AttributesGrid8Props {
   attrs: Partial<Attributes>;

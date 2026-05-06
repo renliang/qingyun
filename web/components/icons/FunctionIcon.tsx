@@ -13,7 +13,7 @@
  * 命名固定为 FunctionIconName 联合类型，便于上层映射。
  */
 import * as React from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@occult/core/utils";
 
 export type FunctionIconName =
   // launcher

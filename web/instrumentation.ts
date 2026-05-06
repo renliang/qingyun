@@ -13,10 +13,10 @@ export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
 
   // M0.7 Sentry stub
-  const { initSentry } = await import("@/lib/observability/sentry");
+  const { initSentry } = await import("@occult/core/observability/sentry");
   initSentry();
 
   // M0.4 cron registry stub
-  const { startCron } = await import("@/lib/cron");
+  const { startCron } = await import("@occult/core/cron");
   startCron();
 }

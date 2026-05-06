@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { getEnv } from "@/lib/env";
+import { getEnv } from "@occult/core/env";
 import { wechatFetch } from "./client";
 
 /**

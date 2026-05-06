@@ -3,8 +3,8 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { messages, slips } from "@/lib/db/schema";
 import { ensureUserId } from "@/lib/auth/session";
-import { guardTexts } from "@/lib/safety/guard";
-import { pickSlip } from "@/lib/divination/slips";
+import { guardTexts } from "@occult/core/safety/guard";
+import { pickSlip } from "@occult/core/divination/slips";
 import { serializeJson } from "@/lib/db/json";
 import {
   bumpConversationActivity,
@@ -12,7 +12,7 @@ import {
   jsonError,
   parseJsonBody,
   requireConversationOwned,
-} from "@/lib/chat/route-helpers";
+} from "@occult/core/chat/route-helpers";
 
 export const runtime = "nodejs";
 

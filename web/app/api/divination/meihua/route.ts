@@ -3,20 +3,20 @@ import { and, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { conversations, messages, profiles } from "@/lib/db/schema";
 import { ensureUserId } from "@/lib/auth/session";
-import { guardTexts } from "@/lib/safety/guard";
-import { chat } from "@/lib/ai/client";
-import { frame, heartbeat, safeEnqueue, SSE_HEADERS } from "@/lib/chat/sse";
+import { guardTexts } from "@occult/core/safety/guard";
+import { chat } from "@occult/core/ai/client";
+import { frame, heartbeat, safeEnqueue, SSE_HEADERS } from "@occult/core/chat/sse";
 import { serializeJson } from "@/lib/db/json";
-import { meihuaV2 } from "@/lib/divination/meihua-v2";
-import { buildMeihuaPrompt } from "@/lib/ai/prompts/meihua-interpret";
-import { sanitizeAiOutput } from "@/lib/ai/output-sanitizer";
+import { meihuaV2 } from "@occult/core/divination/meihua-v2";
+import { buildMeihuaPrompt } from "@occult/core/ai/prompts/meihua-interpret";
+import { sanitizeAiOutput } from "@occult/core/ai/output-sanitizer";
 import {
   bumpConversationActivity,
   enforceRateLimit,
   jsonError,
   parseJsonBody,
   requireConversationOwned,
-} from "@/lib/chat/route-helpers";
+} from "@occult/core/chat/route-helpers";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;

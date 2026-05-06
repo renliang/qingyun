@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { Divider } from "@/components/su";
-import { cn } from "@/lib/utils";
+import { cn } from "@occult/core/utils";
 import type { SlipImageLevel } from "./SlipImageFullscreen";
 
 export interface SlipReportCardProps {

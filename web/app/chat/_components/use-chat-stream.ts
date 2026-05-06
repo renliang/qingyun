@@ -3,13 +3,13 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { apiFetch } from "@/lib/util/api-fetch";
+import { apiFetch } from "@occult/core/util/api-fetch";
 import {
   consumeSseStream,
   progressStageLabel,
   type SseCardData,
   type SseCallbacks,
-} from "@/lib/chat/sse-client";
+} from "@occult/core/chat/sse-client";
 import type { DisplayMessage } from "./MessageBubble";
 
 interface SubActionJsonResponse {
