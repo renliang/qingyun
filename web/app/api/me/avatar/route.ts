@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { eq } from "drizzle-orm";
-import { requireUserId, UnauthenticatedError } from "@/lib/auth/session";
+import { requireUserId, UnauthenticatedError } from "@occult/auth/session";
 import { getDb } from "@/lib/db/client";
 import { profiles } from "@/lib/db/schema";
 

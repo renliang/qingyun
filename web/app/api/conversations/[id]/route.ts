@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { conversations } from "@/lib/db/schema";
-import { ensureUserId } from "@/lib/auth/session";
+import { ensureUserId } from "@occult/auth/session";
 
 /**
  * DELETE /api/conversations/[id] — 删除会话（含级联 messages + divination_records）

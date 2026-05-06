@@ -3,7 +3,7 @@
 import * as React from "react";
 import { GlassCard, Sparkle } from "@/components/su";
 import { Button } from "@/components/ui/button";
-import { openLoginModal } from "@/lib/auth/login-bus";
+import { openLoginModal } from "@occult/auth/login-bus";
 
 /**
  * 未登录占位 — 服务端 requireUserId 抛 UnauthenticatedError 时由 page 渲染

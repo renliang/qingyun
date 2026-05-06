@@ -8,7 +8,7 @@ import { FortuneReadingsBlock } from "@/components/fortune/FortuneReadingsBlock"
 import { DeepAskButton } from "@/components/fortune/DeepAskButton";
 import { FortuneScopeNav } from "./_FortuneScopeNav";
 import { LoginGate } from "@/components/auth/LoginGate";
-import { requireUserId, UnauthenticatedError } from "@/lib/auth/session";
+import { requireUserId, UnauthenticatedError } from "@occult/auth/session";
 import { listProfiles } from "@occult/core/profile/repository";
 import {
   fetchTodayFortune,

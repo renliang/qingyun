@@ -1,0 +1,30 @@
+{
+  "name": "@occult/auth",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./session": "./src/session.ts",
+    "./cookie-flags": "./src/cookie-flags.ts",
+    "./phone-otp": "./src/phone-otp.ts",
+    "./ensure-placeholder-profile": "./src/ensure-placeholder-profile.ts",
+    "./login-bus": "./src/login-bus.ts",
+    "./wechat": "./src/wechat/index.ts",
+    "./wechat/*": "./src/wechat/*.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@occult/core": "workspace:*",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "typescript": "^5",
+    "vitest": "^4.1.5"
+  }
+}

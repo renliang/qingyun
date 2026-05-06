@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { SESSION_COOKIE_KEY } from "@/lib/auth/session";
-import { shouldSecureCookie } from "@/lib/auth/cookie-flags";
+import { SESSION_COOKIE_KEY } from "@occult/auth/session";
+import { shouldSecureCookie } from "@occult/auth/cookie-flags";
 
 /**
  * M1.12 退出登录

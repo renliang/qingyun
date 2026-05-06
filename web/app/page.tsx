@@ -8,7 +8,7 @@ import { LuckyAttrsCard } from "@/components/fortune/LuckyAttrsCard";
 import { LauncherStack } from "@/components/fortune/LauncherStack";
 import { ProfileSwitcher, type ProfileSwitcherItem } from "@/components/profile/ProfileSwitcher";
 import { LoginGate } from "@/components/auth/LoginGate";
-import { requireUserId, UnauthenticatedError } from "@/lib/auth/session";
+import { requireUserId, UnauthenticatedError } from "@occult/auth/session";
 import { listProfiles } from "@occult/core/profile/repository";
 import {
   fetchTodayFortune,

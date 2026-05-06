@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "noUncheckedIndexedAccess": false,
+    "baseUrl": ".",
+    "paths": {
+      "@occult/auth/*": ["./src/*"],
+      "@occult/core": ["../core/src/index.ts"],
+      "@occult/core/*": ["../core/src/*"],
+      "@/lib/db/*": ["../../web/lib/db/*"],
+      "@/db/seed/*": ["../../web/db/seed/*"]
+    }
+  },
+  "include": ["src/**/*"]
+}

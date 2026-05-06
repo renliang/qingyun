@@ -1,6 +1,6 @@
 import { OnboardingClient } from "@/app/onboarding/_components/OnboardingClient";
 import { LoginGate } from "@/components/auth/LoginGate";
-import { requireUserId, UnauthenticatedError } from "@/lib/auth/session";
+import { requireUserId, UnauthenticatedError } from "@occult/auth/session";
 
 /**
  * /me/profiles/new — 新建非默认档案（A3 多档案）

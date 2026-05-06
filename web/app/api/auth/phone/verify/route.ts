@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
-import { verifyOtp } from "@/lib/auth/phone-otp";
-import { setSessionCookie } from "@/lib/auth/session";
-import { ensureUserWithPlaceholderProfile } from "@/lib/auth/ensure-placeholder-profile";
+import { verifyOtp } from "@occult/auth/phone-otp";
+import { setSessionCookie } from "@occult/auth/session";
+import { ensureUserWithPlaceholderProfile } from "@occult/auth/ensure-placeholder-profile";
 import { getDb } from "@/lib/db/client";
 import { phoneBind } from "@/lib/db/schema";
 

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
-import { buildAuthorizeUrl } from "@/lib/wechat/oauth";
+import { buildAuthorizeUrl } from "@occult/auth/wechat/oauth";
 
 /**
  * M1.6 OAuth 入口（spec §3.1 step 1）

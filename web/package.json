@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^2.0.41",
+    "@occult/auth": "workspace:*",
     "@occult/core": "workspace:*",
     "@base-ui/react": "^1.4.1",
     "@hookform/resolvers": "^5.2.2",

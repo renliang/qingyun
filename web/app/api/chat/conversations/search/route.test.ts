@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-vi.mock("@/lib/auth/session", () => ({
+vi.mock("@occult/auth/session", () => ({
   ensureUserId: vi.fn(async () => "user-1"),
 }));
 

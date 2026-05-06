@@ -38,8 +38,8 @@ const ENV_BASELINE = {
   SESSION_SECRET: "x".repeat(86),
 };
 
-vi.mock("@/lib/wechat/oauth", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/wechat/oauth")>();
+vi.mock("@occult/auth/wechat/oauth", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@occult/auth/wechat/oauth")>();
   return {
     ...actual,
     exchangeCodeForToken: vi.fn(),
@@ -48,7 +48,7 @@ vi.mock("@/lib/wechat/oauth", async (importOriginal) => {
 });
 
 import { GET } from "./route";
-import { signState, exchangeCodeForToken, fetchUserinfo } from "@/lib/wechat/oauth";
+import { signState, exchangeCodeForToken, fetchUserinfo } from "@occult/auth/wechat/oauth";
 
 beforeEach(async () => {
   resetEnvCache();

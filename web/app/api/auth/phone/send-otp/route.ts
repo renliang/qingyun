@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { sendOtp, isMockOtpBypass } from "@/lib/auth/phone-otp";
+import { sendOtp, isMockOtpBypass } from "@occult/auth/phone-otp";
 
 /**
  * POST /api/auth/phone/send-otp — 浏览器登录前发码（公开，未登录可访问）

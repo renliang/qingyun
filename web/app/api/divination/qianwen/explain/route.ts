@@ -2,7 +2,7 @@ import { z } from "zod";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { conversations, messages } from "@/lib/db/schema";
-import { ensureUserId } from "@/lib/auth/session";
+import { ensureUserId } from "@occult/auth/session";
 import { chat } from "@occult/core/ai/client";
 import { frame, heartbeat, safeEnqueue, SSE_HEADERS } from "@occult/core/chat/sse";
 import { serializeJson } from "@/lib/db/json";

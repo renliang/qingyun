@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ensureUserId } from "@/lib/auth/session";
+import { ensureUserId } from "@occult/auth/session";
 import {
   fetchTodayFortune,
   NoDefaultProfileError,

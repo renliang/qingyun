@@ -7,10 +7,10 @@ import {
   exchangeCodeForToken,
   fetchUserinfo,
   type OAuthTokenResp,
-} from "@/lib/wechat/oauth";
+} from "@occult/auth/wechat/oauth";
 import { getDb } from "@/lib/db/client";
 import { users, wechatBind, profiles } from "@/lib/db/schema";
-import { setSessionCookie } from "@/lib/auth/session";
+import { setSessionCookie } from "@occult/auth/session";
 
 /**
  * M1.7 OAuth 回调（spec §3.1 step 4-7 / plan §M1.7）

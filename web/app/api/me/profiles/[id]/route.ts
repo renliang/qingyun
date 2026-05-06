@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireUserId, UnauthenticatedError } from "@/lib/auth/session";
+import { requireUserId, UnauthenticatedError } from "@occult/auth/session";
 import {
   updateProfile,
   deleteProfile,

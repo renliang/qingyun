@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireUserId, UnauthenticatedError } from "@/lib/auth/session";
-import { sendOtp } from "@/lib/auth/phone-otp";
+import { requireUserId, UnauthenticatedError } from "@occult/auth/session";
+import { sendOtp } from "@occult/auth/phone-otp";
 
 /**
  * POST /api/me/phone/verify  — 当前用户向自己手机号发送绑定/换绑 OTP

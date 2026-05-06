@@ -1,6 +1,6 @@
 "use client";
 
-import { openLoginModal } from "@/lib/auth/login-bus";
+import { openLoginModal } from "@occult/auth/login-bus";
 
 /**
  * apiFetch — 包装 fetch，401 自动弹登录窗

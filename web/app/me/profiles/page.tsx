@@ -6,7 +6,7 @@ import {
   type ProfileCardItem,
 } from "@/components/profile/ProfileCardList";
 import { LoginGate } from "@/components/auth/LoginGate";
-import { requireUserId, UnauthenticatedError } from "@/lib/auth/session";
+import { requireUserId, UnauthenticatedError } from "@occult/auth/session";
 import { listProfiles } from "@occult/core/profile/repository";
 
 /**

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { SESSION_COOKIE_KEY } from "@/lib/auth/session";
+import { SESSION_COOKIE_KEY } from "@occult/auth/session";
 
 /**
  * /api/logout — 清 qy_uid cookie 后回首页

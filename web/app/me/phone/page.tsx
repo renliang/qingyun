@@ -6,7 +6,7 @@ import { AppHeader } from "@/components/layout";
 import { Sparkle, WatercolorDot } from "@/components/su";
 import { PhoneBindCard } from "@/components/profile/PhoneBindCard";
 import { LoginGate } from "@/components/auth/LoginGate";
-import { requireUserId, UnauthenticatedError } from "@/lib/auth/session";
+import { requireUserId, UnauthenticatedError } from "@occult/auth/session";
 import { getDb } from "@/lib/db/client";
 import { phoneBind } from "@/lib/db/schema";
 

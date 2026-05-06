@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { OnboardingClient } from "@/app/onboarding/_components/OnboardingClient";
 import { LoginGate } from "@/components/auth/LoginGate";
-import { requireUserId, UnauthenticatedError } from "@/lib/auth/session";
+import { requireUserId, UnauthenticatedError } from "@occult/auth/session";
 import { listProfiles } from "@occult/core/profile/repository";
 import { profileToOnboardingForm } from "@occult/core/profile/to-onboarding-form";
 

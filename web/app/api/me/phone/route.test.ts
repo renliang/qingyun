@@ -2,15 +2,15 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-vi.mock("@/lib/auth/session", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/auth/session")>();
+vi.mock("@occult/auth/session", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@occult/auth/session")>();
   return {
     ...actual,
     requireUserId: vi.fn(),
   };
 });
 
-vi.mock("@/lib/auth/phone-otp", () => ({
+vi.mock("@occult/auth/phone-otp", () => ({
   sendOtp: vi.fn(),
   verifyOtp: vi.fn(),
   __resetForTests: vi.fn(),
@@ -18,8 +18,8 @@ vi.mock("@/lib/auth/phone-otp", () => ({
 
 import { POST as VerifyPOST } from "./verify/route";
 import { POST as ChangePOST } from "./change/route";
-import { requireUserId, UnauthenticatedError } from "@/lib/auth/session";
-import { sendOtp, verifyOtp } from "@/lib/auth/phone-otp";
+import { requireUserId, UnauthenticatedError } from "@occult/auth/session";
+import { sendOtp, verifyOtp } from "@occult/auth/phone-otp";
 import { getDb } from "@/lib/db/client";
 import { phoneBind, users } from "@/lib/db/schema";
 import { resetEnvCache } from "@occult/core/env";

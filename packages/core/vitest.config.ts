@@ -5,10 +5,9 @@ export default defineConfig({
   resolve: {
     alias: {
       "@occult/core": path.resolve(__dirname, "src"),
-      // External web aliases referenced by moved code (cleaned up in Tasks 5/6).
-      "@/lib/auth": path.resolve(__dirname, "../../web/lib/auth"),
+      "@occult/auth": path.resolve(__dirname, "../auth/src"),
+      // External web aliases referenced by moved code (cleaned up in Task 6 — db split).
       "@/lib/db": path.resolve(__dirname, "../../web/lib/db"),
-      "@/lib/wechat": path.resolve(__dirname, "../../web/lib/wechat"),
       "@/db/seed": path.resolve(__dirname, "../../web/db/seed"),
       "@/app": path.resolve(__dirname, "../../web/app"),
       "@/types": path.resolve(__dirname, "../../web/types"),

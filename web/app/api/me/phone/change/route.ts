@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
-import { requireUserId, UnauthenticatedError } from "@/lib/auth/session";
-import { verifyOtp } from "@/lib/auth/phone-otp";
+import { requireUserId, UnauthenticatedError } from "@occult/auth/session";
+import { verifyOtp } from "@occult/auth/phone-otp";
 import { getDb } from "@/lib/db/client";
 import { phoneBind } from "@/lib/db/schema";
 

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { conversations, messages } from "@/lib/db/schema";
-import { ensureUserId } from "@/lib/auth/session";
+import { ensureUserId } from "@occult/auth/session";
 import { classifyIntent } from "@occult/core/ai/intent-classifier";
 import { checkRateLimit } from "@occult/core/ai/check-rate-limit";
 import { guardTexts } from "@occult/core/safety/guard";

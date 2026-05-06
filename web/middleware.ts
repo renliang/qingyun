@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { SESSION_COOKIE_KEY } from "@/lib/auth/session";
+import { SESSION_COOKIE_KEY } from "@occult/auth/session";
 
 /**
  * 鉴权 middleware — cookie-presence-only 防御

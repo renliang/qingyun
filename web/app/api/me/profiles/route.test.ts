@@ -2,9 +2,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-vi.mock("@/lib/auth/session", async (importOriginal) => {
+vi.mock("@occult/auth/session", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("@/lib/auth/session")>();
+    await importOriginal<typeof import("@occult/auth/session")>();
   return {
     ...actual,
     requireUserId: vi.fn(),
@@ -25,7 +25,7 @@ vi.mock("@occult/core/profile/repository", async (importOriginal) => {
 
 import { GET, POST } from "./route";
 import { PUT, DELETE } from "./[id]/route";
-import { requireUserId, UnauthenticatedError } from "@/lib/auth/session";
+import { requireUserId, UnauthenticatedError } from "@occult/auth/session";
 import {
   listProfiles,
   createProfile,

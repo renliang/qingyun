@@ -10,7 +10,7 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet";
 import { PhoneLoginForm } from "@/components/auth/PhoneLoginForm";
-import { onLoginModalOpen } from "@/lib/auth/login-bus";
+import { onLoginModalOpen } from "@occult/auth/login-bus";
 
 /**
  * 全局登录弹窗（替代 /login 页 + /api/auth/wechat 重定向）
