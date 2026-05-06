@@ -1,12 +1,7 @@
 {
-  "name": "qingyun-ai",
-  "version": "0.1.0",
+  "name": "@occult/web",
+  "version": "3.0.0",
   "private": true,
-  "engines": {
-    "node": ">=20.10.0",
-    "pnpm": ">=9"
-  },
-  "packageManager": "pnpm@10.33.2",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -22,7 +17,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
-    "db:reset": "tsx scripts/db-reset.ts"
+    "db:reset": "tsx ../scripts/db-reset.ts"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^2.0.41",
@@ -72,10 +67,5 @@
     "tsx": "^4.21.0",
     "typescript": "^5",
     "vitest": "^4.1.5"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "better-sqlite3"
-    ]
   }
 }
