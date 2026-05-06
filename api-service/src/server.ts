@@ -13,6 +13,7 @@ import { searchRoute as conversationsSearchRoute } from './routes/chat/conversat
 import { setProfileRoute } from './routes/chat/set-profile.js';
 import { conversationsByIdRoute } from './routes/conversations/by-id.js';
 import { avatarStaticRoute } from './routes/avatar.js';
+import { qianwenRoute } from './routes/divination/qianwen.js';
 import { slipImageRoute } from './routes/divination/slip-image.js';
 import { todayRoute } from './routes/fortune/today.js';
 import { healthzRoute } from './routes/healthz.js';
@@ -46,6 +47,7 @@ app.route('/chat/conversations/search', conversationsSearchRoute);
 app.route('/chat/conversations', conversationsRoute);
 app.route('/chat/set-profile', setProfileRoute);
 app.route('/conversations', conversationsByIdRoute);
+app.route('/divination/qianwen', qianwenRoute);
 app.route('/divination/slip-image', slipImageRoute);
 app.route('/fortune/today', todayRoute);
 app.route('/intent/classify', classifyRoute);
