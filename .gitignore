@@ -12,17 +12,17 @@
 !.yarn/versions
 
 # testing
-/coverage
-/test-results
-/playwright-report
-/playwright/.cache
+**/coverage
+**/test-results
+**/playwright-report
+**/playwright/.cache
 
 # next.js
-/.next/
-/out/
+**/.next/
+**/out/
 
 # production
-/build
+**/build
 
 # macOS metadata
 .DS_Store
