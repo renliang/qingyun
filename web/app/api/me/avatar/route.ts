@@ -4,8 +4,8 @@ import { writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { requireUserId, UnauthenticatedError } from "@occult/auth/session";
-import { getDb } from "@/lib/db/client";
-import { profiles } from "@/lib/db/schema";
+import { getDb } from "@occult/db/client";
+import { profiles } from "@occult/db/schema";
 
 /**
  * POST /api/me/avatar — 上传当前用户的头像

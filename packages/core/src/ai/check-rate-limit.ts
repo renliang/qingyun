@@ -1,6 +1,6 @@
 import { and, count, eq, gte } from "drizzle-orm";
-import { getDb } from "@/lib/db/client";
-import { conversations, messages } from "@/lib/db/schema";
+import { getDb } from "@occult/db/client";
+import { conversations, messages } from "@occult/db/schema";
 import {
   isWithinLimit,
   type CountUserMessagesDeps,

@@ -7,7 +7,7 @@ import { AvatarPicker } from "@/components/profile/AvatarPicker";
 import { LoginGate } from "@/components/auth/LoginGate";
 import { requireUserId, UnauthenticatedError } from "@occult/auth/session";
 import { listProfiles } from "@occult/core/profile/repository";
-import type { Profile } from "@/lib/db/schema";
+import type { Profile } from "@occult/db/schema";
 
 /**
  * /me — 参考"轻运阁"极简：← 我的 / 头像卡（头像+昵称+出生+编辑）/ 档案信息 / 设置

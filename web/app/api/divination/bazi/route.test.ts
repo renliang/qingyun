@@ -142,7 +142,7 @@ function makeFakeDbBranchA(opts: { profiles: ProfileRow[]; ownedConv?: boolean }
   };
 }
 
-vi.mock("@/lib/db/client", () => ({
+vi.mock("@occult/db/client", () => ({
   getDb: vi.fn(),
 }));
 
@@ -158,7 +158,7 @@ describe("POST /api/divination/bazi — Branch A (list / quick_form)", () => {
   });
 
   it("无任何 profile → bazi_quick_form 卡", async () => {
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(
       makeFakeDbBranchA({ profiles: [] }),
     );
@@ -176,7 +176,7 @@ describe("POST /api/divination/bazi — Branch A (list / quick_form)", () => {
   });
 
   it("仅 1 个 profile → 跳过 picker 直接 focus_picker（fast-path）", async () => {
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(
       makeFakeDbBranchA({ profiles: [PROFILE_ROW] }),
     );
@@ -199,7 +199,7 @@ describe("POST /api/divination/bazi — Branch A (list / quick_form)", () => {
   });
 
   it("2+ profile → profile_picker 卡（A3 显式选择）", async () => {
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     const second = { ...PROFILE_ROW, id: "p-2", nickname: "我妈" };
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(
       makeFakeDbBranchA({ profiles: [PROFILE_ROW, second] }),
@@ -222,7 +222,7 @@ describe("POST /api/divination/bazi — Branch A (list / quick_form)", () => {
 describe("POST /api/divination/bazi — Branch B (quickFormData → 建档)", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(makeFakeDb());
   });
 
@@ -256,7 +256,7 @@ describe("POST /api/divination/bazi — Branch B (quickFormData → 建档)", ()
 describe("POST /api/divination/bazi — Branch C (profileId only → focus_picker)", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(makeFakeDb());
   });
 
@@ -278,7 +278,7 @@ describe("POST /api/divination/bazi — Branch C (profileId only → focus_picke
 describe("POST /api/divination/bazi — Branch D (profileId + focus → SSE)", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(makeFakeDb());
   });
 
@@ -331,7 +331,7 @@ describe("POST /api/divination/bazi — Branch D (profileId + focus → SSE)", (
 describe("POST /api/divination/bazi — schema validation", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(makeFakeDb());
   });
 

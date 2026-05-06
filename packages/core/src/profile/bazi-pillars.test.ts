@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 
 vi.mock("server-only", () => ({}));
 
-import { getDb } from "@/lib/db/client";
+import { getDb } from "@occult/db/client";
 import {
   users,
   profiles,
@@ -12,14 +12,14 @@ import {
   fortunesDaily,
   fortunesWeekly,
   fortunesMonthly,
-} from "@/lib/db/schema";
+} from "@occult/db/schema";
 import {
   parsePillarsCache,
   serializePillars,
   computePillarsFromProfile,
   getOrComputeProfilePillars,
 } from "./bazi-pillars";
-import type { Profile } from "@/lib/db/schema";
+import type { Profile } from "@occult/db/schema";
 
 const USER_ID = "u-pillars-test";
 const PROFILE_ID = "p-pillars-test";

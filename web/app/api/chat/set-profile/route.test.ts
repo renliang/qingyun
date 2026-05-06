@@ -46,7 +46,7 @@ function makeFakeDb(opts: {
   };
 }
 
-vi.mock("@/lib/db/client", () => ({
+vi.mock("@occult/db/client", () => ({
   getDb: vi.fn(),
 }));
 
@@ -55,13 +55,13 @@ import { POST } from "./route";
 describe("POST /api/chat/set-profile (M2.29)", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(makeFakeDb());
   });
 
   it("成功：合法 conversationId + profileId → conversations.profile_id 落库", async () => {
     const fake = makeFakeDb();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(fake);
     const r = await POST(
       new Request("http://test/api/chat/set-profile", {
@@ -79,7 +79,7 @@ describe("POST /api/chat/set-profile (M2.29)", () => {
   });
 
   it("conversationId 不属于当前用户 → 404", async () => {
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(
       makeFakeDb({ ownedConv: false }),
     );
@@ -94,7 +94,7 @@ describe("POST /api/chat/set-profile (M2.29)", () => {
   });
 
   it("profileId 不属于当前用户 → 404", async () => {
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(
       makeFakeDb({ profileFound: false }),
     );

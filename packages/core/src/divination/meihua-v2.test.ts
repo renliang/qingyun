@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { meihuaV2 } from "./meihua-v2";
-import type { Profile } from "@/lib/db/schema";
+import type { Profile } from "@occult/db/schema";
 
 const mockProfile: Pick<Profile, "id" | "gender" | "birth_date" | "birth_time" | "bazi_pillars"> = {
   id: "p-test",

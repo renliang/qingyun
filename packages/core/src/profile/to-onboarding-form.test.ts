@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { profileToOnboardingForm } from "./to-onboarding-form";
-import type { Profile } from "@/lib/db/schema";
+import type { Profile } from "@occult/db/schema";
 
 function makeProfile(overrides: Partial<Profile> = {}): Profile {
   return {

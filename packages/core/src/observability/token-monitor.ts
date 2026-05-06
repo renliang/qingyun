@@ -1,7 +1,7 @@
 import "server-only";
 import { and, desc, gte, lte, sum } from "drizzle-orm";
-import { getDb } from "@/lib/db/client";
-import { messages } from "@/lib/db/schema";
+import { getDb } from "@occult/db/client";
+import { messages } from "@occult/db/schema";
 
 /**
  * Token 预算监控 (M3.34, spec §5.9)

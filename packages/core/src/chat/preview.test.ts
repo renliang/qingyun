@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-vi.mock("@/lib/db/client", () => ({
+vi.mock("@occult/db/client", () => ({
   getDb: vi.fn(),
 }));
 
@@ -55,7 +55,7 @@ describe("loadPreview (异步从 DB 拉)", () => {
   });
 
   it("summary 存在 → 直接返回 summary 不查 DB", async () => {
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     const dbMock = vi.fn();
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(dbMock);
     const r = await loadPreview("c-1", "已有摘要");
@@ -64,7 +64,7 @@ describe("loadPreview (异步从 DB 拉)", () => {
   });
 
   it("summary 空 → 查首条消息", async () => {
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue({
       select: () => ({
         from: () => ({
@@ -81,7 +81,7 @@ describe("loadPreview (异步从 DB 拉)", () => {
   });
 
   it("summary 空 + 无消息 → ''", async () => {
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue({
       select: () => ({
         from: () => ({

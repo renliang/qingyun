@@ -4,27 +4,50 @@ import path from "node:path";
 /**
  * Auth package tests.
  *
- * Cross-package aliases reflect the transitional reality of Plan A:
- *   - `@/lib/db/*`     → web/lib/db (until Task 6 extracts packages/db)
- *   - `server-only`    → core's stub (matches web/ + core/ test setups)
- *   - `@occult/core`   → core/src (workspace dep)
+ * Aliases use array form so longest prefix wins (Vite matches sequentially).
+ * `@occult/db/seed/*` MUST come before `@occult/db/*`.
  *
- * `vitest.setup.ts` chdir's to web/ so the shared SQLite client
- * (DATABASE_URL=file:./dev.db, migrations folder web/db/migrations-sqlite)
- * resolves relative paths correctly. Matches packages/core/vitest.setup.ts.
+ * `server-only` is mapped to core's stub (matches web/ + core/ test setups).
  */
 export default defineConfig({
   resolve: {
-    alias: {
-      "@occult/auth": path.resolve(__dirname, "src"),
-      "@occult/core": path.resolve(__dirname, "../core/src"),
-      "@/lib/db": path.resolve(__dirname, "../../web/lib/db"),
-      "@/db/seed": path.resolve(__dirname, "../../web/db/seed"),
-      "server-only": path.resolve(
-        __dirname,
-        "../core/src/test-utils/server-only-stub.ts",
-      ),
-    },
+    alias: [
+      {
+        find: /^@occult\/db\/seed\/(.*)$/,
+        replacement: path.resolve(__dirname, "../db/seed") + "/$1",
+      },
+      {
+        find: /^@occult\/db$/,
+        replacement: path.resolve(__dirname, "../db/src/index.ts"),
+      },
+      {
+        find: /^@occult\/db\/(.*)$/,
+        replacement: path.resolve(__dirname, "../db/src") + "/$1",
+      },
+      {
+        find: /^@occult\/auth$/,
+        replacement: path.resolve(__dirname, "src"),
+      },
+      {
+        find: /^@occult\/auth\/(.*)$/,
+        replacement: path.resolve(__dirname, "src") + "/$1",
+      },
+      {
+        find: /^@occult\/core$/,
+        replacement: path.resolve(__dirname, "../core/src"),
+      },
+      {
+        find: /^@occult\/core\/(.*)$/,
+        replacement: path.resolve(__dirname, "../core/src") + "/$1",
+      },
+      {
+        find: "server-only",
+        replacement: path.resolve(
+          __dirname,
+          "../core/src/test-utils/server-only-stub.ts",
+        ),
+      },
+    ],
   },
   test: {
     environment: "jsdom",

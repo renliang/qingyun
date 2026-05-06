@@ -83,7 +83,7 @@ function makeFakeDb(opts: { ownedConv?: boolean; slips?: SlipRow[] } = {}) {
   };
 }
 
-vi.mock("@/lib/db/client", () => ({
+vi.mock("@occult/db/client", () => ({
   getDb: vi.fn(),
 }));
 
@@ -92,7 +92,7 @@ import { POST } from "./route";
 describe("POST /api/divination/qianwen — Step 1 (only category)", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(makeFakeDb());
   });
 
@@ -134,7 +134,7 @@ describe("POST /api/divination/qianwen — Step 1 (only category)", () => {
 describe("POST /api/divination/qianwen — Step 2 (category + userQuestion)", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(makeFakeDb());
   });
 
@@ -143,7 +143,7 @@ describe("POST /api/divination/qianwen — Step 2 (category + userQuestion)", ()
     // 实际查 conversations 时 limit 也会走 slipsData fallback — 但因为 mock 返第一行
     // 测试需要明确：本测试 slipsData 包含 slip number=7 (sha256 seed mod 100 + 1 决定具体抽到几)
     // 简化 fixture：只放 slip number=1 让 mock 永远命中
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(
       makeFakeDb({
         slips: Array.from({ length: 100 }, (_, i) => ({
@@ -178,7 +178,7 @@ describe("POST /api/divination/qianwen — Step 2 (category + userQuestion)", ()
 describe("POST /api/divination/qianwen — error paths", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(makeFakeDb());
   });
 
@@ -210,7 +210,7 @@ describe("POST /api/divination/qianwen — error paths", () => {
   });
 
   it("conversation 不存在 → 404", async () => {
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(
       makeFakeDb({ ownedConv: false }),
     );
@@ -224,7 +224,7 @@ describe("POST /api/divination/qianwen — error paths", () => {
   });
 
   it("slip 数据未就绪（M3 seed 前空表）→ 503", async () => {
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(
       makeFakeDb({ slips: [] }),
     );

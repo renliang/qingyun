@@ -5,7 +5,7 @@
  * 抽出来集中维护，避免 dispatcher 文件被 80 行 interface 噪音淹掉。
  */
 
-import type { SlipLevel } from "@/db/seed/slips-v2";
+import type { SlipLevel } from "@occult/db/seed/slips-v2";
 import type { BaziPillars, BaziTenGods } from "@/types/domain";
 import type { Wuxing } from "@occult/core/bazi/stems-branches";
 import type { ErrorCode } from "./ErrorCard";

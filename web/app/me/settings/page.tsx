@@ -7,8 +7,8 @@ import { GlassCard } from "@/components/su";
 import { Button } from "@/components/ui/button";
 import { LoginGate } from "@/components/auth/LoginGate";
 import { requireUserId, UnauthenticatedError } from "@occult/auth/session";
-import { getDb } from "@/lib/db/client";
-import { phoneBind } from "@/lib/db/schema";
+import { getDb } from "@occult/db/client";
+import { phoneBind } from "@occult/db/schema";
 
 /**
  * /me/settings — 杂项设置（参考"我的"页瘦身后的容器）

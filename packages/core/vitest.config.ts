@@ -1,25 +1,55 @@
 import { defineConfig } from "vitest/config";
 import path from "node:path";
 
+/**
+ * Aliases use array notation so longest prefix wins (Vite matches sequentially):
+ * `@occult/db/seed/*` MUST come before `@occult/db/*` to dispatch seed data files
+ * to packages/db/seed/, not packages/db/src/.
+ */
 export default defineConfig({
   resolve: {
-    alias: {
-      "@occult/core": path.resolve(__dirname, "src"),
-      "@occult/auth": path.resolve(__dirname, "../auth/src"),
-      // External web aliases referenced by moved code (cleaned up in Task 6 — db split).
-      "@/lib/db": path.resolve(__dirname, "../../web/lib/db"),
-      "@/db/seed": path.resolve(__dirname, "../../web/db/seed"),
-      "@/app": path.resolve(__dirname, "../../web/app"),
-      "@/types": path.resolve(__dirname, "../../web/types"),
-      "server-only": path.resolve(__dirname, "src/test-utils/server-only-stub.ts"),
-    },
+    alias: [
+      {
+        find: /^@occult\/db\/seed\/(.*)$/,
+        replacement: path.resolve(__dirname, "../db/seed") + "/$1",
+      },
+      {
+        find: /^@occult\/db$/,
+        replacement: path.resolve(__dirname, "../db/src/index.ts"),
+      },
+      {
+        find: /^@occult\/db\/(.*)$/,
+        replacement: path.resolve(__dirname, "../db/src") + "/$1",
+      },
+      {
+        find: /^@occult\/core\/(.*)$/,
+        replacement: path.resolve(__dirname, "src") + "/$1",
+      },
+      {
+        find: /^@occult\/core$/,
+        replacement: path.resolve(__dirname, "src"),
+      },
+      {
+        find: /^@occult\/auth\/(.*)$/,
+        replacement: path.resolve(__dirname, "../auth/src") + "/$1",
+      },
+      {
+        find: /^@occult\/auth$/,
+        replacement: path.resolve(__dirname, "../auth/src"),
+      },
+      { find: "@/app", replacement: path.resolve(__dirname, "../../web/app") },
+      { find: "@/types", replacement: path.resolve(__dirname, "../../web/types") },
+      {
+        find: "server-only",
+        replacement: path.resolve(__dirname, "src/test-utils/server-only-stub.ts"),
+      },
+    ],
   },
   test: {
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     exclude: ["**/node_modules/**", "**/dist/**"],
-    // Serialize test files: the moved profile tests share the SQLite dev.db
-    // (transitional — Task 6 packages/db will isolate per-test in-memory db).
+    // Serialize: tests share the SQLite dev.db via @occult/db client.
     fileParallelism: false,
   },
 });

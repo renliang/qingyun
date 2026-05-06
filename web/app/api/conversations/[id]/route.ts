@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
-import { getDb } from "@/lib/db/client";
-import { conversations } from "@/lib/db/schema";
+import { getDb } from "@occult/db/client";
+import { conversations } from "@occult/db/schema";
 import { ensureUserId } from "@occult/auth/session";
 
 /**

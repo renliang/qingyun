@@ -1,5 +1,5 @@
-import { getDb } from "@/lib/db/client";
-import { wechatToken } from "@/lib/db/schema";
+import { getDb } from "@occult/db/client";
+import { wechatToken } from "@occult/db/schema";
 import { getEnv } from "@occult/core/env";
 import { wechatFetch } from "./client";
 

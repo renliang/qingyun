@@ -3,8 +3,8 @@ import { AppHeader } from "@/components/layout";
 import { ChatWindow } from "./_components/ChatWindow";
 import { HistoryDrawer } from "./_components/HistoryDrawer";
 import { ensureUserId } from "@occult/auth/session";
-import { getDb } from "@/lib/db/client";
-import { conversations, messages, profiles } from "@/lib/db/schema";
+import { getDb } from "@occult/db/client";
+import { conversations, messages, profiles } from "@occult/db/schema";
 import type { DisplayMessage } from "./_components/MessageBubble";
 
 /**

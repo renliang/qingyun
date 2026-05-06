@@ -1,8 +1,8 @@
-import type { Profile } from "@/lib/db/schema";
+import type { Profile } from "@occult/db/schema";
 import type { Branch, Wuxing } from "@occult/core/bazi/stems-branches";
 import { castByNumbers, castByTime, type CastResult } from "@occult/core/meihua/cast";
 import { interpretMeihua, type MeihuaResult } from "@occult/core/meihua/interpret";
-import { findGuaByTrigrams, type Trigram as Gua64Trigram } from "@/db/seed/gua64";
+import { findGuaByTrigrams, type Trigram as Gua64Trigram } from "@occult/db/seed/gua64";
 import { computeTimeEnergy, type TimeEnergyResult } from "./time-energy";
 import { computeSunYi, type SunYiResult } from "./sunyi";
 import { TRIGRAM_WUXING } from "@occult/core/meihua/trigrams";

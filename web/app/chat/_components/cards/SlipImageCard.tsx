@@ -2,7 +2,7 @@
 import * as React from "react";
 import { GlassCard, Sparkle, Divider } from "@/components/su";
 import { cn } from "@occult/core/utils";
-import type { SlipLevel } from "@/db/seed/slips-v2";
+import type { SlipLevel } from "@occult/db/seed/slips-v2";
 
 interface SlipImageCardProps {
   slipNumber: number;

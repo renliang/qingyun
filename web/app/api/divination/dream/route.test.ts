@@ -46,7 +46,7 @@ function makeFakeDb(opts: { ownedConv?: boolean } = {}) {
   };
 }
 
-vi.mock("@/lib/db/client", () => ({
+vi.mock("@occult/db/client", () => ({
   getDb: vi.fn(),
 }));
 
@@ -59,7 +59,7 @@ async function readSse(res: Response): Promise<string> {
 describe("POST /api/divination/dream — schema validation", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(makeFakeDb());
   });
 
@@ -141,7 +141,7 @@ describe("POST /api/divination/dream — schema validation", () => {
 describe("POST /api/divination/dream — happy path", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(makeFakeDb());
   });
 
@@ -210,7 +210,7 @@ describe("POST /api/divination/dream — happy path", () => {
 describe("POST /api/divination/dream — error paths", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(makeFakeDb());
   });
 
@@ -232,7 +232,7 @@ describe("POST /api/divination/dream — error paths", () => {
   });
 
   it("会话不存在 → 404", async () => {
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(
       makeFakeDb({ ownedConv: false }),
     );

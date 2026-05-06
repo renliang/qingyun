@@ -45,7 +45,7 @@ vi.mock("@occult/core/ai/summarizer", () => ({
   summarize: vi.fn(async () => "skipped"),
 }));
 
-vi.mock("@/lib/db/client", () => ({
+vi.mock("@occult/db/client", () => ({
   getDb: vi.fn(),
 }));
 
@@ -95,7 +95,7 @@ function makeFakeDb(opts: {
 describe("POST /api/chat schema", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(makeFakeDb());
   });
 
@@ -143,7 +143,7 @@ describe("POST /api/chat schema", () => {
 describe("POST /api/chat — M2.15 SSE 路由", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(makeFakeDb());
   });
 

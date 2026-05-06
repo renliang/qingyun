@@ -7,8 +7,8 @@ import { Sparkle, WatercolorDot } from "@/components/su";
 import { PhoneBindCard } from "@/components/profile/PhoneBindCard";
 import { LoginGate } from "@/components/auth/LoginGate";
 import { requireUserId, UnauthenticatedError } from "@occult/auth/session";
-import { getDb } from "@/lib/db/client";
-import { phoneBind } from "@/lib/db/schema";
+import { getDb } from "@occult/db/client";
+import { phoneBind } from "@occult/db/schema";
 
 /**
  * /me/phone — 手机号绑定 / 换绑（spec §3.5 / plan §M1.10）

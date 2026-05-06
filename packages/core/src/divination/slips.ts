@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { SLIPS_V2 } from "@/db/seed/slips-v2";
+import { SLIPS_V2 } from "@occult/db/seed/slips-v2";
 import { seedToSpecLevel, type SpecLevel } from "./slip-level";
 import type { YongShenResult } from "@occult/core/bazi/yong-shen";
 

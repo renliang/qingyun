@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "noUncheckedIndexedAccess": false,
+    "baseUrl": ".",
+    "paths": {
+      "@occult/db": ["./src/index.ts"],
+      "@occult/db/*": ["./src/*"],
+      "@occult/db/seed/*": ["./seed/*"],
+      "@occult/core": ["../core/src/index.ts"],
+      "@occult/core/*": ["../core/src/*"],
+      "@/types/*": ["../../web/types/*"]
+    }
+  },
+  "include": ["src/**/*", "seed/**/*"]
+}

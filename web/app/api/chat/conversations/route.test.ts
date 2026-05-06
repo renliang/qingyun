@@ -95,7 +95,7 @@ function makeFakeDb(opts: { rows?: ConvRow[] } = {}) {
   };
 }
 
-vi.mock("@/lib/db/client", () => ({
+vi.mock("@occult/db/client", () => ({
   getDb: vi.fn(),
 }));
 
@@ -104,7 +104,7 @@ import { GET, POST } from "./route";
 describe("GET /api/chat/conversations", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(makeFakeDb());
   });
 
@@ -145,7 +145,7 @@ describe("GET /api/chat/conversations", () => {
 describe("POST /api/chat/conversations", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(makeFakeDb());
   });
 

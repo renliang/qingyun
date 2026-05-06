@@ -8,8 +8,8 @@ import {
   fetchUserinfo,
   type OAuthTokenResp,
 } from "@occult/auth/wechat/oauth";
-import { getDb } from "@/lib/db/client";
-import { users, wechatBind, profiles } from "@/lib/db/schema";
+import { getDb } from "@occult/db/client";
+import { users, wechatBind, profiles } from "@occult/db/schema";
 import { setSessionCookie } from "@occult/auth/session";
 
 /**

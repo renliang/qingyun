@@ -1,6 +1,6 @@
 import { AppHeader } from "@/components/layout";
 import { SlipResultCard } from "@/components/divination/SlipResultCard";
-import { SLIPS_V2 as SLIPS_SEED, type SlipLevel } from "@/db/seed/slips-v2";
+import { SLIPS_V2 as SLIPS_SEED, type SlipLevel } from "@occult/db/seed/slips-v2";
 
 /**
  * Design lab：SlipResultCard 视觉预览（spec §6 抽签 + design §7）

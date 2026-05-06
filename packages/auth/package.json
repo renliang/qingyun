@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@occult/core": "workspace:*",
+    "@occult/db": "workspace:*",
     "zod": "^4.3.6"
   },
   "devDependencies": {

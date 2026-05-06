@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, eq, sql } from "drizzle-orm";
-import { getDb } from "@/lib/db/client";
-import { profiles, fortunesDaily, type Profile } from "@/lib/db/schema";
+import { getDb } from "@occult/db/client";
+import { profiles, fortunesDaily, type Profile } from "@occult/db/schema";
 import { buildChartV2 } from "@occult/core/bazi/chart";
 import { getDayPillar } from "@occult/core/bazi/today";
 import { computeDaily7, type DimensionScores7 } from "./daily-7dim";

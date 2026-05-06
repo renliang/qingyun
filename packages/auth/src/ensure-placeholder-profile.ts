@@ -1,7 +1,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
-import { getDb } from "@/lib/db/client";
-import { profiles, users } from "@/lib/db/schema";
+import { getDb } from "@occult/db/client";
+import { profiles, users } from "@occult/db/schema";
 
 /**
  * 幂等地保证 user + 默认 profile 占位都存在。

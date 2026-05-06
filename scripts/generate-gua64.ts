@@ -183,7 +183,8 @@ export function findGuaByName(name: string): Gua64Entry | undefined {
 }
 `;
 
-const outPath = path.resolve(process.cwd(), "db/seed/gua64.ts");
+// seed 已迁移至 packages/db/seed/，相对 monorepo 根解析（脚本在 scripts/）
+const outPath = path.resolve(__dirname, "../packages/db/seed/gua64.ts");
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 fs.writeFileSync(outPath, out, "utf8");
 console.log(`已写入 ${outPath} (${entries.length} entries)`);

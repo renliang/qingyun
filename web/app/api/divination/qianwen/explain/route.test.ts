@@ -76,7 +76,7 @@ function makeFakeDb(opts: {
   };
 }
 
-vi.mock("@/lib/db/client", () => ({
+vi.mock("@occult/db/client", () => ({
   getDb: vi.fn(),
 }));
 
@@ -89,7 +89,7 @@ async function readSse(res: Response): Promise<string> {
 describe("POST /api/divination/qianwen/explain — happy path", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(makeFakeDb());
   });
 
@@ -134,7 +134,7 @@ describe("POST /api/divination/qianwen/explain — idempotent", () => {
       }),
     };
 
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(
       makeFakeDb({ existingReports: [existing] }),
     );
@@ -156,7 +156,7 @@ describe("POST /api/divination/qianwen/explain — idempotent", () => {
 describe("POST /api/divination/qianwen/explain — error paths", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(makeFakeDb());
   });
 
@@ -198,7 +198,7 @@ describe("POST /api/divination/qianwen/explain — error paths", () => {
   });
 
   it("源消息不存在 / 跨用户 → 404", async () => {
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(
       makeFakeDb({ sourceMsg: null }),
     );
@@ -213,7 +213,7 @@ describe("POST /api/divination/qianwen/explain — error paths", () => {
   });
 
   it("源消息 metadata 不是 slip_image → 400", async () => {
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(
       makeFakeDb({
         sourceMsg: {

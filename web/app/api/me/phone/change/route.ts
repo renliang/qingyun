@@ -3,8 +3,8 @@ import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { requireUserId, UnauthenticatedError } from "@occult/auth/session";
 import { verifyOtp } from "@occult/auth/phone-otp";
-import { getDb } from "@/lib/db/client";
-import { phoneBind } from "@/lib/db/schema";
+import { getDb } from "@occult/db/client";
+import { phoneBind } from "@occult/db/schema";
 
 /**
  * POST /api/me/phone/change — 校验 OTP 并 upsert phone_bind

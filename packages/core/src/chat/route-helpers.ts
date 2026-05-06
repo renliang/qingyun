@@ -14,8 +14,8 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { ZodSchema } from "zod";
-import { getDb } from "@/lib/db/client";
-import { conversations } from "@/lib/db/schema";
+import { getDb } from "@occult/db/client";
+import { conversations } from "@occult/db/schema";
 import { checkRateLimit } from "@occult/core/ai/check-rate-limit";
 import type { RateLimitIntent } from "@occult/core/ai/rate-limit";
 

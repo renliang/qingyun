@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { eq } from "drizzle-orm";
-import { getDb } from "@/lib/db/client";
-import { conversations, messages } from "@/lib/db/schema";
+import { getDb } from "@occult/db/client";
+import { conversations, messages } from "@occult/db/schema";
 import { ensureUserId } from "@occult/auth/session";
 import { guardTexts } from "@occult/core/safety/guard";
 import { chat } from "@occult/core/ai/client";
 import { sanitizeAiOutput } from "@occult/core/ai/output-sanitizer";
 import { frame, heartbeat, safeEnqueue, SSE_HEADERS } from "@occult/core/chat/sse";
-import { serializeJson } from "@/lib/db/json";
+import { serializeJson } from "@occult/db/json";
 import {
   bumpConversationActivity,
   enforceRateLimit,

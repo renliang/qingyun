@@ -97,7 +97,7 @@ function makeFakeDb(opts: {
   };
 }
 
-vi.mock("@/lib/db/client", () => ({
+vi.mock("@occult/db/client", () => ({
   getDb: vi.fn(),
 }));
 
@@ -113,7 +113,7 @@ describe("POST /api/divination/meihua — Branch A (list profiles)", () => {
   });
 
   it("无 profile → bazi_quick_form 卡（先建档）", async () => {
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(
       makeFakeDb({ profiles: [] }),
     );
@@ -131,7 +131,7 @@ describe("POST /api/divination/meihua — Branch A (list profiles)", () => {
   });
 
   it("仅 1 个 profile → 跳过 picker 直接 number_input（fast-path）", async () => {
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(
       makeFakeDb({ profiles: [PROFILE_ROW] }),
     );
@@ -154,7 +154,7 @@ describe("POST /api/divination/meihua — Branch A (list profiles)", () => {
   });
 
   it("2+ profile → profile_picker 卡（A3 显式选择）", async () => {
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     const second = { ...PROFILE_ROW, id: "p-2", nickname: "我爸" };
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(
       makeFakeDb({ profiles: [PROFILE_ROW, second] }),
@@ -177,7 +177,7 @@ describe("POST /api/divination/meihua — Branch A (list profiles)", () => {
 describe("POST /api/divination/meihua — Branch B (profileId only → number_input)", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(makeFakeDb());
   });
 
@@ -199,7 +199,7 @@ describe("POST /api/divination/meihua — Branch B (profileId only → number_in
 describe("POST /api/divination/meihua — Branch C (profileId + numbers → SSE)", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(makeFakeDb());
   });
 
@@ -253,7 +253,7 @@ describe("POST /api/divination/meihua — Branch C (profileId + numbers → SSE)
 describe("POST /api/divination/meihua — schema validation", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(makeFakeDb());
   });
 
@@ -327,7 +327,7 @@ describe("POST /api/divination/meihua — schema validation", () => {
   });
 
   it("会话不存在 → 404", async () => {
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(
       makeFakeDb({ ownedConv: false }),
     );
@@ -342,7 +342,7 @@ describe("POST /api/divination/meihua — schema validation", () => {
   });
 
   it("profileId 不属于当前用户 → 404", async () => {
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(
       makeFakeDb({ profileFound: false }),
     );

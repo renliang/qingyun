@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getDb } from "@/lib/db/client";
+import { getDb } from "@occult/db/client";
 import { ensureUserId } from "@occult/auth/session";
 
 export const runtime = "nodejs";

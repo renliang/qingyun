@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { and, eq } from "drizzle-orm";
-import { getDb } from "@/lib/db/client";
-import { conversations, messages } from "@/lib/db/schema";
+import { getDb } from "@occult/db/client";
+import { conversations, messages } from "@occult/db/schema";
 import { ensureUserId } from "@occult/auth/session";
 import { chat } from "@occult/core/ai/client";
 import { frame, heartbeat, safeEnqueue, SSE_HEADERS } from "@occult/core/chat/sse";
-import { serializeJson } from "@/lib/db/json";
+import { serializeJson } from "@occult/db/json";
 import { buildSlipPrompt } from "@occult/core/ai/prompts/slip-interpret";
 import { sanitizeAiOutput } from "@occult/core/ai/output-sanitizer";
 import { enforceRateLimit, jsonError, parseJsonBody } from "@occult/core/chat/route-helpers";

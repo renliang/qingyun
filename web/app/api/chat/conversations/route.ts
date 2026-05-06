@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { and, desc, eq, sql } from "drizzle-orm";
-import { getDb } from "@/lib/db/client";
-import { conversations, messages } from "@/lib/db/schema";
+import { getDb } from "@occult/db/client";
+import { conversations, messages } from "@occult/db/schema";
 import { ensureUserId } from "@occult/auth/session";
 
 export const runtime = "nodejs";

@@ -30,7 +30,7 @@ import {
   MEIHUA_NUMBER_FIELDS,
   SLIP_QUESTION_FIELDS,
 } from "./cards/form-fields";
-import type { Message } from "@/lib/db/schema";
+import type { Message } from "@occult/db/schema";
 import type { SlipImageLevel } from "./cards/SlipImageFullscreen";
 
 export type DisplayMessage = Pick<

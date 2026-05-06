@@ -8,8 +8,9 @@
       "@occult/auth/*": ["./src/*"],
       "@occult/core": ["../core/src/index.ts"],
       "@occult/core/*": ["../core/src/*"],
-      "@/lib/db/*": ["../../web/lib/db/*"],
-      "@/db/seed/*": ["../../web/db/seed/*"]
+      "@occult/db": ["../db/src/index.ts"],
+      "@occult/db/*": ["../db/src/*"],
+      "@occult/db/seed/*": ["../db/seed/*"]
     }
   },
   "include": ["src/**/*"]

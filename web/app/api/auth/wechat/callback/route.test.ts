@@ -4,8 +4,8 @@ import { eq } from "drizzle-orm";
 vi.mock("server-only", () => ({}));
 
 import { resetEnvCache } from "@occult/core/env";
-import { getDb } from "@/lib/db/client";
-import { users, wechatBind, profiles } from "@/lib/db/schema";
+import { getDb } from "@occult/db/client";
+import { users, wechatBind, profiles } from "@occult/db/schema";
 
 /**
  * M1.7 OAuth 回调测试（spec §3.1 step 4-7 / plan §M1.7）

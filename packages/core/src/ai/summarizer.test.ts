@@ -6,7 +6,7 @@ vi.mock("./client", () => ({
   chat: vi.fn(async () => ({ text: "用户问八字事业方向，AI 给了四象限建议", tokensUsed: 50 })),
 }));
 
-vi.mock("@/lib/db/client", () => ({
+vi.mock("@occult/db/client", () => ({
   getDb: vi.fn(),
 }));
 
@@ -97,7 +97,7 @@ describe("summarize", () => {
   });
 
   it("消息少于阈值时跳过", async () => {
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(
       makeFakeDb([
         { role: "user", content: "1", created_at: "2026-04-26T01:00:00Z" },
@@ -110,7 +110,7 @@ describe("summarize", () => {
 
   it("消息 ≥ 阈值时调用 chat 并写库", async () => {
     const { chat } = await import("./client");
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     const updateMock = vi.fn();
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(
       makeFakeDb(
@@ -133,7 +133,7 @@ describe("summarize", () => {
     (chat as unknown as { mockRejectedValueOnce: (e: Error) => void }).mockRejectedValueOnce(
       new Error("ai down"),
     );
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(
       makeFakeDb(
         Array.from({ length: 14 }, () => ({

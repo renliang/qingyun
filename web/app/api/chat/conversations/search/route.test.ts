@@ -50,7 +50,7 @@ function makeFakeDb(opts: { hits?: SearchHit[]; throws?: boolean } = {}) {
   };
 }
 
-vi.mock("@/lib/db/client", () => ({
+vi.mock("@occult/db/client", () => ({
   getDb: vi.fn(),
 }));
 
@@ -59,7 +59,7 @@ import { GET } from "./route";
 describe("GET /api/chat/conversations/search", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(makeFakeDb());
   });
 
@@ -74,7 +74,7 @@ describe("GET /api/chat/conversations/search", () => {
 
   it("FTS query 必须 user_id 限定（防跨用户泄漏）", async () => {
     const fake = makeFakeDb();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(fake);
     await GET(new Request("http://test/api/chat/conversations/search?q=感情话"));
     expect(fake._sqlCalled()).toContain("c.user_id = ?");
@@ -95,7 +95,7 @@ describe("GET /api/chat/conversations/search", () => {
 
   it("?q 2 字 → 200 + 走 LIKE 兜底（B2 修）", async () => {
     const fake = makeFakeDb();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(fake);
     const r = await GET(
       new Request("http://test/api/chat/conversations/search?q=" + encodeURIComponent("梅花")),
@@ -114,7 +114,7 @@ describe("GET /api/chat/conversations/search", () => {
   });
 
   it("FTS5 throw → 400 友好错误", async () => {
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(
       makeFakeDb({ throws: true }),
     );
@@ -126,7 +126,7 @@ describe("GET /api/chat/conversations/search", () => {
 
   it("limit 固定 20（SQL 含 LIMIT 20）", async () => {
     const fake = makeFakeDb();
-    const { getDb } = await import("@/lib/db/client");
+    const { getDb } = await import("@occult/db/client");
     (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(fake);
     await GET(new Request("http://test/api/chat/conversations/search?q=测试词"));
     expect(fake._sqlCalled()).toContain("LIMIT 20");

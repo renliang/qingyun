@@ -20,8 +20,8 @@ import { POST as VerifyPOST } from "./verify/route";
 import { POST as ChangePOST } from "./change/route";
 import { requireUserId, UnauthenticatedError } from "@occult/auth/session";
 import { sendOtp, verifyOtp } from "@occult/auth/phone-otp";
-import { getDb } from "@/lib/db/client";
-import { phoneBind, users } from "@/lib/db/schema";
+import { getDb } from "@occult/db/client";
+import { phoneBind, users } from "@occult/db/schema";
 import { resetEnvCache } from "@occult/core/env";
 import { eq } from "drizzle-orm";
 

@@ -1,13 +1,13 @@
 import "server-only";
 import { desc, eq } from "drizzle-orm";
 import type { ModelMessage } from "ai";
-import { getDb } from "@/lib/db/client";
-import { conversations, messages } from "@/lib/db/schema";
+import { getDb } from "@occult/db/client";
+import { conversations, messages } from "@occult/db/schema";
 import { chat } from "@occult/core/ai/client";
 import { sanitizeAiOutput } from "@occult/core/ai/output-sanitizer";
 import { buildPromptMessages, K_RECENT } from "@occult/core/ai/summarizer";
-import { serializeJson } from "@/lib/db/json";
-import { profiles } from "@/lib/db/schema";
+import { serializeJson } from "@occult/db/json";
+import { profiles } from "@occult/db/schema";
 import type { Intent } from "@/types/domain";
 import { frame, safeEnqueue } from "./sse";
 

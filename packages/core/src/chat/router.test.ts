@@ -35,7 +35,7 @@ const fullProfilesChain = {
   }),
 };
 
-vi.mock("@/lib/db/client", () => ({
+vi.mock("@occult/db/client", () => ({
   getDb: () => dbMock,
 }));
 

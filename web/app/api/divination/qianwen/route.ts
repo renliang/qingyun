@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { eq } from "drizzle-orm";
-import { getDb } from "@/lib/db/client";
-import { messages, slips } from "@/lib/db/schema";
+import { getDb } from "@occult/db/client";
+import { messages, slips } from "@occult/db/schema";
 import { ensureUserId } from "@occult/auth/session";
 import { guardTexts } from "@occult/core/safety/guard";
 import { pickSlip } from "@occult/core/divination/slips";
-import { serializeJson } from "@/lib/db/json";
+import { serializeJson } from "@occult/db/json";
 import {
   bumpConversationActivity,
   enforceRateLimit,

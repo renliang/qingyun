@@ -4,8 +4,8 @@ import { eq } from "drizzle-orm";
 import { verifyOtp } from "@occult/auth/phone-otp";
 import { setSessionCookie } from "@occult/auth/session";
 import { ensureUserWithPlaceholderProfile } from "@occult/auth/ensure-placeholder-profile";
-import { getDb } from "@/lib/db/client";
-import { phoneBind } from "@/lib/db/schema";
+import { getDb } from "@occult/db/client";
+import { phoneBind } from "@occult/db/schema";
 
 /**
  * POST /api/auth/phone/verify — 浏览器登录验码（公开，未登录可访问）

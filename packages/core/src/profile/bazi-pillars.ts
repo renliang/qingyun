@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
-import { profiles, type Profile } from "@/lib/db/schema";
-import { getDb } from "@/lib/db/client";
+import { profiles, type Profile } from "@occult/db/schema";
+import { getDb } from "@occult/db/client";
 import type { BaziPillars } from "@/types/domain";
 import { buildChart } from "@occult/core/bazi/chart";
 

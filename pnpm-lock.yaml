@@ -20,6 +20,9 @@ importers:
       '@occult/core':
         specifier: workspace:*
         version: link:../core
+      '@occult/db':
+        specifier: workspace:*
+        version: link:../db
       zod:
         specifier: ^4.3.6
         version: 4.4.3
@@ -36,10 +39,41 @@ importers:
       '@occult/auth':
         specifier: workspace:*
         version: link:../auth
+      '@occult/db':
+        specifier: workspace:*
+        version: link:../db
       zod:
         specifier: ^4.3.6
         version: 4.4.3
     devDependencies:
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+      vitest:
+        specifier: ^4.1.5
+        version: 4.1.5(@opentelemetry/api@1.9.0)(@types/node@20.19.39)(@vitest/coverage-v8@4.1.5)(jsdom@29.1.1(@noble/hashes@1.8.0))(msw@2.14.3(@types/node@20.19.39)(typescript@5.9.3))(vite@8.0.10(@types/node@20.19.39)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0))
+
+  packages/db:
+    dependencies:
+      '@occult/core':
+        specifier: workspace:*
+        version: link:../core
+      better-sqlite3:
+        specifier: ^12.9.0
+        version: 12.9.0
+      drizzle-orm:
+        specifier: ^0.45.2
+        version: 0.45.2(@opentelemetry/api@1.9.0)(@types/better-sqlite3@7.6.13)(better-sqlite3@12.9.0)
+    devDependencies:
+      '@types/better-sqlite3':
+        specifier: ^7.6.13
+        version: 7.6.13
+      drizzle-kit:
+        specifier: ^0.31.10
+        version: 0.31.10
+      server-only:
+        specifier: ^0.0.1
+        version: 0.0.1
       typescript:
         specifier: ^5
         version: 5.9.3
@@ -67,6 +101,9 @@ importers:
       '@occult/core':
         specifier: workspace:*
         version: link:../packages/core
+      '@occult/db':
+        specifier: workspace:*
+        version: link:../packages/db
       ai:
         specifier: ^6.0.168
         version: 6.0.175(zod@4.4.3)
@@ -137,9 +174,6 @@ importers:
       '@testing-library/react':
         specifier: ^16.3.2
         version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
-      '@types/better-sqlite3':
-        specifier: ^7.6.13
-        version: 7.6.13
       '@types/node':
         specifier: ^20
         version: 20.19.39
@@ -155,9 +189,6 @@ importers:
       '@vitest/coverage-v8':
         specifier: ^4.1.5
         version: 4.1.5(vitest@4.1.5)
-      drizzle-kit:
-        specifier: ^0.31.10
-        version: 0.31.10
       eslint:
         specifier: ^9
         version: 9.39.4(jiti@2.7.0)

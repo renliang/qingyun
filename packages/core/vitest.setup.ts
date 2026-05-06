@@ -1,10 +1,9 @@
 /**
- * Core test setup: change cwd to web/ so the shared SQLite db client
- * (which uses process.cwd() for both DATABASE_URL=file:./dev.db and
- * the migrations folder web/db/migrations-sqlite) resolves correctly.
+ * Core test setup: chdir to web/ so the SQLite client's default
+ * `file:./dev.db` resolves to web/dev.db (the shared dev sqlite file).
  *
- * This is a transitional shim: once Task 6 splits db into packages/db,
- * the db client will own its own path resolution and this can go away.
+ * Migrations folder is now resolved by @occult/db itself via import.meta.url
+ * (cwd-independent), so the chdir only affects DATABASE_URL fallback.
  */
 import path from "node:path";
 

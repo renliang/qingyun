@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 
 vi.mock("server-only", () => ({}));
 
-import { getDb } from "@/lib/db/client";
+import { getDb } from "@occult/db/client";
 import {
   users,
   profiles,
@@ -12,7 +12,7 @@ import {
   fortunesDaily,
   fortunesWeekly,
   fortunesMonthly,
-} from "@/lib/db/schema";
+} from "@occult/db/schema";
 
 import {
   listProfiles,

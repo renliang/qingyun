@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, desc, eq } from "drizzle-orm";
-import { getDb } from "@/lib/db/client";
-import { profiles, type Profile } from "@/lib/db/schema";
+import { getDb } from "@occult/db/client";
+import { profiles, type Profile } from "@occult/db/schema";
 
 /**
  * M1.9 多档案 Repository（spec §3.3 A3 / plan §M1.9）

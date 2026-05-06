@@ -1,7 +1,7 @@
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { sql } from "drizzle-orm";
 import { slips } from "./schema";
-import { SLIPS_V2 } from "@/db/seed/slips-v2";
+import { SLIPS_V2 } from "../seed/slips-v2";
 import { seedToSpecLevel } from "@occult/core/divination/slip-level";
 
 type Db = BetterSQLite3Database<Record<string, unknown>>;
