@@ -6,6 +6,7 @@ import { errorHandler } from './middleware/error-handler.js';
 import { logoutRoute } from './routes/auth/logout.js';
 import { sendOtpRoute } from './routes/auth/phone/send-otp.js';
 import { verifyRoute } from './routes/auth/phone/verify.js';
+import { todayRoute } from './routes/fortune/today.js';
 import { healthzRoute } from './routes/healthz.js';
 
 const app = new Hono();
@@ -25,6 +26,7 @@ app.route('/healthz', healthzRoute);
 app.route('/auth/logout', logoutRoute);
 app.route('/auth/phone/send-otp', sendOtpRoute);
 app.route('/auth/phone/verify', verifyRoute);
+app.route('/fortune/today', todayRoute);
 
 const port = Number(process.env.PORT ?? 8787);
 console.log(`[api-service] listening on :${port}`);

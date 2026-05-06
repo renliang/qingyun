@@ -6,7 +6,12 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "lib": ["ES2022"],
-    "types": ["node"]
+    "types": ["node"],
+    "noUncheckedIndexedAccess": false,
+    "baseUrl": ".",
+    "paths": {
+      "@/types/*": ["../web/types/*"]
+    }
   },
-  "include": ["src/**/*"]
+  "include": ["src/**/*", "../packages/core/src/**/*.d.ts"]
 }
