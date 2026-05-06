@@ -5,5 +5,6 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/**/*.test.ts'],
     exclude: ['**/node_modules/**'],
+    setupFiles: ['./vitest.setup.ts'],
   },
 });

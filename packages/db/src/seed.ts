@@ -24,8 +24,13 @@ export function ensureSeeded(db: Db): void {
 }
 
 function seedSlips(db: Db): void {
-  const [{ n }] = db.all<{ n: number }>(sql`SELECT COUNT(*) AS n FROM slips`);
-  if (n >= 100) return;
+  // noUncheckedIndexedAccess（base tsconfig）下 db.all() 的元素是 T | undefined。
+  // SELECT COUNT(*) 必有 1 行，但显式 narrow 才能跨包 typecheck。
+  const countRows = db.all<{ n: number }>(
+    sql`SELECT COUNT(*) AS n FROM slips`,
+  );
+  const countHead = countRows[0];
+  if (countHead && countHead.n >= 100) return;
 
   const rows = SLIPS_V2.map((s) => ({
     number: s.number,
