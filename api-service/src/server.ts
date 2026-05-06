@@ -8,6 +8,7 @@ import { sendOtpRoute } from './routes/auth/phone/send-otp.js';
 import { verifyRoute } from './routes/auth/phone/verify.js';
 import { wechatRoute } from './routes/auth/wechat/index.js';
 import { wechatCallbackRoute } from './routes/auth/wechat/callback.js';
+import { conversationsRoute } from './routes/chat/conversations.js';
 import { todayRoute } from './routes/fortune/today.js';
 import { healthzRoute } from './routes/healthz.js';
 import { classifyRoute } from './routes/intent/classify.js';
@@ -31,6 +32,7 @@ app.route('/auth/phone/send-otp', sendOtpRoute);
 app.route('/auth/phone/verify', verifyRoute);
 app.route('/auth/wechat', wechatRoute);
 app.route('/auth/wechat/callback', wechatCallbackRoute);
+app.route('/chat/conversations', conversationsRoute);
 app.route('/fortune/today', todayRoute);
 app.route('/intent/classify', classifyRoute);
 
