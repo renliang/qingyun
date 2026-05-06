@@ -15,6 +15,7 @@ import { conversationsByIdRoute } from './routes/conversations/by-id.js';
 import { todayRoute } from './routes/fortune/today.js';
 import { healthzRoute } from './routes/healthz.js';
 import { classifyRoute } from './routes/intent/classify.js';
+import { profilesRoute } from './routes/me/profiles.js';
 
 const app = new Hono();
 
@@ -41,6 +42,7 @@ app.route('/chat/set-profile', setProfileRoute);
 app.route('/conversations', conversationsByIdRoute);
 app.route('/fortune/today', todayRoute);
 app.route('/intent/classify', classifyRoute);
+app.route('/me/profiles', profilesRoute);
 
 const port = Number(process.env.PORT ?? 8787);
 console.log(`[api-service] listening on :${port}`);
