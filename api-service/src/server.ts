@@ -4,6 +4,7 @@ import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { errorHandler } from './middleware/error-handler.js';
 import { logoutRoute } from './routes/auth/logout.js';
+import { sendOtpRoute } from './routes/auth/phone/send-otp.js';
 import { healthzRoute } from './routes/healthz.js';
 
 const app = new Hono();
@@ -21,6 +22,7 @@ app.onError(errorHandler);
 
 app.route('/healthz', healthzRoute);
 app.route('/auth/logout', logoutRoute);
+app.route('/auth/phone/send-otp', sendOtpRoute);
 
 const port = Number(process.env.PORT ?? 8787);
 console.log(`[api-service] listening on :${port}`);
