@@ -22,7 +22,7 @@ interface WechatErrorResponse {
 
 export async function wechatFetch<T>(url: string, opts: WechatFetchOptions = {}): Promise<T> {
   const method = opts.method ?? "GET";
-  const headers: HeadersInit = method === "POST"
+  const headers: Record<string, string> = method === "POST"
     ? { "Content-Type": "application/json" }
     : {};
   const r = await fetch(url, {
