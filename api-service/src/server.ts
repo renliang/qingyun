@@ -11,6 +11,7 @@ import { wechatCallbackRoute } from './routes/auth/wechat/callback.js';
 import { conversationsRoute } from './routes/chat/conversations.js';
 import { searchRoute as conversationsSearchRoute } from './routes/chat/conversations/search.js';
 import { setProfileRoute } from './routes/chat/set-profile.js';
+import { conversationsByIdRoute } from './routes/conversations/by-id.js';
 import { todayRoute } from './routes/fortune/today.js';
 import { healthzRoute } from './routes/healthz.js';
 import { classifyRoute } from './routes/intent/classify.js';
@@ -37,6 +38,7 @@ app.route('/auth/wechat/callback', wechatCallbackRoute);
 app.route('/chat/conversations/search', conversationsSearchRoute);
 app.route('/chat/conversations', conversationsRoute);
 app.route('/chat/set-profile', setProfileRoute);
+app.route('/conversations', conversationsByIdRoute);
 app.route('/fortune/today', todayRoute);
 app.route('/intent/classify', classifyRoute);
 
