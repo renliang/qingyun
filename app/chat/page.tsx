@@ -2,7 +2,8 @@ import { and, asc, eq } from "drizzle-orm";
 import { AppHeader } from "@/components/layout";
 import { ChatWindow } from "./_components/ChatWindow";
 import { HistoryDrawer } from "./_components/HistoryDrawer";
-import { ensureUserId } from "@/lib/auth/session";
+import { LoginGate } from "@/components/auth/LoginGate";
+import { requireUserId, UnauthenticatedError } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import { conversations, messages, profiles } from "@/lib/db/schema";
 import type { DisplayMessage } from "./_components/MessageBubble";
@@ -47,8 +48,19 @@ export default async function ChatPage({ searchParams }: PageProps) {
   let initialMessages: DisplayMessage[] = [];
   let resolvedConvId: string | null = null;
 
-  // chat 是登录后页面（middleware/LoginGate 保证），这里直接读默认档案做头像/昵称
-  const userId = await ensureUserId();
+  // chat 是登录后页面。未登录时 requireUserId 抛 UnauthenticatedError，
+  // 渲染 LoginGate 弹窗（与首页/me/fortune 一致）。
+  // 不能用 ensureUserId：它在无 cookie 时 cookies().set()，而 Server Component
+  // 渲染期禁止写 cookie（"Cookies can only be modified in a Server Action or Route Handler"）。
+  let userId: string;
+  try {
+    userId = await requireUserId();
+  } catch (e: unknown) {
+    if (e instanceof UnauthenticatedError) {
+      return <LoginGate />;
+    }
+    throw e;
+  }
   const db = getDb();
 
   const defaultProfileRow = await db
