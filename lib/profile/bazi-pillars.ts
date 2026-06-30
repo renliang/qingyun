@@ -48,7 +48,7 @@ export function computePillarsFromProfile(profile: Profile): CachedPillars {
     birthTime,
     longitude: SHANGHAI_LONGITUDE,
     latitude: SHANGHAI_LATITUDE,
-    gender: (profile.gender ?? "male") as "male" | "female",
+    gender: profile.gender === "male" ? "male" : "female",
     calendarType: profile.birth_calendar,
     isLeapMonth: profile.birth_is_leap_month,
   });

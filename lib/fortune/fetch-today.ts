@@ -100,7 +100,7 @@ function computeAndCacheFortune(
       ),
       longitude: 121.47,
       latitude: 31.23,
-      gender: (profile.gender ?? "male") as "male" | "female",
+      gender: profile.gender === "male" ? "male" : "female",
       calendarType: profile.birth_calendar,
     },
     { centerYear: new Date().getUTCFullYear() },

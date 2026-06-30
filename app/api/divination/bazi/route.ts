@@ -331,7 +331,7 @@ export async function POST(req: Request) {
             birthTime: parseBirthDateTime(profile.birth_date, profile.birth_time),
             longitude: 121.47, // 上海兜底（M3 后续接 IP geo / 出生地查表）
             latitude: 31.23,
-            gender: (profile.gender ?? "male") as "male" | "female",
+            gender: profile.gender === "male" ? "male" : "female",
             calendarType: profile.birth_calendar,
           },
           { centerYear: new Date().getUTCFullYear() },
@@ -363,7 +363,7 @@ export async function POST(req: Request) {
           chart: chartV2,
           focus: focus as V2DivinationDim,
           profile: {
-            gender: (profile.gender ?? "male") as "male" | "female",
+            gender: profile.gender === "male" ? "male" : "female",
             birthDate: profile.birth_date,
             birthTime: profile.birth_time,
             birthPlace: profile.birth_place,

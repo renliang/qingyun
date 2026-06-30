@@ -18,7 +18,7 @@ export interface ChatNonStreamResult {
   tokensUsed: number;
 }
 
-const DEFAULT_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS ?? 30_000);
+const DEFAULT_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS ?? 60_000);
 const DEFAULT_TEMPERATURE = 0.6;
 
 const FALLBACK_TEXT = "抱歉，AI 卡了一下。请稍后再试一次（这条不计入限额）。";

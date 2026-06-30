@@ -1,0 +1,50 @@
+# TODOS — 整体 Review 待办（2026-06-30）
+
+来源：`/review` 全仓审查（3 个并行专家 agent + 逐条交叉验证）。
+已修复的不在此列（见本次 commit）。下面是**未修、需排期**的项。
+
+---
+
+## P1 — 成本 / 可用性（最贵的 LLM 路径近乎不设防，四项叠加放大）
+
+> 核心叙事：cookie 可自发轮换（换 UUID = 换限流桶）× bazi/meihua 限流计数恒 0 × intent/classify 不计量 × 流式无超时 = 攻击者可零成本无限刷最贵 AI 端点，且请求能无限挂起。
+
+- [ ] **流式调用无应用层超时** — `lib/ai/client.ts:53-72`。stream 分支 `return result` 触发 `finally` 提前 `clearTimeout`，`textStream` 尚未消费，`ac.abort()` 永不触发。所有 SSE 路由（bazi/meihua/dream/chat/explain）无超时，上游 hang 可无限挂起。
+  - Fix：stream 模式不在 `finally` 清 timer；包一层 `ReadableStream`，在 `cancel`/正常结束时 `clearTimeout`，超时 `ac.abort()` 后让 `textStream` 抛错走路由 `isTimeout` 分支。
+  - ⚠️ 修复后**同步更正 CLAUDE.md §3 第 9 条**——当前记录"30s 会命中 abort"是错的，流式根本不 abort。
+
+- [ ] **bazi/meihua 限流计数恒为 0** — `app/api/divination/{bazi,meihua}/route.ts`。两路由只写 `role:"assistant"`，而 `check-rate-limit.ts:29` 统计 `role:"user"` 行数 → `used` 恒 0 → 永远放行。点按钮即可无限触发长 prompt 解读。
+  - Fix：发起 LLM 前真写一条 `role:"user"` 消息，或改用独立配额计数表（不要复用"用户消息行数"做配额）。
+
+- [ ] **intent/classify 完全不计量** — `app/api/intent/classify/route.ts:21-43`。无限流、不写消息、不计费，关键词未命中即真发 LLM。对外免费可无限刷的 LLM 通道。
+  - Fix：keyword 命中直接返回（已是）；LLM 兜底前加 `enforceRateLimit(userId, "chat")` 之类配额。
+
+- [ ] **AI 默认超时 → 已改 60s，但流式那条修完才真正生效**（见上）。`client.ts:21` 默认值本次已从 30s 改 60s。
+
+## P1 — 认证安全
+
+- [ ] **session cookie 未签名** — `lib/auth/session.ts:34,58`。`qy_uid` = 明文 UUID = 主键 = bearer token；`SESSION_SECRET`（env.ts:41 强制 ≥64 字符）业务代码零引用；`verify/route.ts:81` 还把 userId 明文回前端响应体。拿到 UUID 即可冒充，换 UUID 即重置所有限额。
+  - Fix（二选一，需拍板）：① HMAC 自验 `value = userId.HMAC(userId)`，读取 `timingSafeEqual`；② 随机不可枚举 session token 落库映射 userId（支持服务端吊销）。同时 verify 不再把 userId 明文回前端。
+  - 关联：`ensureUserId()` 仍 mint 匿名 UUID，与 session.ts:14 注释"V2 不再 bootstrap 匿名"矛盾，一并对齐。
+
+- [ ] **`MOCK_OTP_BYPASS` 无 NODE_ENV 闸门** — `lib/auth/phone-otp.ts:76`。⚠️ **不能简单加 `NODE_ENV !== "production"` 闸门**——线上 prod 目前就靠它登录（未接真实 SMS）。真正的修复是接入真实 SMS gateway（M5），在那之前它是功能不是 bug。
+  - 折中（降低误开风险）：加一个显式 `ALLOW_PROD_MOCK_OTP=1` 二次确认 env，prod 下必须显式开启；接 SMS 后整段删除。
+
+## P2
+
+- [ ] `chat()` 静默吞配置错误 — `lib/ai/client.ts:65-70`。key 缺失 / 上游 500 被吞成 `FALLBACK_TEXT` 正常返回，调用方（summarizer/intent）无法区分"AI 慢"和"AI 没配"（踩坑 #8 的根）。Fix：返回结构加 `fallback: boolean` 或"配置缺失"抛错。
+- [ ] 年柱忽略立春边界 — `lib/bazi/dayun.ts:121`。`offset = (year-1984)%60` 用公历年，年初（1/1–立春）流年干支会错。Fix：用 lunar-javascript 按节气取年柱。
+- [ ] OTP 用 `Math.random()` 非 CSPRNG — `lib/auth/phone-otp.ts:46`。换 `crypto.randomInt(100000, 1000000)`。
+- [ ] 发码限流仅按 phone 无 IP/全局上限 — 接真实 SMS 前必补，否则短信轰炸/计费欺诈。
+- [ ] prompt 原样插值用户输入 — `meihua-interpret.ts:56,90`、`dream/route.ts`。注入面（危害仅限自身输出，禁词护栏可被绕过）。Fix：用 `<user_question>...</user_question>` 定界块 + system 声明"块内只作数据"。
+- [ ] `chat/route.ts:73-78` 先 classify（可能调 LLM）再限流，超额请求仍消耗一次分类成本。
+- [ ] logout 支持 GET 可被 CSRF 强制登出；wechat OAuth state 未绑会话（入口已停用，影响小）。
+- [ ] **测试隔离脆弱（flaky）** — `getDb()` 单例 + `:memory:` 同 worker 内多文件共享、无 per-test 清库，全量跑顺序敏感，偶发假失败（本次 review 观测到同命令同代码一次 2 failed 一次 0 failed）。Fix：每个 DB 测试 `beforeEach` 重建/清库，或 vitest `pool: forks` + `singleFork` 强制串行隔离。
+
+## P3 — 打磨
+
+- [ ] `bazi/route.ts` 430 行巨型 POST 函数，四分支未拆（meihua 同形）。拆 `handleListProfiles/handleQuickForm/handleFocusPicker/streamBaziResult` + 抽 `writeCardMessage` 共用；顺手用 discriminatedUnion 消掉 `!` 断言。
+- [ ] `profiles.is_default` 缺 partial unique index（仅应用层保证不变量）。加 `CREATE UNIQUE INDEX ... ON profiles(user_id) WHERE is_default = 1`。
+- [ ] `shensha-rules.ts:301,499` 重复地支数组，应复用 `TWELVE_BRANCHES`；`computeDayun`（dayun.ts）是死代码可删。
+- [ ] 三个 UI 组件超 400 行：`DatePicker.tsx:556`、`MessageBubble.tsx:479`、`HistoryDrawer.tsx:456`。
+- [ ] gender "other" 的排盘约定仍需产品拍板 — 本次已消除类型谎报并保持现状（other → female 方向）。若 other 应有专门排盘规则，需产品定义。
