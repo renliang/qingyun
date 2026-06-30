@@ -24,7 +24,7 @@ const SYSTEM_BASE = [
 ].join("\n");
 
 export type V2DivinationDim =
-  | "综合"
+  | "综合运势"
   | "事业学业"
   | "财运"
   | "感情姻缘"

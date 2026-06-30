@@ -40,7 +40,7 @@ const HEARTBEAT_MS = 25_000;
  */
 
 const VALID_CATEGORIES = [
-  "综合",
+  "综合运势",
   "事业学业",
   "财运",
   "感情姻缘",
