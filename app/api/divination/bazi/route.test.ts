@@ -326,6 +326,28 @@ describe("POST /api/divination/bazi — Branch D (profileId + focus → SSE)", (
     expect(text).toContain("event: error");
     expect(text).toContain("ai_timeout");
   });
+
+  // Regression: 前端 focus picker 默认维度 key "综合运势" 曾被后端 VALID_CATEGORIES
+  // 简写 "综合" 拒绝 → z.enum 校验 400，点最默认的"综合运势"必失败、命盘不生成。
+  // Found by /qa on 2026-06-30
+  // Report: .gstack/qa-reports/qa-report-localhost-2026-06-30.md
+  it('focus "综合运势"（前端默认维度）→ 200 SSE，不被 schema 拒绝', async () => {
+    const r = await POST(
+      new Request("http://test", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          conversationId: "conv-1",
+          profileId: "p-1",
+          focus: "综合运势",
+        }),
+      }),
+    );
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-type")).toMatch(/text\/event-stream/);
+    const text = await readSse(r);
+    expect(text).toContain("bazi_result");
+  });
 });
 
 describe("POST /api/divination/bazi — schema validation", () => {
