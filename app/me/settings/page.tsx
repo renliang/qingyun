@@ -142,7 +142,9 @@ async function safeGetPhone(userId: string): Promise<string | null> {
 function maskPhone(e164: string): string {
   if (e164.length < 7) return "***";
   const tail = e164.slice(-4);
-  const match = e164.match(/^(\+\d{1,3})(\d+)$/);
+  // 本产品手机号一律 +86；优先按 +86 解析，否则 \d{1,3} 贪婪会把 "861…" 当国码，
+  // 导致 +8613900139000 显示成 "+861 390****9000"。非 +86 号退回通用解析。
+  const match = e164.match(/^(\+86)(\d+)$/) ?? e164.match(/^(\+\d{1,3})(\d+)$/);
   if (!match) return `***${tail}`;
   const cc = match[1];
   const body = match[2];
