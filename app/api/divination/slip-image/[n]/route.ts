@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { renderSlipToBuffer, type SlipCategory } from "@/lib/canvas/slip-render";
 import { getSlip, DIVINATION_DIMS } from "@/lib/divination/slips";
 import { logSlipImageView } from "@/lib/observability/share-metrics";
+import { getEnv } from "@/lib/env";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -47,6 +48,15 @@ export async function GET(
     cookieHeader: _req.headers.get("cookie"),
   });
 
+  // 回流 QR 指向 deploy 稳定的 PUBLIC_BASE_URL（非请求 host，避免把易变 host
+  // 烧进 immutable 缓存图）。env 读取失败则回退请求 origin，保证图片路由不因 env 问题 500。
+  let shareUrl: string;
+  try {
+    shareUrl = getEnv().PUBLIC_BASE_URL;
+  } catch {
+    shareUrl = url.origin;
+  }
+
   const png = await renderSlipToBuffer({
     slipNumber: slip.number,
     level: slip.level,
@@ -54,6 +64,7 @@ export async function GET(
     poem: slip.poem,
     category,
     dimensionReading,
+    shareUrl,
   });
 
   return new Response(new Uint8Array(png), {

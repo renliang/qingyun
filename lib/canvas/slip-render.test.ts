@@ -87,6 +87,40 @@ describe("renderSlipToBuffer", () => {
     expect(a.equals(b)).toBe(false);
   });
 
+  // ========== A0-T4: 回流 QR 烧图 ==========
+
+  it("shareUrl 注入 → 图变化（QR 真的画进去了）+ 仍是合法 PNG > 30KB", async () => {
+    const base = {
+      slipNumber: 7,
+      level: "上上" as const,
+      title: "心定福自来",
+      poem: "心定福自来，莫问前程事。",
+      category: "综合运势",
+    };
+    const noQr = await renderSlipToBuffer(base);
+    const withQr = await renderSlipToBuffer({
+      ...base,
+      shareUrl: "http://192.144.226.27:3000",
+    });
+    expect(noQr.equals(withQr)).toBe(false);
+    expect(withQr.length).toBeGreaterThan(30_000);
+    // PNG 魔数仍在
+    expect(withQr[0]).toBe(0x89);
+    expect(withQr[1]).toBe(0x50);
+  });
+
+  it("不同 shareUrl → 不同 QR → 不同图", async () => {
+    const base = {
+      slipNumber: 7,
+      level: "上上" as const,
+      title: "心定福自来",
+      poem: "心定福自来。",
+    };
+    const a = await renderSlipToBuffer({ ...base, shareUrl: "http://192.144.226.27:3000" });
+    const b = await renderSlipToBuffer({ ...base, shareUrl: "https://qingyun.example.com" });
+    expect(a.equals(b)).toBe(false);
+  });
+
   it("dimensionReading 注入会改变图（副文落地）", async () => {
     const base = {
       slipNumber: 1,

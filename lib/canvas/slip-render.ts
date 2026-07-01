@@ -1,7 +1,8 @@
 import "server-only";
 import path from "node:path";
 import fs from "node:fs";
-import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
+import { createCanvas, loadImage, GlobalFonts } from "@napi-rs/canvas";
+import QRCode from "qrcode";
 
 export type SlipCategory =
   | "综合运势"
@@ -20,6 +21,12 @@ export interface SlipRenderInput {
   category?: SlipCategory | string;
   /** M3.5: 静态解签词（categoryReadings[category]），渲染在签诗下方 */
   dimensionReading?: string;
+  /**
+   * A0-T4: 回流入口。传入则在图左下角烧一枚 QR + "扫码测你的轻运" CTA。
+   * 用 deploy 时稳定的 PUBLIC_BASE_URL（非请求 host），避免把易变 host 烧进
+   * immutable 24h 缓存图（见设计 Known Risks「immutable 缓存 vs 烧进图的易变 URL」）。
+   */
+  shareUrl?: string;
 }
 
 // 注册马善政 CJK 毛笔字体（spec §6 V1.0：避免 Alpine 容器无中文字体回退到 .notdef）
@@ -118,12 +125,54 @@ export async function renderSlipToBuffer(input: SlipRenderInput): Promise<Buffer
     drawCategorySeal(ctx, W / 2, H - 130, input.category);
   }
 
+  // A0-T4 回流 QR（左下角）— 图片本身即最便宜的回流入口
+  if (input.shareUrl) {
+    await drawShareQr(ctx, input.shareUrl, 64, H - 210);
+  }
+
   // 装饰：底部签号（保留 serif，No. 是 ASCII）
   ctx.font = "20px serif";
   ctx.fillStyle = "rgba(160, 130, 195, 0.6)";
   ctx.fillText(`No. ${input.slipNumber}`, W / 2, H - 70);
 
   return Buffer.from(canvas.toBuffer("image/png"));
+}
+
+/**
+ * A0-T4: 左下角烧一枚 QR + CTA 文案。
+ *
+ * QRCode.toBuffer 出高纠错 PNG buffer → loadImage → drawImage 贴到画布。
+ * 纠错等级 M（15% 容错），够扫码同时不至过密。CTA 竖排在 QR 右侧。
+ */
+async function drawShareQr(
+  ctx: CanvasContext,
+  url: string,
+  x: number,
+  y: number,
+): Promise<void> {
+  const qrSize = 108;
+  const qrPng = await QRCode.toBuffer(url, {
+    type: "png",
+    margin: 1,
+    width: 216,
+    errorCorrectionLevel: "M",
+    color: { dark: "#3a2a4aff", light: "#F5EFE6ff" },
+  });
+  const img = await loadImage(qrPng);
+  ctx.drawImage(img, x, y, qrSize, qrSize);
+
+  // CTA 文案（QR 右侧，左对齐）。全部走 CJK fallback stack — serif 无中文字形会烧成 .notdef 方块。
+  // 字号收窄使右端止于居中「综运」印章（cx=W/2, 左缘约 343px）之前，避免叠字。
+  const tx = x + qrSize + 16;
+  ctx.save();
+  ctx.textAlign = "left";
+  ctx.font = `22px ${FONT_FALLBACK_STACK}`;
+  ctx.fillStyle = "rgba(160, 130, 195, 0.9)";
+  ctx.fillText("扫码测你的轻运", tx, y + qrSize / 2 - 2);
+  ctx.font = `16px ${FONT_FALLBACK_STACK}`;
+  ctx.fillStyle = "rgba(120, 100, 150, 0.72)";
+  ctx.fillText("每日一签", tx, y + qrSize / 2 + 26);
+  ctx.restore();
 }
 
 interface CanvasCtx {
