@@ -119,7 +119,7 @@ export function Step3Confirm({
   const leapPrefix = form.birth.calendarType === "lunar" && form.birth.rawDate.isLeap ? "闰 " : "";
   const dateLabel =
     form.birth.calendarType === "lunar"
-      ? `农历 ${leapPrefix}${form.birth.rawDate.year}-${form.birth.rawDate.month}-${form.birth.rawDate.day}`
+      ? `${leapPrefix}${form.birth.rawDate.year}-${form.birth.rawDate.month}-${form.birth.rawDate.day}`
       : form.birth.rawDate.year +
         "-" +
         String(form.birth.rawDate.month).padStart(2, "0") +
