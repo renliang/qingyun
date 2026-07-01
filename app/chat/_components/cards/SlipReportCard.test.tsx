@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { SlipReportCard } from "./SlipReportCard";
+import { SlipReportCard, buildSlipImageUrl } from "./SlipReportCard";
 
 const baseProps = {
   slipNumber: 42,
@@ -50,6 +50,31 @@ describe("SlipReportCard (M2.12)", () => {
     render(<SlipReportCard {...baseProps} onShare={onShare} />);
     fireEvent.click(screen.getByRole("button", { name: "分享报告" }));
     expect(onShare).toHaveBeenCalledOnce();
+  });
+
+  // ============ A0 分享：全屏签图长按保存 ============
+
+  it("buildSlipImageUrl 把 dimension 映射成 category query", () => {
+    expect(buildSlipImageUrl(42, "事业学业")).toBe(
+      "/api/divination/slip-image/42?category=%E4%BA%8B%E4%B8%9A%E5%AD%A6%E4%B8%9A",
+    );
+    // 空 dimension → 无 category（路由退化为无维度渲染）
+    expect(buildSlipImageUrl(7, "")).toBe("/api/divination/slip-image/7");
+  });
+
+  it("点分享报告 → 弹全屏签图 overlay，img 指向本签的 slip-image PNG", () => {
+    render(<SlipReportCard {...baseProps} onShare={vi.fn()} />);
+    // 初始无 overlay
+    expect(screen.queryByTestId("slip-image-ritual-overlay")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "分享报告" }));
+    const overlay = screen.getByTestId("slip-image-ritual-overlay");
+    expect(overlay).toBeInTheDocument();
+    const img = screen.getByTestId("ritual-overlay-img") as HTMLImageElement;
+    expect(img.getAttribute("src")).toBe(
+      buildSlipImageUrl(baseProps.slipNumber, baseProps.dimension),
+    );
+    // 长按保存引导文案存在（微信 webview 关键机制）
+    expect(screen.getByText(/长按图片保存到相册/)).toBeInTheDocument();
   });
 
   it.each([

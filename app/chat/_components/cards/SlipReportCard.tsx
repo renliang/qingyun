@@ -3,6 +3,17 @@ import * as React from "react";
 import { Divider } from "@/components/su";
 import { cn } from "@/lib/utils";
 import type { SlipImageLevel } from "./SlipImageFullscreen";
+import { SlipImageRitualOverlay } from "./SlipImageRitualOverlay";
+
+/**
+ * 由 slipNumber + dimension 拼出可分享的签图 PNG URL。
+ * dimension 是抽签 6 维之一，正是 slip-image 路由收的 category；路由端会二次校验，
+ * 非法值则退化为无 category 渲染（见 slip-image/[n]/route.ts）。
+ */
+export function buildSlipImageUrl(slipNumber: number, dimension: string): string {
+  const q = dimension ? `?category=${encodeURIComponent(dimension)}` : "";
+  return `/api/divination/slip-image/${slipNumber}${q}`;
+}
 
 export interface SlipReportCardProps {
   slipNumber: number;
@@ -54,6 +65,15 @@ export function SlipReportCard({
   onShare,
   className,
 }: SlipReportCardProps) {
+  const [overlayOpen, setOverlayOpen] = React.useState(false);
+
+  // 分享报告 = 打开全屏签图 PNG 供长按保存（微信 webview 不支持 <a download>）。
+  // 同时保留 onShare 回调（父层埋点/兼容），主行为是弹全屏图。
+  const handleShare = React.useCallback(() => {
+    onShare?.();
+    setOverlayOpen(true);
+  }, [onShare]);
+
   return (
     <div
       data-testid="slip-report-card"
@@ -132,13 +152,24 @@ export function SlipReportCard({
         <div className="flex justify-end pt-1">
           <button
             type="button"
-            onClick={onShare}
+            onClick={handleShare}
             className="rounded-full border border-[var(--color-accent-lavender)]/40 bg-white/30 px-3 py-1.5 text-[12px] tracking-ritual2 text-[var(--color-ink-plum)] hover:bg-[var(--color-accent-lavender)]/20"
           >
             分享报告
           </button>
         </div>
       )}
+
+      <SlipImageRitualOverlay
+        open={overlayOpen}
+        onClose={() => setOverlayOpen(false)}
+        imageUrl={buildSlipImageUrl(slipNumber, dimension)}
+        slipNumber={slipNumber}
+        level={level}
+        title={title}
+        poemLines={poem.split("\n")}
+        category={dimension}
+      />
     </div>
   );
 }

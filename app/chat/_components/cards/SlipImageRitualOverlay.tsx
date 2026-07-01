@@ -130,7 +130,7 @@ export function SlipImageRitualOverlay({
       </div>
 
       <p className="mt-4 text-center text-[11px] tracking-ritual2 text-[#F5EFE6]/70">
-        点击空白处或按 ESC 关闭
+        长按图片保存到相册 · 点击空白处或按 ESC 关闭
       </p>
     </div>
   );
