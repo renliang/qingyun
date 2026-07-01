@@ -60,5 +60,7 @@
 
 - [x] **[已修复] 建档确认页农历日期重复显示"农历"** — `Step3Confirm.tsx:122` 农历分支 dateLabel 已带"农历"前缀，第 149 行又拼 ` · 农历`，确认页显示"农历 1994-12-1 · 农历"。去掉前缀，与公历统一为 `{日期} · {历法}`。commit `830518f` + 回归测试 `Step3Confirm.regression-issue-001.test.tsx`。
 - [x] **[已修复] 12:00 与"时辰未知"无法区分** — profiles 加 `birth_time_known` boolean（迁移 `0002_add_birth_time_known`，回填已有 "12:00" 行为 known=0 保持现状）。写入/读取全链路改用该标记，不再靠 `birth_time==="12:00"`；占位建档置 false。onboarding 表单本就用 `hour===null` 区分（"不知道时分"按钮），此前只在落库边界丢了标记。commit `32cd986` + 正反用例。浏览器实测：明确选正午 → /me 显示 "12:00"（此前"时辰未知"），DB `birth_time_known=1`。
+- [x] **[已修复] 设置页手机号脱敏把国码切错** — `me/settings/page.tsx:145` `maskPhone` 的 `\+\d{1,3}` 贪婪把 `+8613900139000` 国码读成 `+861`，显示 `+861 390****9000`。优先按 `^(\+86)(\d+)$` 锚定，修后 `+86 139****9000`。commit `4b4a6ce` + 回归 `maskPhone.regression-issue-003.test.ts`（5 例）。浏览器实测确认。
+- [ ] **[LOW cosmetic] 移动端 sticky 顶栏滚动叠字** — 375px 首页滚动时半透明顶栏（丙午年/头像）与 score 卡维度标签短暂叠字。静止（顶/底）正常。Fix：顶栏加不透明背景。
 - [ ] **[LOW 健壮性，生产不触发] deleted-user 会话 500** — session cookie（qy_uid）指向的 user 被删后（如跑 `pnpm test` 清库），middleware 仍信任 cookie 放行到 onboarding，但任何 DB 写因 `user_id → users` 外键失败崩 500，而非优雅 401 重登。生产不删用户故触发面≈0。Fix（可选）：`ensureUserId` 后校验 user 行存在，缺失则清 cookie + 401。
 - [ ] **[工作流提醒] `pnpm test` 会清空 `./dev.db`** — DB 集成测试按设计共享 dev.db 并在 beforeEach truncate（`repository.test.ts:28`、`me/phone/route.test.ts:36`、`token-store.test.ts:27`）。联调/QA 时中途跑全量测试会删掉当前登录用户。只跑目标测试文件或跑完重登。
