@@ -70,6 +70,18 @@ describe("middleware", () => {
     expect(body).toEqual({ error: "unauthorized" });
   });
 
+  it("/api/divination/slip-image/7 passes through (no cookie) — 分享签图公开", () => {
+    const r = middleware(req("/api/divination/slip-image/7?category=综合运势"));
+    expect(r.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("other /api/divination routes still require session -> 401", async () => {
+    const r = middleware(req("/api/divination/bazi"));
+    expect(r.status).toBe(401);
+    const body = await r.json();
+    expect(body).toEqual({ error: "unauthorized" });
+  });
+
   it("session cookie present -> pass through", () => {
     const r = middleware(req("/me", { cookie: "qy_uid=abc-123" }));
     expect(r.headers.get("x-middleware-next")).toBe("1");

@@ -20,6 +20,8 @@ const PUBLIC_PREFIXES = [
   "/favicon",
   "/api/avatar/",
   "/api/logout",
+  // 抽签图 PNG（无 PII，仅吃 n+category，有界不可变缓存）— 分享链路要求未登录可打开
+  "/api/divination/slip-image/",
 ];
 
 function isPublic(path: string): boolean {
