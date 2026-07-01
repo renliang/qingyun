@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { renderSlipToBuffer, type SlipCategory } from "@/lib/canvas/slip-render";
 import { getSlip, DIVINATION_DIMS } from "@/lib/divination/slips";
+import { logSlipImageView } from "@/lib/observability/share-metrics";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -37,6 +38,14 @@ export async function GET(
   const rawCategory = url.searchParams.get("category");
   const category = rawCategory && isValidCategory(rawCategory) ? rawCategory : undefined;
   const dimensionReading = category ? slip.categoryReadings[category] : undefined;
+
+  // A0 埋点：无 cookie GET = 陌生人打开了分享签图（唯一的传播服务端读数）
+  logSlipImageView({
+    slipNumber: slip.number,
+    category,
+    referer: _req.headers.get("referer"),
+    cookieHeader: _req.headers.get("cookie"),
+  });
 
   const png = await renderSlipToBuffer({
     slipNumber: slip.number,
