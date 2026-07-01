@@ -138,8 +138,9 @@ async function safeGetPhone(userId: string): Promise<string | null> {
 
 /**
  * "+8613812345678" → "+86 138****5678"
+ * 导出仅供单测（ISSUE-003 回归）。
  */
-function maskPhone(e164: string): string {
+export function maskPhone(e164: string): string {
   if (e164.length < 7) return "***";
   const tail = e164.slice(-4);
   // 本产品手机号一律 +86；优先按 +86 解析，否则 \d{1,3} 贪婪会把 "861…" 当国码，
