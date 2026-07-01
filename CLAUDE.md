@@ -12,52 +12,55 @@ pnpm test          # vitest，目标 241+ passed
 pnpm db:migrate    # drizzle-kit + better-sqlite3
 ```
 
-`.env.local` 已存在，里面是 ofox 网关 key（`AI_GATEWAY_*`）。**不要**提交。
+`.env.local` 已存在，里面是火山方舟网关 key（`AI_GATEWAY_*`）。**不要**提交。
 
-## 2. 生产服务器（腾讯云，2026-04-29 换机）
+## 2. 生产服务器（腾讯云，2026-07-01 换机到 coin 邻居机）
 
-> 旧机：`43.129.186.82` + `renliang.pem`（已下线，仅作历史记录）。
-> 新机镜像走腾讯云 Docker CE 应用镜像，Ubuntu 24.04 LTS，kernel 6.8。
+> 历史：`43.129.186.82`（renliang.pem）→ `192.144.226.27`（renl.pem），均已下线。
+> 现机：**与 coin/vibe-trading 同一台**（hostname `VM-0-16-ubuntu`），occult 占 :3000，coin 占 8000/5899/8899，不冲突。
+> occult 从零 rsync 上去（2026-07-01），Docker 27.5.1 + compose v2.32.4，`ubuntu` 免 sudo。
 
 | 项 | 值 |
 |---|---|
-| Host | `192.144.226.27` |
+| Host | `101.32.221.117` |
 | User | `ubuntu` |
-| Key | `/Users/edy/Downloads/renl.pem`（必须 `chmod 600`） |
-| OS | Ubuntu 24.04 LTS（hostname `VM-0-10-ubuntu`） |
-| Repo dir | `~/occult`（**不是** git repo，是 scp 推上去的，所以 `git pull` 不能用，用 `git apply` 打 patch 或 rsync 同步） |
+| Key | `/Users/edy/Downloads/renliang.pem`（**不是** renl.pem；必须 `chmod 600`） |
+| OS | Ubuntu（hostname `VM-0-16-ubuntu`），Docker 27.5.1 / compose v2.32.4，ubuntu 免 sudo |
+| Repo dir | `~/occult`（**不是** git repo，rsync 推上去的，`git pull` 不能用，用 rsync 全量同步或 `git apply` 打 patch） |
 | Container | `qingyun-ai`（`docker compose ... ps`），镜像 `occult-qingyun:latest` |
-| 端口 | `0.0.0.0:3000:3000` |
+| 端口 | `0.0.0.0:3000:3000`（coin 占 8000/5899/8899） |
 | 数据卷 | `~/occult/data:/app/data`（uid=1001，host 是 ubuntu uid=1000，必须 `sudo chown -R 1001:1001 ~/occult/data`） |
-| 公网 | http://192.144.226.27:3000 |
+| 公网 | http://101.32.221.117:3000 |
 
 ### 一行 SSH
 
 ```bash
-ssh -i /Users/edy/Downloads/renl.pem -o StrictHostKeyChecking=accept-new ubuntu@192.144.226.27 '<cmd>'
+ssh -i /Users/edy/Downloads/renliang.pem -o StrictHostKeyChecking=accept-new ubuntu@101.32.221.117 '<cmd>'
 ```
 
-### 推改动 + 重建（最常用流程）
+### 推改动 + 重建（rsync 全量，最稳）
 
 ```bash
-# 在本地
-git diff > /tmp/qingyun-fix.patch
-scp -i /Users/edy/Downloads/renl.pem /tmp/qingyun-fix.patch ubuntu@192.144.226.27:~/occult/
+# 在本地（occult repo 根）
+rsync -az --delete \
+  -e "ssh -i /Users/edy/Downloads/renliang.pem" \
+  --exclude '.git' --exclude 'node_modules' --exclude '.next' --exclude 'data' \
+  --exclude '.env.local' --exclude '.env.prod' --exclude '.turbo' --exclude '.claude' \
+  ./ ubuntu@101.32.221.117:~/occult/
 
-# 在服务器
-ssh -i /Users/edy/Downloads/renl.pem ubuntu@192.144.226.27
+# 在服务器（.env.prod 已在，改代码不用动它）
+ssh -i /Users/edy/Downloads/renliang.pem ubuntu@101.32.221.117
 cd ~/occult
-git apply qingyun-fix.patch       # 注意：~/occult 不是 git repo，但 git apply 不依赖
-docker compose build --no-cache   # 必须 --no-cache，否则 Dockerfile 改动可能不生效
+docker compose build --no-cache   # 必须 --no-cache
 docker compose up -d
-docker compose logs --tail=30 qingyun
+docker compose exec qingyun env | grep -c -E '^(WECHAT_|AI_GATEWAY_|SESSION_)'  # 期望 ≥9（防御 #8）
 curl -sS http://127.0.0.1:3000/api/healthz
 ```
 
 ### 验证 API（外部）
 
 ```bash
-curl -sS http://192.144.226.27:3000/api/healthz
+curl -sS http://101.32.221.117:3000/api/healthz
 ```
 
 ## 3. 已知坑 / 反复踩
@@ -65,9 +68,9 @@ curl -sS http://192.144.226.27:3000/api/healthz
 1. **`conversationId: null` 必须用 `.nullish()` 不是 `.optional()`** — 4 个 route schema：`/api/chat`、`/api/divination/{qianwen,bazi,meihua}`。ChatWindow 首次会话显式传 `null`，`.optional()` 只接 string|undefined 会 400。dream 路由是手解析 typeof 的不受影响。
 2. **Cookie secure flag** 走 `lib/auth/cookie-flags.ts` 的 `shouldSecureCookie()`，env `COOKIE_SECURE=false`（线上是 http 直连）。上 https 后删这个 env。
 3. **腾讯云安全组 :3000** 必须放通入站 TCP `0.0.0.0/0 → 3000`。出现"内部 healthz 200，外部 timeout 000"就是 SG 没生效（不是 docker / iptables 的问题）。
-4. **AI 网关** 用 `lib/ai/gateway.ts` 抽象，env 优先级 `AI_GATEWAY_* > DEEPSEEK_* > 默认`。线上是 ofox.ai 聚合：
-   - `AI_GATEWAY_BASE_URL=https://api.ofox.ai/v1`
-   - `AI_GATEWAY_MODEL=deepseek/deepseek-v4-pro`（注意 `provider/model` 命名空间）
+4. **AI 网关** 用 `lib/ai/gateway.ts` 抽象，env 优先级 `AI_GATEWAY_* > DEEPSEEK_* > 默认`。线上是火山方舟 ARK：
+   - `AI_GATEWAY_BASE_URL=https://ark.cn-beijing.volces.com/api/v3`
+   - `AI_GATEWAY_MODEL=deepseek-v4-flash-260425`（火山用裸模型名，无 provider 前缀）
 5. **pnpm isolated layout** native 依赖在 `node_modules/.pnpm/`，**不要**在 Dockerfile 里显式 COPY native deps，Next standalone 已经 trace 进 `.next/standalone/node_modules/.pnpm/`。
 6. **数据卷 uid 漂移** 容器 nextjs uid=1001 ≠ host ubuntu uid=1000 → SQLITE_CANTOPEN。`sudo chown -R 1001:1001 ~/occult/data`。
 7. **chat 路径必须 hideNav** — `BottomNav` 与各 sticky bottom-0 的 ChatInput/Launcher z-index 冲突，已在 `components/layout/BottomNav.tsx` 通过 `HIDE_NAV_PREFIXES` 处理。

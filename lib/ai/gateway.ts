@@ -4,17 +4,18 @@ import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
  * AI Gateway 配置 — 通用 OpenAI 兼容接口
  *
  * 支持任意 OpenAI 兼容上游：
+ *   - 火山方舟 ARK (https://ark.cn-beijing.volces.com/api/v3) — 线上在用
  *   - DeepSeek 官方 (https://api.deepseek.com)
- *   - ofox.ai / one-api / new-api / openrouter 等聚合网关
+ *   - one-api / new-api / openrouter 等聚合网关
  *   - 自建 LiteLLM / openai-forward 代理
  *
  * 配置优先级（从高到低）：
  *   AI_GATEWAY_*  >  DEEPSEEK_*  >  默认值
  *
- * 切换聚合网关时只需在 .env.prod 改 3 行：
- *   AI_GATEWAY_BASE_URL=https://api.ofox.ai/v1
- *   AI_GATEWAY_API_KEY=sk-of-xxxxxxxx
- *   AI_GATEWAY_MODEL=deepseek/deepseek-v4-pro   # ofox 用 provider/model 命名空间
+ * 切换上游时只需在 .env.prod 改 3 行（线上火山方舟示例）：
+ *   AI_GATEWAY_BASE_URL=https://ark.cn-beijing.volces.com/api/v3
+ *   AI_GATEWAY_API_KEY=<火山方舟 API Key>
+ *   AI_GATEWAY_MODEL=deepseek-v4-flash-260425   # 火山用裸模型名，无 provider 前缀
  */
 
 export const AI_MODEL =

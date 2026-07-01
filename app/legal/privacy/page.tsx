@@ -53,7 +53,7 @@ export default function PrivacyPage() {
       </p>
       <ul className="list-disc pl-5">
         <li>微信开放平台：用于网页授权登录与模板消息推送</li>
-        <li>AI 服务网关（ofox.ai / DeepSeek）：用于自然语言理解与解读生成。我们将你输入的对话片段发送至 AI 模型，但不附带可识别的身份信息</li>
+        <li>AI 服务网关（火山方舟 / DeepSeek）：用于自然语言理解与解读生成。我们将你输入的对话片段发送至 AI 模型，但不附带可识别的身份信息</li>
       </ul>
 
       <h2 className="mt-6 text-lg font-medium">4. 你的权利</h2>

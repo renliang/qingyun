@@ -54,7 +54,7 @@
 - [x] **[已修复] 八字"综合运势"必 400** — 前端 focus picker key "综合运势" vs 后端 `VALID_CATEGORIES` 简写 "综合"，z.enum 拒绝 → 点最默认维度必失败、命盘不生成。修复对齐两端 + 加回归测试。commit `681d460` / `test` commit。
 - [ ] **[P3 UX] "网络一时不通"瞬态 popover** — SPA 从首页导航进 /chat 时，组件卸载 `abortRef.current?.abort()` 中止前一个 /api/chat 请求，前端把 `AbortError` 当成"网络不通"弹 toast。Fix：前端区分 AbortError（正常 cleanup）与真实网络错误，abort 时不弹错误提示。直接 goto 复现不出，仅 SPA 导航路径偶发。
 - [x] **[已修复] slip-image 标 public 但 middleware 要登录** — 分享链路要求未登录可打开签图，已把 `/api/divination/slip-image/` 加入 `middleware.ts` 的 `PUBLIC_PREFIXES`（无 PII、有界不可变缓存）。A0 eng-review T3，`middleware.test.ts` 加断言：slip-image 前缀放行、其他 `/api/divination/*` 仍 401。同批加 A0 埋点（无 cookie GET 按 referer 计数 `[slip-share]`，`lib/observability/share-metrics.ts`）+ `SlipReportCard` 分享按钮接线（点了弹全屏签图供长按保存）。
-- [ ] **[环境，非代码] 本地 dev 八字/AI 解读"未生成"** — 本地连不上 ofox 网关（`ECONNREFUSED 162.125.32.13:443`，该 IP 疑似 Dropbox 段，本地 DNS/网络问题）。命盘本地算所以正常，AI 文字解读需远程网关故空。今日运势解读不受影响（规则模板生成，不调 LLM）。线上有正常网关即无此问题。排查本地 DNS 对 api.ofox.ai 的解析。
+- [x] **[已解决/环境] 本地 dev AI 解读"未生成"** — 原因是旧 ofox 网关本地不可达。2026-07-01 已整体切换到**火山方舟 ARK**（`https://ark.cn-beijing.volces.com/api/v3`，模型 `deepseek-v4-flash-260425`），本地实测 chat/completions + 流式均通。ofox 引用已从代码/文档/配置移除。
 
 ## QA 发现（2026-07-01，浏览器实测 全站 Standard）
 

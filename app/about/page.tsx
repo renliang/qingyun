@@ -65,7 +65,7 @@ export default function AboutPage() {
             <li>· Next.js 16 App Router + Tailwind 4 + shadcn/Base UI</li>
             <li>· SQLite + drizzle-orm + FTS5 历史搜索</li>
             <li>· lunar-javascript 真太阳时排盘 + 30+ 神煞 + 大运流年</li>
-            <li>· DeepSeek deepseek-v4-pro 流式生成（ofox 网关）</li>
+            <li>· DeepSeek 流式生成（火山方舟网关）</li>
             <li>· 当前版本：v2.0（多档案 / 八字 V2 / 100 签 / 64 卦）</li>
           </ul>
         </GlassCard>

@@ -34,7 +34,7 @@ import { eq } from "drizzle-orm";
 
 const ENV_BASELINE = {
   DATABASE_URL: "file:./dev.db",
-  AI_GATEWAY_BASE_URL: "https://api.ofox.ai/v1",
+  AI_GATEWAY_BASE_URL: "https://ark.cn-beijing.volces.com/api/v3",
   AI_GATEWAY_API_KEY: "ofx-x",
   AI_GATEWAY_MODEL: "deepseek/deepseek-v4-pro",
   WECHAT_APPID: "wx-test-appid",

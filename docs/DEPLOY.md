@@ -36,21 +36,20 @@ cd occult
 # 第一次：拷模板
 cp .env.prod.example .env.prod
 
-# 编辑 env 填 ofox.ai 网关
+# 编辑 env 填火山方舟网关
 nano .env.prod
 ```
 
 `.env.prod` 关键三行：
 
 ```env
-AI_GATEWAY_BASE_URL=https://api.ofox.ai/v1
-AI_GATEWAY_API_KEY=sk-of-你的-ofox-key
-AI_GATEWAY_MODEL=deepseek/deepseek-v4-pro
+AI_GATEWAY_BASE_URL=https://ark.cn-beijing.volces.com/api/v3
+AI_GATEWAY_API_KEY=你的火山方舟-API-Key
+AI_GATEWAY_MODEL=deepseek-v4-flash-260425
 ```
 
-> ofox.ai 用 `provider/model` 命名空间格式（如 `deepseek/deepseek-v4-pro`、
-> `deepseek/deepseek-v3.2`、`z-ai/glm-5.1`、`bailian/qwen3.6-plus`）。
-> 控制台 https://ofox.ai/zh/models 看完整列表；切模型只改 `AI_GATEWAY_MODEL` 一行。
+> 火山方舟用裸模型名（如 `deepseek-v4-flash-260425`、`deepseek-v4-pro` 等），无 provider 前缀。
+> 控制台 https://console.volcengine.com/ark 看已开通的模型/接入点；切模型只改 `AI_GATEWAY_MODEL` 一行。
 >
 > deepseek-v4-pro 价格参考：输入 $1.74/M、输出 $3.48/M、缓存读 $0.145/M，
 > 1M 上下文窗口、384K 输出。
