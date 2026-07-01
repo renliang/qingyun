@@ -84,17 +84,30 @@ export async function renderSlipToBuffer(input: SlipRenderInput): Promise<Buffer
   ctx.fillStyle = "#3a2a4a";
   ctx.textAlign = "center";
 
-  // 顶部 category 副标（可选）
+  // 顶部 category 副标（可选）。分隔点用画的小圆 — Ma Shan Zheng 无 `·`(U+00B7) 字形，
+  // 容器里无系统兜底字体会烧成方块（本机有 PingFang 兜底所以看不出）。
   if (input.category) {
     ctx.font = `26px ${FONT_FALLBACK_STACK}`;
     ctx.fillStyle = "rgba(160, 130, 195, 0.85)";
-    ctx.fillText(`· ${input.category} ·`, W / 2, 90);
+    ctx.fillText(input.category, W / 2, 90);
+    const cw = ctx.measureText(input.category).width;
+    drawDot(ctx, W / 2 - cw / 2 - 16, 81, 3, "rgba(160, 130, 195, 0.85)");
+    drawDot(ctx, W / 2 + cw / 2 + 16, 81, 3, "rgba(160, 130, 195, 0.85)");
   }
 
-  // 签号 + 等级
+  // 签号 + 等级（左对齐显式排版 + 画的分隔点，不依赖任何空格/`·` 字形）
   ctx.fillStyle = "#3a2a4a";
   ctx.font = `40px ${FONT_FALLBACK_STACK}`;
-  ctx.fillText(`第 ${input.slipNumber} 签 · ${input.level}`, W / 2, 160);
+  const slipText = `第 ${input.slipNumber} 签`;
+  const GAP = 44; // 分隔区宽度（点居中其间）
+  const slipW = ctx.measureText(slipText).width;
+  const levelW = ctx.measureText(input.level).width;
+  const startX = W / 2 - (slipW + GAP + levelW) / 2;
+  ctx.textAlign = "left";
+  ctx.fillText(slipText, startX, 160);
+  ctx.fillText(input.level, startX + slipW + GAP, 160);
+  drawDot(ctx, startX + slipW + GAP / 2, 148, 3.5, "#3a2a4a");
+  ctx.textAlign = "center"; // 恢复给后续居中绘制
 
   // 签题
   ctx.font = `60px ${FONT_FALLBACK_STACK}`;
@@ -205,6 +218,22 @@ function wrapText(
 }
 
 type CanvasContext = ReturnType<ReturnType<typeof createCanvas>["getContext"]>;
+
+/** 画一个实心小圆点作分隔符 — 不依赖字体字形，规避容器缺 `·` 字形烧方块 */
+function drawDot(
+  ctx: CanvasContext,
+  cx: number,
+  cy: number,
+  r: number,
+  color: string,
+): void {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.restore();
+}
 
 /**
  * 画 category 印章水印 — 红朱方框 + 双字短文（"事业 / 财运 / 健康"）
