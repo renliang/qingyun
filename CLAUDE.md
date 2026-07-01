@@ -17,7 +17,7 @@ pnpm db:migrate    # drizzle-kit + better-sqlite3
 ## 2. 生产服务器（腾讯云，2026-07-01 换机到 coin 邻居机）
 
 > 历史：`43.129.186.82`（renliang.pem）→ `192.144.226.27`（renl.pem），均已下线。
-> 现机：**与 coin/vibe-trading 同一台**（hostname `VM-0-16-ubuntu`），occult 占 :3000，coin 占 8000/5899/8899，不冲突。
+> 现机：**与 coin/vibe-trading 同一台**（hostname `VM-0-16-ubuntu`），occult 主机口 **:3100**（容器内仍 3000），coin 占 8000、vibe-trading 占 5899/8899，不冲突。
 > occult 从零 rsync 上去（2026-07-01），Docker 27.5.1 + compose v2.32.4，`ubuntu` 免 sudo。
 
 | 项 | 值 |
@@ -28,9 +28,9 @@ pnpm db:migrate    # drizzle-kit + better-sqlite3
 | OS | Ubuntu（hostname `VM-0-16-ubuntu`），Docker 27.5.1 / compose v2.32.4，ubuntu 免 sudo |
 | Repo dir | `~/occult`（**不是** git repo，rsync 推上去的，`git pull` 不能用，用 rsync 全量同步或 `git apply` 打 patch） |
 | Container | `qingyun-ai`（`docker compose ... ps`），镜像 `occult-qingyun:latest` |
-| 端口 | `0.0.0.0:3000:3000`（coin 占 8000/5899/8899） |
+| 端口 | `0.0.0.0:3100:3000`（主机 3100→容器 3000；coin 8000、vibe-trading 5899/8899） |
 | 数据卷 | `~/occult/data:/app/data`（uid=1001，host 是 ubuntu uid=1000，必须 `sudo chown -R 1001:1001 ~/occult/data`） |
-| 公网 | http://101.32.221.117:3000 |
+| 公网 | http://101.32.221.117:3100 |
 
 ### 一行 SSH
 
@@ -60,14 +60,14 @@ curl -sS http://127.0.0.1:3000/api/healthz
 ### 验证 API（外部）
 
 ```bash
-curl -sS http://101.32.221.117:3000/api/healthz
+curl -sS http://101.32.221.117:3100/api/healthz
 ```
 
 ## 3. 已知坑 / 反复踩
 
 1. **`conversationId: null` 必须用 `.nullish()` 不是 `.optional()`** — 4 个 route schema：`/api/chat`、`/api/divination/{qianwen,bazi,meihua}`。ChatWindow 首次会话显式传 `null`，`.optional()` 只接 string|undefined 会 400。dream 路由是手解析 typeof 的不受影响。
 2. **Cookie secure flag** 走 `lib/auth/cookie-flags.ts` 的 `shouldSecureCookie()`，env `COOKIE_SECURE=false`（线上是 http 直连）。上 https 后删这个 env。
-3. **腾讯云安全组 :3000** 必须放通入站 TCP `0.0.0.0/0 → 3000`。出现"内部 healthz 200，外部 timeout 000"就是 SG 没生效（不是 docker / iptables 的问题）。
+3. **腾讯云安全组 :3100** 必须放通入站 TCP `0.0.0.0/0 → 3100`（2026-07-01 从 3000 改到 3100 避让 vibe-trading，SG 需同步开 3100）。出现"内部 healthz 200，外部 timeout 000"就是 SG 没生效（不是 docker / iptables 的问题）。
 4. **AI 网关** 用 `lib/ai/gateway.ts` 抽象，env 优先级 `AI_GATEWAY_* > DEEPSEEK_* > 默认`。线上是火山方舟 ARK：
    - `AI_GATEWAY_BASE_URL=https://ark.cn-beijing.volces.com/api/v3`
    - `AI_GATEWAY_MODEL=deepseek-v4-flash-260425`（火山用裸模型名，无 provider 前缀）

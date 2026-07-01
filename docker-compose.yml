@@ -4,8 +4,9 @@ services:
     container_name: qingyun-ai
     restart: unless-stopped
     ports:
-      # 默认 3000；nginx / caddy 反代时建议改为 127.0.0.1:3000:3000
-      - "3000:3000"
+      # 主机 3100 → 容器 3000（避开同机 vibe-trading 5899/8899、coin 8000；3000 也让给邻居）
+      # nginx / caddy 反代时建议改为 127.0.0.1:3100:3000
+      - "3100:3000"
     volumes:
       # SQLite + WAL 文件持久化（容器重建不丢档案/对话历史）
       - ./data:/app/data
