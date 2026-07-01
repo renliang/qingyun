@@ -55,3 +55,10 @@
 - [ ] **[P3 UX] "网络一时不通"瞬态 popover** — SPA 从首页导航进 /chat 时，组件卸载 `abortRef.current?.abort()` 中止前一个 /api/chat 请求，前端把 `AbortError` 当成"网络不通"弹 toast。Fix：前端区分 AbortError（正常 cleanup）与真实网络错误，abort 时不弹错误提示。直接 goto 复现不出，仅 SPA 导航路径偶发。
 - [ ] **[P3 设计不一致] slip-image 标 public 但 middleware 要登录** — `slip-image/[n]` route 注释"public cache 24h"、`Cache-Control: public`（设计为可分享签图），但 `middleware.ts` 的 `PUBLIC_PREFIXES` 放行了 `/api/avatar/` 却漏了 `/api/divination/slip-image/`。未登录用户打不开分享的签图。Fix：若签图需分享，把 `/api/divination/slip-image/` 加入 `PUBLIC_PREFIXES`；若不需分享，去掉 public cache 注释避免误导。需求依赖。
 - [ ] **[环境，非代码] 本地 dev 八字/AI 解读"未生成"** — 本地连不上 ofox 网关（`ECONNREFUSED 162.125.32.13:443`，该 IP 疑似 Dropbox 段，本地 DNS/网络问题）。命盘本地算所以正常，AI 文字解读需远程网关故空。今日运势解读不受影响（规则模板生成，不调 LLM）。线上有正常网关即无此问题。排查本地 DNS 对 api.ofox.ai 的解析。
+
+## QA 发现（2026-07-01，浏览器实测 全站 Standard）
+
+- [x] **[已修复] 建档确认页农历日期重复显示"农历"** — `Step3Confirm.tsx:122` 农历分支 dateLabel 已带"农历"前缀，第 149 行又拼 ` · 农历`，确认页显示"农历 1994-12-1 · 农历"。去掉前缀，与公历统一为 `{日期} · {历法}`。commit `830518f` + 回归测试 `Step3Confirm.regression-issue-001.test.tsx`。
+- [ ] **[MEDIUM 需改数据模型] 12:00 与"时辰未知"无法区分** — `ProfileCardList.tsx:202` `birth_time === "12:00" ? "时辰未知"`；`to-onboarding-form.ts:40` 也把 "12:00" 反映射成 hour=null。数据模型用 "12:00" 一个值同时表示"正午"和"不知道时辰"，profiles 表无 `birth_time_known` 标记 → 真在正午出生者被显示为"时辰未知"，八字排盘也当未知处理。Fix：加 `birth_time_known` boolean（或用 null/空串表示未知），onboarding 区分"我知道是正午"与"不知道"。
+- [ ] **[LOW 健壮性，生产不触发] deleted-user 会话 500** — session cookie（qy_uid）指向的 user 被删后（如跑 `pnpm test` 清库），middleware 仍信任 cookie 放行到 onboarding，但任何 DB 写因 `user_id → users` 外键失败崩 500，而非优雅 401 重登。生产不删用户故触发面≈0。Fix（可选）：`ensureUserId` 后校验 user 行存在，缺失则清 cookie + 401。
+- [ ] **[工作流提醒] `pnpm test` 会清空 `./dev.db`** — DB 集成测试按设计共享 dev.db 并在 beforeEach truncate（`repository.test.ts:28`、`me/phone/route.test.ts:36`、`token-store.test.ts:27`）。联调/QA 时中途跑全量测试会删掉当前登录用户。只跑目标测试文件或跑完重登。
