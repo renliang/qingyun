@@ -53,6 +53,7 @@ const PROFILE_FIXTURE = {
   gender: "other" as const,
   birth_date: "1990-01-01",
   birth_time: "12:00",
+  birth_time_known: false,
   birth_calendar: "solar" as const,
   birth_is_leap_month: false,
   birth_place: "未填",

@@ -35,6 +35,7 @@ function makeProfileRow(overrides: Partial<Profile> = {}): Profile {
     gender: "male",
     birth_date: "1995-03-22",
     birth_time: "09:00",
+    birth_time_known: true,
     birth_calendar: "solar",
     birth_is_leap_month: false,
     birth_place: "上海",

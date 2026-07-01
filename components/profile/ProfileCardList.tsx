@@ -14,6 +14,7 @@ export interface ProfileCardItem {
   gender: "male" | "female" | "other";
   birth_date: string;
   birth_time: string;
+  birth_time_known: boolean;
   birth_calendar: "solar" | "lunar";
   birth_place: string;
   is_default: boolean;
@@ -199,6 +200,6 @@ function Avatar({ nickname, url }: { nickname: string; url: string | null }) {
 
 function birthSummary(p: ProfileCardItem): string {
   const calendar = p.birth_calendar === "lunar" ? "农历" : "公历";
-  const time = p.birth_time === "12:00" ? "时辰未知" : p.birth_time;
+  const time = p.birth_time_known ? p.birth_time : "时辰未知";
   return `${calendar} ${p.birth_date} ${time}`;
 }

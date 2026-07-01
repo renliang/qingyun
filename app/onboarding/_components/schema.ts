@@ -56,6 +56,8 @@ export interface ProfilePatch {
   gender: "male" | "female";
   birth_date: string;
   birth_time: string;
+  /** 时辰是否已知：false 时 birth_time "12:00" 只是"不知道时分"占位（正午出生则 true） */
+  birth_time_known: boolean;
   birth_calendar: "solar" | "lunar";
   /** 农历闰月：仅 birth_calendar=lunar 时有意义 */
   birth_is_leap_month?: boolean;
@@ -82,6 +84,8 @@ export function toProfilePatch(form: OnboardingForm): ProfilePatch {
   const birth_time = hourValue == null
     ? "12:00"
     : `${String(hourValue).padStart(2, "0")}:${String(minuteValue).padStart(2, "0")}`;
+  // hour === null 才是"不知道时辰"；hour=12 是明确选了正午（二者 birth_time 都可能是 "12:00"）
+  const birth_time_known = hourValue != null;
 
   const district = form.region.district?.trim();
   const districtPart = district ? ` ${district}` : "";
@@ -96,6 +100,7 @@ export function toProfilePatch(form: OnboardingForm): ProfilePatch {
     gender: form.gender,
     birth_date,
     birth_time,
+    birth_time_known,
     birth_calendar: form.birth.calendarType,
     birth_is_leap_month: isLeap,
     birth_place,

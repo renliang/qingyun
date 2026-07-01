@@ -30,6 +30,7 @@ export default async function ProfilesPage() {
     gender: p.gender,
     birth_date: p.birth_date,
     birth_time: p.birth_time,
+    birth_time_known: p.birth_time_known,
     birth_calendar: p.birth_calendar,
     birth_place: p.birth_place,
     is_default: p.is_default,

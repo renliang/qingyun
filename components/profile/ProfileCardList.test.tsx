@@ -24,6 +24,7 @@ function makeProfile(overrides: Partial<ProfileCardItem> = {}): ProfileCardItem 
     gender: "female",
     birth_date: "1995-03-08",
     birth_time: "10:00",
+    birth_time_known: true,
     birth_calendar: "solar",
     birth_place: "上海 上海市",
     is_default: true,
@@ -105,9 +106,24 @@ describe("ProfileCardList", () => {
     expect(screen.getByTestId("profile-new-cta")).toBeInTheDocument();
   });
 
-  it("birth_time=12:00 显示 时辰未知", () => {
-    render(<ProfileCardList profiles={[makeProfile({ birth_time: "12:00" })]} />);
+  // ISSUE-002：时辰未知由 birth_time_known 判定，不再靠 birth_time==="12:00"
+  it("birth_time_known=false 显示 时辰未知", () => {
+    render(
+      <ProfileCardList
+        profiles={[makeProfile({ birth_time: "12:00", birth_time_known: false })]}
+      />,
+    );
     expect(screen.getByText(/时辰未知/)).toBeInTheDocument();
+  });
+
+  it("birth_time=12:00 且 birth_time_known=true 显示 12:00（真·正午不再误判未知）", () => {
+    render(
+      <ProfileCardList
+        profiles={[makeProfile({ birth_time: "12:00", birth_time_known: true })]}
+      />,
+    );
+    expect(screen.getByText(/12:00/)).toBeInTheDocument();
+    expect(screen.queryByText(/时辰未知/)).not.toBeInTheDocument();
   });
 
   it("农历档案显示 农历", () => {

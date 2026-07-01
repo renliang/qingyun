@@ -12,6 +12,7 @@ function makeProfile(overrides: Partial<Profile> = {}): Profile {
     gender: "female",
     birth_date: "1995-03-08",
     birth_time: "10:00",
+    birth_time_known: true,
     birth_calendar: "solar",
     birth_is_leap_month: false,
     birth_place: "上海 上海市",
@@ -35,9 +36,19 @@ describe("profileToOnboardingForm", () => {
     expect(form.region?.city).toBe("上海市");
   });
 
-  it("birth_time=12:00 → hour=null（占位回译）", () => {
-    const form = profileToOnboardingForm(makeProfile({ birth_time: "12:00" }));
+  // ISSUE-002：时辰已知与否由 birth_time_known 判定，不再靠 birth_time==="12:00"
+  it("birth_time=12:00 且 birth_time_known=false → hour=null（占位回译）", () => {
+    const form = profileToOnboardingForm(
+      makeProfile({ birth_time: "12:00", birth_time_known: false }),
+    );
     expect(form.birth?.hour).toBeNull();
+  });
+
+  it("birth_time=12:00 且 birth_time_known=true → hour=12（真·正午不再被当成未知）", () => {
+    const form = profileToOnboardingForm(
+      makeProfile({ birth_time: "12:00", birth_time_known: true }),
+    );
+    expect(form.birth?.hour).toBe(12);
   });
 
   it("birth_time=00:00 → hour=0（子时不丢）", () => {

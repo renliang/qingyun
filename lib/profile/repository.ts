@@ -26,6 +26,8 @@ export interface CreateProfileInput {
   gender: "male" | "female" | "other";
   birth_date: string; // "YYYY-MM-DD"
   birth_time: string; // "HH:mm"
+  /** 时辰是否已知：false 时 birth_time "12:00" 只是"不知道时分"占位（默认 true） */
+  birth_time_known?: boolean;
   birth_calendar?: "solar" | "lunar";
   /** 农历闰月：仅 birth_calendar=lunar 且当年该月为闰月时为 true */
   birth_is_leap_month?: boolean;
@@ -64,6 +66,7 @@ export async function createProfile(
     gender: input.gender,
     birth_date: input.birth_date,
     birth_time: input.birth_time,
+    birth_time_known: input.birth_time_known ?? true,
     birth_calendar: input.birth_calendar ?? "solar",
     birth_is_leap_month: input.birth_is_leap_month ?? false,
     birth_place: input.birth_place,

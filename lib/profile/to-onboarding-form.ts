@@ -10,7 +10,8 @@ import { findCity } from "@/lib/regions/data";
  * 占位档（gender="other"、birth_place="未填"）会返回部分字段，让 wizard 从 step1 开始填。
  *
  * 边界：
- *   - birth_time "12:00" 与 hour=null 互译（与 toProfilePatch 对称）
+ *   - hour=null（时辰未知）由 birth_time_known=false 判定（与 toProfilePatch 对称）；
+ *     birth_time "12:00" 本身不再等价于未知，真·正午会原样回填
  *   - birth_place "省 市 [区]" 按空白 split；找不到城市经纬度时用 0,0 占位
  *   - gender="other" 不能直接回填（onboarding UI 只支持 male/female），返回 undefined
  */
@@ -37,7 +38,8 @@ export function profileToOnboardingForm(p: Profile): Partial<OnboardingForm> {
     if (timeMatch) {
       const h = Number(timeMatch[1]);
       const mm = Number(timeMatch[2]);
-      if (p.birth_time === "12:00") {
+      // 时辰未知（birth_time_known=false）→ hour=null；已知则原样回填（含真·正午 12:00）
+      if (!p.birth_time_known) {
         hour = null;
         minute = null;
       } else {

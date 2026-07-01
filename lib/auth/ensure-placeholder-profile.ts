@@ -38,6 +38,7 @@ export function ensureUserWithPlaceholderProfile(userId: string): void {
           gender: "other",
           birth_date: "1990-01-01",
           birth_time: "12:00",
+          birth_time_known: false, // 占位档时辰未知
           birth_calendar: "solar",
           birth_place: "未填",
           created_at: now,

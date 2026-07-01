@@ -41,6 +41,7 @@ describe("toProfilePatch", () => {
       gender: "female",
       birth_date: "1995-03-08",
       birth_time: "10:00",
+      birth_time_known: true,
       birth_calendar: "solar",
       birth_is_leap_month: false,
       birth_place: "上海 上海市",
@@ -79,6 +80,24 @@ describe("toProfilePatch", () => {
       }),
     );
     expect(patch.birth_time).toBe("12:00");
+    // ISSUE-002：不知道时辰 → birth_time_known=false（与真·正午区分）
+    expect(patch.birth_time_known).toBe(false);
+  });
+
+  it("hour=12（明确选正午）→ birth_time 12:00 但 birth_time_known=true", () => {
+    const patch = toProfilePatch(
+      makeForm({
+        birth: {
+          iso: "1995-03-08T12:00:00+08:00",
+          calendarType: "solar",
+          hour: 12,
+          minute: 0,
+          rawDate: { year: 1995, month: 3, day: 8 },
+        },
+      }),
+    );
+    expect(patch.birth_time).toBe("12:00");
+    expect(patch.birth_time_known).toBe(true);
   });
 
   it("hour=0（子时）→ birth_time = 00:00（不与 null 混淆）", () => {

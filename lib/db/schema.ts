@@ -96,6 +96,12 @@ export const profiles = sqliteTable(
     gender: text("gender", { enum: ["male", "female", "other"] }).notNull(),
     birth_date: text("birth_date").notNull(),
     birth_time: text("birth_time").notNull(),
+    // 出生时辰是否已知：false 时 birth_time 的 "12:00" 只是"不知道时分"的正午占位
+    // （排盘按正午算），用于把「真在正午出生」与「不知道时辰」区分开——二者 birth_time
+    // 都是 "12:00"，仅靠字符串无法分辨（ISSUE-002）。
+    birth_time_known: integer("birth_time_known", { mode: "boolean" })
+      .notNull()
+      .default(true),
     birth_calendar: text("birth_calendar", { enum: ["solar", "lunar"] })
       .notNull()
       .default("solar"),

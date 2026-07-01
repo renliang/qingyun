@@ -15,6 +15,13 @@
       "when": 1777298000000,
       "tag": "0001_add_birth_is_leap_month",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1782873215016,
+      "tag": "0002_add_birth_time_known",
+      "breakpoints": true
     }
   ]
 }
