@@ -17,6 +17,7 @@ import type { ZodSchema } from "zod";
 import { getDb } from "@/lib/db/client";
 import { conversations } from "@/lib/db/schema";
 import { checkRateLimit } from "@/lib/ai/check-rate-limit";
+import { recordRateLimitEvent } from "@/lib/ai/rate-limit-events";
 import type { RateLimitIntent } from "@/lib/ai/rate-limit";
 
 type DrizzleDb = ReturnType<typeof getDb>;
@@ -60,7 +61,11 @@ export async function enforceRateLimit(
   label: string,
 ): Promise<Response | null> {
   const limit = await checkRateLimit(userId, intent);
-  if (limit.allowed) return null;
+  if (limit.allowed) {
+    // 通过即记账（发起 LLM 前）— 流式长挂请求也先占额（RL-3）
+    await recordRateLimitEvent(userId, intent);
+    return null;
+  }
   return jsonError(
     `每小时${label}上限 ${limit.limit} 次，请稍后再试（已发 ${limit.used}）`,
     429,

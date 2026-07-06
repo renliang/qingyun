@@ -5,6 +5,7 @@ import { conversations, messages } from "@/lib/db/schema";
 import { ensureUserId } from "@/lib/auth/session";
 import { classifyIntent } from "@/lib/ai/intent-classifier";
 import { checkRateLimit } from "@/lib/ai/check-rate-limit";
+import { recordRateLimitEvent } from "@/lib/ai/rate-limit-events";
 import { guardTexts } from "@/lib/safety/guard";
 import { shouldSummarize, summarize } from "@/lib/ai/summarizer";
 import { routeIntent } from "@/lib/chat/router";
@@ -89,6 +90,9 @@ export async function POST(req: Request) {
       429,
     );
   }
+
+  // 通过即记账（RL-3）：chat 路由每条消息按分类 intent 占 1 笔配额
+  await recordRateLimitEvent(userId, intent);
 
   const db = getDb();
 

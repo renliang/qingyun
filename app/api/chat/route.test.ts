@@ -10,6 +10,10 @@ vi.mock("@/lib/ai/check-rate-limit", () => ({
   checkRateLimit: vi.fn(async () => ({ allowed: true, used: 0, limit: 30 })),
 }));
 
+vi.mock("@/lib/ai/rate-limit-events", () => ({
+  recordRateLimitEvent: vi.fn(),
+}));
+
 vi.mock("@/lib/safety/guard", () => ({
   guardTexts: vi.fn(() => null),
 }));
@@ -175,6 +179,17 @@ describe("POST /api/chat — M2.15 SSE 路由", () => {
     expect(text).toMatch(/"intent":"chat"/);
   });
 
+  it("成功发消息 → 限流通过后记一笔账（RL-3）", async () => {
+    const { recordRateLimitEvent } = await import("@/lib/ai/rate-limit-events");
+    const req = new Request("http://test/api/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: "你好" }),
+    });
+    await readSse(await POST(req));
+    expect(recordRateLimitEvent).toHaveBeenCalledWith("user-1", "chat");
+  });
+
   it("intent=divination → SSE card 事件含 slip_type_picker metadata", async () => {
     const req = new Request("http://test/api/chat", {
       method: "POST",
@@ -222,6 +237,7 @@ describe("POST /api/chat — M2.15 SSE 路由", () => {
 
   it("限流命中 → 429 不进 SSE", async () => {
     const { checkRateLimit } = await import("@/lib/ai/check-rate-limit");
+    const { recordRateLimitEvent } = await import("@/lib/ai/rate-limit-events");
     (checkRateLimit as unknown as { mockResolvedValueOnce: (v: unknown) => void }).mockResolvedValueOnce({
       allowed: false,
       used: 30,
@@ -236,6 +252,7 @@ describe("POST /api/chat — M2.15 SSE 路由", () => {
     const res = await POST(req);
     expect(res.status).toBe(429);
     expect(res.headers.get("content-type")).toMatch(/application\/json/);
+    expect(recordRateLimitEvent).not.toHaveBeenCalled();
   });
 
   it("安全词 guard 拦截 → 不进 SSE", async () => {
