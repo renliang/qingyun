@@ -288,6 +288,24 @@ export const wechatToken = sqliteTable("wechat_token", {
   expires_at: integer("expires_at").notNull(), // ms epoch
 });
 
+// ---------- 15. rate_limit_events（AI 配额事件；TODOS P1 限流恒0 修复）----------
+// 1 次通过限流检查的 AI 请求 = 1 行。计数与聊天内容解耦：
+// bazi/meihua 不写 user 消息也能计数；删会话不再重置配额。
+export const rateLimitEvents = sqliteTable(
+  "rate_limit_events",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    user_id: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    intent: text("intent").notNull(),
+    created_at: tsNow("created_at"),
+  },
+  (t) => [index("idx_rle_user_intent_time").on(t.user_id, t.intent, t.created_at)],
+);
+
 // ---------- 类型 export（drizzle $inferSelect / $inferInsert） ----------
 export type User = typeof users.$inferSelect;
 export type UserInsert = typeof users.$inferInsert;
@@ -330,4 +348,7 @@ export type WechatTemplateLogInsert = typeof wechatTemplateLog.$inferInsert;
 
 export type WechatToken = typeof wechatToken.$inferSelect;
 export type WechatTokenInsert = typeof wechatToken.$inferInsert;
+
+export type RateLimitEvent = typeof rateLimitEvents.$inferSelect;
+export type RateLimitEventInsert = typeof rateLimitEvents.$inferInsert;
 
