@@ -1,0 +1,77 @@
+import "server-only";
+import { isAiFallback } from "@/lib/ai/client";
+import type { AiFn } from "@/lib/mp/article-content";
+import type { Attributes } from "@/lib/fortune/attributes";
+
+/**
+ * 日运视频口播稿（spec daily-video-p2 §4.1）
+ *
+ * AI 改写固化 P1 样片人工稿风格（few-shot 样片全文在 prompt 里）；
+ * 失败判定沿用 isAiFallback（CLAUDE.md 坑 #15，绝不看 tokensUsed），
+ * 失败/空文本落确定性 fallback 稿——任何情况下都有可用稿，不阻塞合成。
+ */
+
+export interface VideoScriptInput {
+  date: string; // yyyy-mm-dd
+  ganzhi: string;
+  lunarMonthDay: string; // 如 "五月廿三"
+  aiText: string; // mp_articles.ai_text 书面日运
+  /** 口播稿只用得到这 4 项（幸运花/事物/配饰/食物不进稿），用 Pick 收窄避免调用方硬塞无关字段 */
+  attributes: Pick<Attributes, "color" | "direction" | "hour" | "number">;
+}
+
+const ENDING = "我是问山，每天一分钟，看清今天的运势。我们明天见。";
+
+/** P1 样片人工稿（2026-07-06 辛巳日），few-shot 用 */
+const SAMPLE_SCRIPT =
+  "7月6号，辛巳日，农历五月廿二。今天的关键词，是稳。事业上，适合把手头的事按部就班往前推。" +
+  "重要的决定别急着拍板，多放一晚，答案会更清楚。财运方面，今天宜盘点、宜记录。大额支出先放一放，" +
+  "捂住口袋，就是进账。感情里，少一点猜测，多一句直接的沟通。把话说开，比什么都强。" +
+  "今日幸运色，象牙白。幸运数字，六。幸运方位，东南。傍晚五点到七点，是一天里的顺风时段，" +
+  "重要的事，不妨放在这个时间办。" + ENDING;
+
+function dateSpoken(date: string): string {
+  const [, m, d] = date.split("-").map(Number);
+  return `${m}月${d}号`;
+}
+
+export function buildScriptPrompt(input: VideoScriptInput): string {
+  const a = input.attributes;
+  return [
+    `把下面的书面日运解读，改写成一段 220-260 字的短视频口播稿。`,
+    `今天是 ${dateSpoken(input.date)}，${input.ganzhi}日，农历${input.lunarMonthDay}。`,
+    `幸运色：${a.color.name}；幸运数字：${a.number}；幸运方位：${a.direction}；吉时：${a.hour.branch}时（${a.hour.range}）。`,
+    `\n【书面原文】\n${input.aiText}\n`,
+    `\n【风格范例（严格模仿其结构与口吻）】\n${SAMPLE_SCRIPT}\n`,
+    `\n要求：口语短句、温和克制、给可执行建议；结构 = 日期干支农历开场 → 「今天的关键词，是X」`,
+    `→ 事业/财运/感情各 1-2 句 → 幸运色/数字/方位 → 吉时提示 → 固定结尾「${ENDING}」。`,
+    `不要吉凶断言、不要提 AI、不要标题和开场白，直接输出口播稿正文。`,
+  ].join("");
+}
+
+export function fallbackScript(input: VideoScriptInput): string {
+  const a = input.attributes;
+  return [
+    `${dateSpoken(input.date)}，${input.ganzhi}日，农历${input.lunarMonthDay}。今天的关键词，是稳。`,
+    `事业上，按既定节奏推进手头的事，重要决定多放一晚再定。`,
+    `财运方面，宜盘点、宜记录，大额支出先缓一缓。`,
+    `感情里，少猜多问，把话说开，比什么都强。`,
+    `今日幸运色，${a.color.name}。幸运数字，${a.number}。幸运方位，${a.direction}。`,
+    `${a.hour.branch}时，${a.hour.range}，是一天里的顺风时段，重要的事不妨放在这个时间办。`,
+    ENDING,
+  ].join("");
+}
+
+export async function buildVideoScript(
+  input: VideoScriptInput,
+  ai: AiFn,
+): Promise<{ script: string; degraded: boolean }> {
+  try {
+    const r = await ai();
+    const text = r.text.trim();
+    if (text && !isAiFallback(r.text)) return { script: text, degraded: false };
+  } catch (e) {
+    console.error("[mp-video] 口播稿 AI 失败，降级 fallback", e);
+  }
+  return { script: fallbackScript(input), degraded: true };
+}
