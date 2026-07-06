@@ -1,9 +1,9 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // share-metrics.ts → session.ts imports "server-only"；jsdom 下 stub 掉
 vi.mock("server-only", () => ({}));
 
-const { logSlipImageView, refererHost } = await import("./share-metrics");
+const { logSlipImageView, refererHost, logShareLandingView, logShareCta, logShareConvert } = await import("./share-metrics");
 
 describe("refererHost", () => {
   it("null referer → direct（扫码/直接粘链）", () => {
@@ -67,5 +67,62 @@ describe("logSlipImageView (A0 埋点)", () => {
     });
     expect(logged).toBe(true);
     expect(spy).toHaveBeenCalled();
+  });
+});
+
+describe("share-metrics — landing / cta / convert（A0 漏斗后三段）", () => {
+  let info: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    info = vi.spyOn(console, "info").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    info.mockRestore();
+  });
+
+  it("landing：无 session 记一行 [slip-share] landing", () => {
+    const logged = logShareLandingView({
+      slipNumber: 7,
+      dimSlug: "career",
+      cookieHeader: null,
+    });
+    expect(logged).toBe(true);
+    expect(info).toHaveBeenCalledWith(
+      "[slip-share] landing slip=7 d=career",
+    );
+  });
+
+  it("landing：带 session cookie 不记（自己看自己不算回流）", () => {
+    const logged = logShareLandingView({
+      slipNumber: 7,
+      dimSlug: "career",
+      cookieHeader: "qy_uid=abc-123",
+    });
+    expect(logged).toBe(false);
+    expect(info).not.toHaveBeenCalled();
+  });
+
+  it("cta：登录/未登录都记，session=0/1 区分，返回登录态供跳转分流", () => {
+    expect(
+      logShareCta({ slipNumber: 7, dimSlug: "overall", cookieHeader: null }),
+    ).toBe(false);
+    expect(info).toHaveBeenCalledWith(
+      "[slip-share] cta slip=7 d=overall session=0",
+    );
+
+    expect(
+      logShareCta({
+        slipNumber: 7,
+        dimSlug: "overall",
+        cookieHeader: "qy_uid=abc-123",
+      }),
+    ).toBe(true);
+    expect(info).toHaveBeenCalledWith(
+      "[slip-share] cta slip=7 d=overall session=1",
+    );
+  });
+
+  it("convert：记 action", () => {
+    logShareConvert("update");
+    expect(info).toHaveBeenCalledWith("[slip-share] convert action=update");
   });
 });

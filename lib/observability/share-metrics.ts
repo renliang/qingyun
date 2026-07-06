@@ -51,3 +51,46 @@ export function logSlipImageView(evt: SlipImageViewEvent): boolean {
   );
   return true;
 }
+
+// ===== 分享落地页漏斗（spec B5）：view（上方已有）→ landing → cta → convert =====
+
+export interface ShareLandingViewEvent {
+  slipNumber: number;
+  dimSlug: string;
+  /** 原始 Cookie 头（用于判定是否登录态） */
+  cookieHeader: string | null;
+}
+
+/** 落地页浏览。只在无 session 时记 — 逻辑同 logSlipImageView，回流才算传播 */
+export function logShareLandingView(evt: ShareLandingViewEvent): boolean {
+  if (hasSession(evt.cookieHeader)) return false;
+  // eslint-disable-next-line no-console
+  console.info(`[slip-share] landing slip=${evt.slipNumber} d=${evt.dimSlug}`);
+  return true;
+}
+
+export interface ShareCtaEvent {
+  slipNumber: number;
+  dimSlug: string;
+  /** 原始 Cookie 头（用于判定是否登录态） */
+  cookieHeader: string | null;
+}
+
+/**
+ * CTA 点击。登录/未登录都记（session=0/1 区分老用户回流 vs 新客）。
+ * @returns 是否有 session — go 路由用同一次判定做跳转分流，避免判两遍
+ */
+export function logShareCta(evt: ShareCtaEvent): boolean {
+  const authed = hasSession(evt.cookieHeader);
+  // eslint-disable-next-line no-console
+  console.info(
+    `[slip-share] cta slip=${evt.slipNumber} d=${evt.dimSlug} session=${authed ? 1 : 0}`,
+  );
+  return authed;
+}
+
+/** 建档转化 — onboarding 完成落库且请求带 src=share（spec B5 漏斗末段） */
+export function logShareConvert(action: "create" | "update"): void {
+  // eslint-disable-next-line no-console
+  console.info(`[slip-share] convert action=${action}`);
+}
