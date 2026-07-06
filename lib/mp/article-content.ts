@@ -27,6 +27,23 @@ export interface ArticleContent {
 
 const MAX_ALMANAC_ITEMS = 4;
 
+/** 当日黄历宜忌（各截前 MAX_ALMANAC_ITEMS 项）；纯计算无 IO */
+export function getAlmanac(date: string): { yi: string[]; ji: string[] } {
+  const [y, m, d] = date.split("-").map(Number);
+  const solarLunar = Solar.fromYmd(y, m, d).getLunar();
+  // lunar.d.ts 里 Lunar 接口未声明 getDayYi/getDayJi（today.ts 也只用到 getEightChar 等已声明方法），
+  // 这两个方法在运行时库里存在（lunar-javascript lunar.js 的 Lunar.getDayYi/getDayJi），
+  // 用最小断言补一个局部类型，不改共享的 lib/bazi/lunar.d.ts。
+  const almanac = solarLunar as unknown as {
+    getDayYi(sect?: number): string[];
+    getDayJi(sect?: number): string[];
+  };
+  return {
+    yi: almanac.getDayYi().slice(0, MAX_ALMANAC_ITEMS),
+    ji: almanac.getDayJi().slice(0, MAX_ALMANAC_ITEMS),
+  };
+}
+
 export function buildAiPrompt(args: { date: string; ganzhi: string; yi: string[]; ji: string[] }): string {
   return [
     `今天是 ${args.date}，${args.ganzhi}日。黄历宜：${args.yi.join("、") || "无"}；忌：${args.ji.join("、") || "无"}。`,
@@ -49,17 +66,7 @@ export function FALLBACK_SECTIONS(date: string, ganzhi: string): string {
 export async function buildArticleContent(date: string, ai: AiFn): Promise<ArticleContent> {
   const day = getDayPillar(new Date(`${date}T12:00:00+08:00`));
   const ganzhi = `${day.gan}${day.zhi}`;
-  const [y, m, d] = date.split("-").map(Number);
-  const solarLunar = Solar.fromYmd(y, m, d).getLunar();
-  // lunar.d.ts 里 Lunar 接口未声明 getDayYi/getDayJi（today.ts 也只用到 getEightChar 等已声明方法），
-  // 这两个方法在运行时库里存在（lunar-javascript lunar.js 的 Lunar.getDayYi/getDayJi），
-  // 用最小断言补一个局部类型，不改共享的 lib/bazi/lunar.d.ts。
-  const almanac = solarLunar as unknown as {
-    getDayYi(sect?: number): string[];
-    getDayJi(sect?: number): string[];
-  };
-  const yi = almanac.getDayYi().slice(0, MAX_ALMANAC_ITEMS);
-  const ji = almanac.getDayJi().slice(0, MAX_ALMANAC_ITEMS);
+  const { yi, ji } = getAlmanac(date);
   const attributes = computeAttributes(day);
 
   let aiText: string;

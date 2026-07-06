@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { buildArticleContent, buildAiPrompt, FALLBACK_SECTIONS } from "./article-content";
+import { buildArticleContent, buildAiPrompt, getAlmanac, FALLBACK_SECTIONS } from "./article-content";
+
+describe("getAlmanac", () => {
+  it("返回非空中文宜忌数组，各 ≤4 项（生产 prompt 依赖真实宜忌，spec §2）", () => {
+    const { yi, ji } = getAlmanac("2026-07-07");
+    expect(yi.length).toBeGreaterThan(0);
+    expect(yi.length).toBeLessThanOrEqual(4);
+    expect(ji.length).toBeGreaterThan(0);
+    expect(ji.length).toBeLessThanOrEqual(4);
+    for (const item of [...yi, ...ji]) expect(item).toMatch(/^[一-鿿]+$/);
+  });
+});
 
 describe("buildArticleContent", () => {
   const fakeAi = async () => ({ text: "今日事业宜稳。财运平顺。感情顺其自然。", tokensUsed: 42 });

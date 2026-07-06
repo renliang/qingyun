@@ -6,7 +6,7 @@ import { getDb } from "@/lib/db/client";
 import { mpArticles } from "@/lib/db/schema";
 import { chat } from "@/lib/ai/client";
 import { getDayPillar } from "@/lib/bazi/today";
-import { buildArticleContent, buildAiPrompt, type AiFn } from "./article-content";
+import { buildArticleContent, buildAiPrompt, getAlmanac, type AiFn } from "./article-content";
 import { renderArticleHtml } from "./article-html";
 import { renderMpCardToBuffer } from "./card-image";
 
@@ -35,16 +35,19 @@ export async function generateDailyArticle(date: string, opts: GenerateOpts = {}
   const t0 = Date.now();
   const db = getDb();
 
+  // TOCTOU 权衡：此处 check 与末尾 upsert 之间存在窗口（cron 与启动补跑同刻撞车时
+  // 可能都走到生成），最坏代价是 2x AI 调用成本；onConflictDoUpdate 保证落库数据无损。
+  // 单进程 + 日频场景窗口极窄，接受该权衡，不为此上锁。
   const [existing] = db.select({ date: mpArticles.date, degraded: mpArticles.degraded })
     .from(mpArticles).where(eq(mpArticles.date, date)).limit(1).all();
   if (existing && !opts.force) return { created: false, degraded: existing.degraded };
 
-  // AI 函数：注入优先；否则用带当日干支上下文的 prompt 包 chat()。
-  // （宜忌在 buildArticleContent 里会算，prompt 里带干支已满足解读质量要求；
-  //  getDayPillar 纯计算无 IO，重复调用成本可忽略。）
+  // AI 函数：注入优先；否则用带当日干支 + 真实黄历宜忌的 prompt 包 chat()（spec §2）。
+  // getDayPillar / getAlmanac 均纯计算无 IO，与 buildArticleContent 内部重复调用成本可忽略。
   const day = getDayPillar(new Date(`${date}T12:00:00+08:00`));
   const ai: AiFn = opts.ai ?? (() => {
-    const prompt = buildAiPrompt({ date, ganzhi: `${day.gan}${day.zhi}`, yi: [], ji: [] });
+    const { yi, ji } = getAlmanac(date);
+    const prompt = buildAiPrompt({ date, ganzhi: `${day.gan}${day.zhi}`, yi, ji });
     return chat({ messages: [{ role: "user", content: prompt }], stream: false });
   });
 
@@ -67,7 +70,7 @@ export async function generateDailyArticle(date: string, opts: GenerateOpts = {}
     await fs.writeFile(abs, buf);
     cardPath = rel;
   } catch (e) {
-    console.error("[mp-daily] 卡片图生成失败，文章照常落库", e);
+    console.error(`[mp-daily] 卡片图生成失败 date=${date}，文章照常落库`, e);
   }
 
   db.insert(mpArticles).values({
@@ -94,6 +97,6 @@ export async function ensureTodayArticle(opts: GenerateOpts & { date?: string } 
   try {
     await generateDailyArticle(date, opts);
   } catch (e) {
-    console.error("[mp-daily] 启动补跑失败（admin 页可手动重新生成）", e);
+    console.error(`[mp-daily] 启动补跑失败 date=${date}（admin 页可手动重新生成）`, e);
   }
 }
