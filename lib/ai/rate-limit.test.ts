@@ -107,6 +107,10 @@ describe("limitForIntent (M3.30)", () => {
     expect(INTENT_LIMITS.meihua).toBeLessThan(INTENT_LIMITS.chat);
     expect(INTENT_LIMITS.dream).toBeLessThan(INTENT_LIMITS.chat);
   });
+
+  it("classify intent 限额 60", () => {
+    expect(limitForIntent("classify")).toBe(60);
+  });
 });
 
 describe("isWithinLimit + intent (M3.30)", () => {

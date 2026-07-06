@@ -1,6 +1,6 @@
 import { and, count, eq, gte } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { conversations, messages } from "@/lib/db/schema";
+import { rateLimitEvents } from "@/lib/db/schema";
 import {
   isWithinLimit,
   type CountUserMessagesDeps,
@@ -9,12 +9,13 @@ import {
 } from "./rate-limit";
 
 /**
- * 通用入口：用 drizzle 实现 countUserMessages 并跑 isWithinLimit
+ * 通用入口：数 rate_limit_events 表（TODOS P1 修复后的计数源）
  *
- * M3.30：可选 `intent` 参数 → 仅统计该 intent 的用户消息，按 intent 限额：
- *   chat 30 / divination 12 / bazi 8 / meihua 8 / dream 8。
+ * 历史：曾数 messages.role="user" 行 — bazi/meihua 只写 assistant 行导致
+ * used 恒 0 配额失效，且删会话即重置配额。现在 1 次通过限流的 AI 请求 = 1 行
+ * 事件（recordRateLimitEvent），与聊天内容解耦。
  *
- * 兼容：`checkRateLimit(userId)` 不传 intent 走全站 30 老逻辑。
+ * intent 给定且非 default → 按 intent 桶计；否则数该用户全部事件（老全站口径）。
  */
 export async function checkRateLimit(
   userId: string,
@@ -24,17 +25,15 @@ export async function checkRateLimit(
   const deps: CountUserMessagesDeps = {
     countUserMessages: async (uid, sinceIso, scopedIntent) => {
       const filters = [
-        eq(conversations.user_id, uid),
-        eq(messages.role, "user"),
-        gte(messages.created_at, sinceIso),
+        eq(rateLimitEvents.user_id, uid),
+        gte(rateLimitEvents.created_at, sinceIso),
       ];
       if (scopedIntent && scopedIntent !== "default") {
-        filters.push(eq(messages.intent, scopedIntent));
+        filters.push(eq(rateLimitEvents.intent, scopedIntent));
       }
       const r = await db
         .select({ n: count() })
-        .from(messages)
-        .innerJoin(conversations, eq(conversations.id, messages.conversation_id))
+        .from(rateLimitEvents)
         .where(and(...filters));
       return r[0]?.n ?? 0;
     },

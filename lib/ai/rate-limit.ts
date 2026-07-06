@@ -30,6 +30,7 @@ export type RateLimitIntent =
   | "bazi"
   | "meihua"
   | "dream"
+  | "classify"
   | "default";
 
 export const INTENT_LIMITS: Record<RateLimitIntent, number> = {
@@ -38,6 +39,8 @@ export const INTENT_LIMITS: Record<RateLimitIntent, number> = {
   bazi: 8,
   meihua: 8,
   dream: 8,
+  // classify：输入框 debounce 预判，单次便宜但高频 → 60（超额软降级不 429）
+  classify: 60,
   default: HOURLY_LIMIT,
 };
 
