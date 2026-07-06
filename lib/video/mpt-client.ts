@@ -8,6 +8,7 @@ import fs from "node:fs/promises";
  * 完成判定 = data.videos 非空；失败 = state === -1；超时默认 40 分钟
  * （P1 实测 52s 片约 11 分钟，3 倍余量）。
  * 产物路径模式自己拼（config endpoint="" 时响应里的 URL host 在容器网络不可达）。
+ * 轮询单轮 fetch 失败（网络错误/单请求超时）不打死循环，warn 后重试，由总超时兜底。
  */
 
 export interface MptClientOpts {
@@ -25,8 +26,20 @@ export interface MptClient {
 const REQUEST_TIMEOUT_MS = 60_000;
 const DOWNLOAD_TIMEOUT_MS = 10 * 60_000;
 const DEFAULT_POLL_INTERVAL_MS = 30_000;
+const ERROR_BODY_SNIPPET_LEN = 200;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+const errMsg = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+
+/** 读响应 body 前 N 字符做错误诊断（读失败时不掩盖原始 HTTP 错误） */
+async function bodySnippet(resp: Response): Promise<string> {
+  try {
+    return (await resp.text()).slice(0, ERROR_BODY_SNIPPET_LEN);
+  } catch {
+    return "";
+  }
+}
 
 async function fetchWithTimeout(fetchFn: typeof fetch, url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
   const ac = new AbortController();
@@ -68,7 +81,7 @@ export function createMptClient(baseUrl: string, opts: MptClientOpts = {}): MptC
         headers: { "content-type": "application/json" },
         body: JSON.stringify(payload),
       }, REQUEST_TIMEOUT_MS);
-      if (!resp.ok) throw new Error(`MPT submit HTTP ${resp.status}`);
+      if (!resp.ok) throw new Error(`MPT submit HTTP ${resp.status}: ${await bodySnippet(resp)}`);
       const data = (await resp.json()) as { data?: { task_id?: string } };
       const taskId = data.data?.task_id;
       if (!taskId) throw new Error("MPT submit 响应缺 task_id");
@@ -77,26 +90,47 @@ export function createMptClient(baseUrl: string, opts: MptClientOpts = {}): MptC
 
     async poll(taskId) {
       const deadline = Date.now() + timeout;
+      let lastState: number | undefined;
+      let lastStatus: number | undefined;
       for (;;) {
-        const resp = await fetchWithTimeout(fetchFn, `${baseUrl}/api/v1/tasks/${taskId}`, {}, REQUEST_TIMEOUT_MS);
-        if (resp.ok) {
-          // clone 而非直接 resp.json()：轮询同一 URL 多次，某些 fetch 实现/测试 mock 会复用同一
-          // Response 实例，body 只能读一次；clone() 不消费原始 body，可安全重复轮询。
-          const body = (await resp.clone().json()) as { data?: { state?: number; videos?: string[] } };
-          if (body.data?.videos?.length) return;
-          if (body.data?.state === -1) throw new Error(`MPT 任务失败 taskId=${taskId}`);
+        let taskFailed = false;
+        try {
+          const resp = await fetchWithTimeout(fetchFn, `${baseUrl}/api/v1/tasks/${taskId}`, {}, REQUEST_TIMEOUT_MS);
+          lastStatus = resp.status;
+          if (resp.ok) {
+            const body = (await resp.json()) as { data?: { state?: number; videos?: string[] } };
+            lastState = body.data?.state;
+            if (body.data?.videos?.length) return;
+            if (body.data?.state === -1) taskFailed = true;
+          } else {
+            // 单次查询非 200 不立刻判死（MPT 合成高峰偶发超时），交给总超时兜底
+            console.warn(`[mpt-client] poll 非 200 taskId=${taskId} status=${resp.status}`);
+          }
+        } catch (err: unknown) {
+          // 单轮网络错误/单请求超时/解析失败同样不打死轮询，warn 后重试
+          console.warn(`[mpt-client] poll 本轮失败 taskId=${taskId}: ${errMsg(err)}`);
         }
-        // 单次查询非 200 不立刻判死（MPT 合成高峰偶发超时），交给总超时兜底
-        if (Date.now() >= deadline) throw new Error(`MPT 任务超时 taskId=${taskId}（>${timeout}ms）`);
+        if (taskFailed) throw new Error(`MPT 任务失败 taskId=${taskId}`);
+        if (Date.now() >= deadline) {
+          throw new Error(`MPT 任务超时 taskId=${taskId}（>${timeout}ms，最后观察 state=${lastState ?? "?"} status=${lastStatus ?? "?"}）`);
+        }
         await sleep(interval);
       }
     },
 
     async download(taskId, destAbsPath) {
-      const resp = await fetchWithTimeout(fetchFn, `${baseUrl}/tasks/${taskId}/final-1.mp4`, {}, DOWNLOAD_TIMEOUT_MS);
-      if (!resp.ok) throw new Error(`MPT download HTTP ${resp.status} taskId=${taskId}`);
-      const buf = Buffer.from(await resp.arrayBuffer());
-      await fs.writeFile(destAbsPath, buf);
+      // 自管 AbortController：timer 覆盖整个 body 读取期（abort 会终止 body 流使 arrayBuffer reject），
+      // 而非仅覆盖响应头到达。30MB 级产物直接进内存可接受，不做流式落盘。
+      const ac = new AbortController();
+      const timer = setTimeout(() => ac.abort(), DOWNLOAD_TIMEOUT_MS);
+      try {
+        const resp = await fetchFn(`${baseUrl}/tasks/${taskId}/final-1.mp4`, { signal: ac.signal });
+        if (!resp.ok) throw new Error(`MPT download HTTP ${resp.status} taskId=${taskId}: ${await bodySnippet(resp)}`);
+        const buf = Buffer.from(await resp.arrayBuffer());
+        await fs.writeFile(destAbsPath, buf);
+      } finally {
+        clearTimeout(timer);
+      }
     },
   };
 }

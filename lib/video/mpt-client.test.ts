@@ -44,13 +44,26 @@ describe("poll", () => {
     const c = createMptClient(BASE, { fetchFn, pollIntervalMs: 1, timeoutMs: 5000 });
     await expect(c.poll("t1")).resolves.toBeUndefined();
 
-    const failed = vi.fn().mockResolvedValue(jsonResp({ data: { state: -1 } }));
+    const failed = vi.fn().mockImplementation(() => Promise.resolve(jsonResp({ data: { state: -1 } })));
     await expect(createMptClient(BASE, { fetchFn: failed, pollIntervalMs: 1 }).poll("t2")).rejects.toThrow(/失败/);
 
-    const never = vi.fn().mockResolvedValue(jsonResp({ data: { state: 4 } }));
+    // mockImplementation 每次返回新 Response 实例（Response body 只能读一次）
+    const never = vi.fn().mockImplementation(() => Promise.resolve(jsonResp({ data: { state: 4 } })));
     await expect(
       createMptClient(BASE, { fetchFn: never, pollIntervalMs: 1, timeoutMs: 5 }).poll("t3"),
     ).rejects.toThrow(/超时/);
+  });
+
+  it("单次网络错误不打死轮询：reject 一次后恢复 → 仍 resolve，且 warn 含 taskId 与错误信息", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const done = jsonResp({ data: { state: 1, videos: ["http://x/tasks/t4/final-1.mp4"] } });
+    const fetchFn = vi.fn().mockRejectedValueOnce(new Error("ECONNRESET")).mockResolvedValueOnce(done);
+    const c = createMptClient(BASE, { fetchFn, pollIntervalMs: 1, timeoutMs: 5000 });
+    await expect(c.poll("t4")).resolves.toBeUndefined();
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    const logged = warn.mock.calls.map((args) => args.join(" ")).join("\n");
+    expect(logged).toContain("t4");
+    expect(logged).toContain("ECONNRESET");
   });
 });
 
