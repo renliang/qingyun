@@ -22,6 +22,7 @@ interface AssetRow {
   xhs_image_path: string;
 }
 
+/** 组装钉钉 markdown（纯函数）。内部调 assetToken：SESSION_SECRET 缺失会 throw，IO 调用方需兜底。 */
 export function buildDailyAssetsMarkdown(row: AssetRow): { title: string; text: string } {
   const base = process.env.PUBLIC_BASE_URL ?? "https://demo.aifuturex.com";
   const t = assetToken(row.date);
@@ -44,7 +45,8 @@ export async function notifyDailyAssets(date: string): Promise<void> {
   try {
     const [row] = getDb().select().from(mpArticles).where(eq(mpArticles.date, date)).limit(1).all();
     if (!row) {
-      await sendMarkdown(`问山日运素材 ${date}`, `### 问山日运素材 ${date}\n\n⚠️ 今日文章未生成，请到后台排查。`);
+      const ok = await sendMarkdown(`问山日运素材 ${date}`, `### 问山日运素材 ${date}\n\n⚠️ 今日文章未生成，请到后台排查。`);
+      if (!ok) console.error(`[notify] 日运素材推送未成功 date=${date}（webhook 未配或接口失败）`);
       return;
     }
     const day = getDayPillar(new Date(`${date}T12:00:00+08:00`));
