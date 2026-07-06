@@ -306,6 +306,23 @@ export const rateLimitEvents = sqliteTable(
   (t) => [index("idx_rle_user_intent_time").on(t.user_id, t.intent, t.created_at)],
 );
 
+// ---------- 16. mp_articles（公众号每日日运文章，spec 2026-07-06-mp-daily-article）----------
+export const mpArticles = sqliteTable("mp_articles", {
+  /** "yyyy-mm-dd"，唯一键 = 幂等键 */
+  date: text("date").primaryKey(),
+  content_html: text("content_html").notNull(),
+  ai_text: text("ai_text").notNull(),
+  /** AI 失败用了确定性 fallback 文案 */
+  degraded: integer("degraded", { mode: "boolean" }).notNull().default(false),
+  /** 空串 = 卡片图生成失败（不阻塞文章） */
+  card_image_path: text("card_image_path").notNull(),
+  /** 小红书笔记文案（title+body+tags 拼好的纯文本）；空串 = 未生成/失败（spec §9） */
+  xhs_text: text("xhs_text").notNull().default(""),
+  /** 小红书竖图 data/mp/{date}-xhs.png；空串 = 未生成/失败 */
+  xhs_image_path: text("xhs_image_path").notNull().default(""),
+  created_at: tsNow("created_at"),
+});
+
 // ---------- 类型 export（drizzle $inferSelect / $inferInsert） ----------
 export type User = typeof users.$inferSelect;
 export type UserInsert = typeof users.$inferInsert;
@@ -351,4 +368,7 @@ export type WechatTokenInsert = typeof wechatToken.$inferInsert;
 
 export type RateLimitEvent = typeof rateLimitEvents.$inferSelect;
 export type RateLimitEventInsert = typeof rateLimitEvents.$inferInsert;
+
+export type MpArticle = typeof mpArticles.$inferSelect;
+export type MpArticleInsert = typeof mpArticles.$inferInsert;
 
