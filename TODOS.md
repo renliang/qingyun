@@ -8,16 +8,15 @@
 ## P1 — 成本 / 可用性（最贵的 LLM 路径近乎不设防，四项叠加放大）
 
 > 核心叙事：cookie 可自发轮换（换 UUID = 换限流桶）× bazi/meihua 限流计数恒 0 × intent/classify 不计量 × 流式无超时 = 攻击者可零成本无限刷最贵 AI 端点，且请求能无限挂起。
+> **2026-07-06 更新**：限流恒 0 与 classify 不计量已修（`rate_limit_events` 独立配额事件表，1 次真实 LLM 调用 = 1 笔；计数与聊天内容解耦，删会话不再重置配额）。cookie 轮换与流式超时仍开放。
 
 - [ ] **流式调用无应用层超时** — `lib/ai/client.ts:53-72`。stream 分支 `return result` 触发 `finally` 提前 `clearTimeout`，`textStream` 尚未消费，`ac.abort()` 永不触发。所有 SSE 路由（bazi/meihua/dream/chat/explain）无超时，上游 hang 可无限挂起。
   - Fix：stream 模式不在 `finally` 清 timer；包一层 `ReadableStream`，在 `cancel`/正常结束时 `clearTimeout`，超时 `ac.abort()` 后让 `textStream` 抛错走路由 `isTimeout` 分支。
   - ⚠️ 修复后**同步更正 CLAUDE.md §3 第 9 条**——当前记录"30s 会命中 abort"是错的，流式根本不 abort。
 
-- [ ] **bazi/meihua 限流计数恒为 0** — `app/api/divination/{bazi,meihua}/route.ts`。两路由只写 `role:"assistant"`，而 `check-rate-limit.ts:29` 统计 `role:"user"` 行数 → `used` 恒 0 → 永远放行。点按钮即可无限触发长 prompt 解读。
-  - Fix：发起 LLM 前真写一条 `role:"user"` 消息，或改用独立配额计数表（不要复用"用户消息行数"做配额）。
+- [x] **[已修复 2026-07-06] bazi/meihua 限流计数恒为 0** — 走了独立配额表方案：`rate_limit_events` 表 + `recordRateLimitEvent`，`checkRateLimit` 计数源切事件表；各路由在真正调用 `chat()` 前记账（引导卡/建档/抽签等零 LLM 步骤不占额）。commit `c100ad1`→`9596149`。
 
-- [ ] **intent/classify 完全不计量** — `app/api/intent/classify/route.ts:21-43`。无限流、不写消息、不计费，关键词未命中即真发 LLM。对外免费可无限刷的 LLM 通道。
-  - Fix：keyword 命中直接返回（已是）；LLM 兜底前加 `enforceRateLimit(userId, "chat")` 之类配额。
+- [x] **[已修复 2026-07-06] intent/classify 完全不计量** — 加 `requireUserId` + 独立 `classify` 桶（60/h）：keyword 命中免费；LLM 兜底前查配额并记账；超额 200 软降级 fallback（不 429，debounce 预判端点降级即可）。commit `d7f2749`。
 
 - [ ] **AI 默认超时 → 已改 60s，但流式那条修完才真正生效**（见上）。`client.ts:21` 默认值本次已从 30s 改 60s。
 
