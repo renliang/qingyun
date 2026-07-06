@@ -1,0 +1,132 @@
+import "server-only";
+import path from "node:path";
+import fs from "node:fs/promises";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/lib/db/client";
+import { mpArticles } from "@/lib/db/schema";
+import { chat } from "@/lib/ai/client";
+import { getDayPillar } from "@/lib/bazi/today";
+import { buildArticleContent, buildAiPrompt, getAlmanac, type AiFn } from "./article-content";
+import { renderArticleHtml } from "./article-html";
+import { renderMpCardToBuffer, renderXhsCardToBuffer } from "./card-image";
+import { buildXhsNote } from "./xhs-content";
+
+/**
+ * 公众号日运文章生成编排（spec mp-daily §2）
+ *
+ * 幂等：date 行已存在且非 force 直接短路（cron 与启动补跑撞车安全）。
+ * 卡片图失败不阻塞文章（card_image_path=""，admin 页隐藏图片区）。
+ * 系统级 LLM 调用，不记 rate_limit_events（那是用户配额表）。
+ */
+
+export interface GenerateOpts {
+  force?: boolean;
+  /** 测试注入；生产缺省用 chat() */
+  ai?: AiFn;
+  /** 测试注入；生产缺省用 renderMpCardToBuffer */
+  renderCard?: typeof renderMpCardToBuffer;
+  /** 测试注入；生产缺省用 renderXhsCardToBuffer */
+  renderXhsCard?: typeof renderXhsCardToBuffer;
+}
+
+export interface GenerateResult {
+  created: boolean;
+  degraded: boolean;
+}
+
+export async function generateDailyArticle(date: string, opts: GenerateOpts = {}): Promise<GenerateResult> {
+  const t0 = Date.now();
+  const db = getDb();
+
+  // TOCTOU 权衡：此处 check 与末尾 upsert 之间存在窗口（cron 与启动补跑同刻撞车时
+  // 可能都走到生成），最坏代价是 2x AI 调用成本；onConflictDoUpdate 保证落库数据无损。
+  // 单进程 + 日频场景窗口极窄，接受该权衡，不为此上锁。
+  const [existing] = db.select({ date: mpArticles.date, degraded: mpArticles.degraded })
+    .from(mpArticles).where(eq(mpArticles.date, date)).limit(1).all();
+  if (existing && !opts.force) return { created: false, degraded: existing.degraded };
+
+  // AI 函数：注入优先；否则用带当日干支 + 真实黄历宜忌的 prompt 包 chat()（spec §2）。
+  // getDayPillar / getAlmanac 均纯计算无 IO，与 buildArticleContent 内部重复调用成本可忽略。
+  const day = getDayPillar(new Date(`${date}T12:00:00+08:00`));
+  const ai: AiFn = opts.ai ?? (() => {
+    const { yi, ji } = getAlmanac(date);
+    const prompt = buildAiPrompt({ date, ganzhi: `${day.gan}${day.zhi}`, yi, ji });
+    return chat({ messages: [{ role: "user", content: prompt }], stream: false });
+  });
+
+  const content = await buildArticleContent(date, ai);
+  const html = renderArticleHtml(content);
+
+  // mkdir 提到两个渲染块之前共用（横版卡失败的分支里过去没执行过 mkdir，
+  // 会导致竖图 writeFile ENOENT）；recursive mkdir 幂等，重复调用无副作用。
+  const mpDir = path.join(process.cwd(), "data/mp");
+  try {
+    await fs.mkdir(mpDir, { recursive: true });
+  } catch (e) {
+    console.error(`[mp-daily] data/mp 目录创建失败 date=${date}，两张图都会落空`, e);
+  }
+
+  // 两张卡共用的输入字段（横版在此基础上多一个 shareUrl）
+  const cardBase = {
+    date, ganzhi: content.ganzhi,
+    colorName: content.attributes.color.name, colorHex: content.attributes.color.hex,
+    direction: content.attributes.direction, luckyNumber: content.attributes.number,
+    hourLabel: `${content.attributes.hour.branch}时 ${content.attributes.hour.range}`,
+  };
+
+  let cardPath = "";
+  try {
+    const render = opts.renderCard ?? renderMpCardToBuffer;
+    const buf = await render({
+      ...cardBase,
+      shareUrl: `${process.env.PUBLIC_BASE_URL ?? "https://demo.aifuturex.com"}?src=mp`,
+    });
+    const rel = `data/mp/${date}.png`;
+    await fs.writeFile(path.join(process.cwd(), rel), buf);
+    cardPath = rel;
+  } catch (e) {
+    console.error(`[mp-daily] 卡片图生成失败 date=${date}，文章照常落库`, e);
+  }
+
+  // 小红书素材（spec §9）：文案纯函数必成；竖图失败不阻塞
+  const xhsText = buildXhsNote(content).toPlainText();
+  let xhsPath = "";
+  try {
+    const renderXhs = opts.renderXhsCard ?? renderXhsCardToBuffer;
+    const xbuf = await renderXhs(cardBase);
+    const xrel = `data/mp/${date}-xhs.png`;
+    await fs.writeFile(path.join(process.cwd(), xrel), xbuf);
+    xhsPath = xrel;
+  } catch (e) {
+    console.error(`[mp-daily] 小红书竖图生成失败 date=${date}，不阻塞`, e);
+  }
+
+  db.insert(mpArticles).values({
+    date, content_html: html, ai_text: content.aiText,
+    degraded: content.degraded, card_image_path: cardPath,
+    xhs_text: xhsText, xhs_image_path: xhsPath,
+  }).onConflictDoUpdate({
+    target: mpArticles.date,
+    set: {
+      content_html: html, ai_text: content.aiText,
+      degraded: content.degraded, card_image_path: cardPath,
+      xhs_text: xhsText, xhs_image_path: xhsPath,
+    },
+  }).run();
+
+  console.info(`[mp-daily] generate date=${date} degraded=${content.degraded} force=${!!opts.force} ms=${Date.now() - t0}`);
+  return { created: true, degraded: content.degraded };
+}
+
+/** 启动补跑（spec §2）：今日行缺失才生成。date 参数仅测试用。 */
+export async function ensureTodayArticle(opts: GenerateOpts & { date?: string } = {}): Promise<void> {
+  const date = opts.date ?? getDayPillar().date;
+  const [row] = getDb().select({ date: mpArticles.date }).from(mpArticles)
+    .where(eq(mpArticles.date, date)).limit(1).all();
+  if (row) return;
+  try {
+    await generateDailyArticle(date, opts);
+  } catch (e) {
+    console.error(`[mp-daily] 启动补跑失败 date=${date}（admin 页可手动重新生成）`, e);
+  }
+}

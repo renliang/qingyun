@@ -15,6 +15,7 @@ import {
   NoDefaultProfileError,
 } from "@/lib/fortune/fetch-today";
 import { getLunarToday } from "@/lib/util/lunar-date";
+import { srcQueryString } from "@/lib/observability/src-param";
 
 /**
  * 首页 — 参考"轻运阁"三卡式：FortuneSummaryCard / LuckyAttrsCard / LauncherStack
@@ -27,7 +28,11 @@ import { getLunarToday } from "@/lib/util/lunar-date";
  */
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
+interface HomePageProps {
+  searchParams: Promise<{ src?: string | string[] }>;
+}
+
+export default async function HomePage({ searchParams }: HomePageProps) {
   let userId: string;
   try {
     userId = await requireUserId();
@@ -38,9 +43,15 @@ export default async function HomePage() {
     throw e;
   }
 
+  // 归因入口透传（spec mp-daily §10）：公众号/小红书流量落地 `?src=mp`（或分享回流
+  // `?src=share`），首页两处 onboarding 跳转（未建档 redirect / 占位档 CTA）都要带上，
+  // 否则 Step3Confirm 提交时读不到 window.location.search，漏斗在此断链。
+  const rawSrc = (await searchParams)?.src;
+  const srcQs = srcQueryString(Array.isArray(rawSrc) ? rawSrc[0] : rawSrc);
+
   const profileList = await listProfiles(userId);
   const def = profileList.find((p) => p.is_default);
-  if (!def) redirect("/onboarding");
+  if (!def) redirect(`/onboarding${srcQs}`);
 
   const isPlaceholder = def.birth_place === "未填" || def.gender === "other";
   const { headerText } = getLunarToday();
@@ -73,7 +84,7 @@ export default async function HomePage() {
             </div>
           )}
           {isPlaceholder ? (
-            <CompleteProfileCard nickname={def.nickname} />
+            <CompleteProfileCard nickname={def.nickname} srcQs={srcQs} />
           ) : (
             <FortuneSection userId={userId} nickname={def.nickname} />
           )}
@@ -140,7 +151,13 @@ function toSwitcherItems(
   }));
 }
 
-function CompleteProfileCard({ nickname }: { nickname: string }) {
+function CompleteProfileCard({
+  nickname,
+  srcQs,
+}: {
+  nickname: string;
+  srcQs: string;
+}) {
   return (
     <GlassCard className="space-y-4 p-7 text-center">
       <h1 className="font-[family-name:var(--font-serif)] text-[22px] tracking-ritual2 text-[var(--color-ink-plum)]">
@@ -155,7 +172,7 @@ function CompleteProfileCard({ nickname }: { nickname: string }) {
         <br />
         档案只你自己可见。
       </p>
-      <Link href="/onboarding" className="block">
+      <Link href={`/onboarding${srcQs}`} className="block">
         <Button className="h-12 w-full bg-gradient-to-r from-[#F0B8C8] to-[#C9A1D9] font-[family-name:var(--font-serif)] text-[15px] tracking-ritual text-white shadow-pill hover:opacity-90">
           继续完善信息
         </Button>

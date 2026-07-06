@@ -40,6 +40,9 @@ export const envSchema = z.object({
   COOKIE_SAMESITE: z.enum(["lax", "strict"]).default("lax"), // 不允许 none，防御 #12
   SESSION_SECRET: z.string().min(64, "SESSION_SECRET must be ≥64 chars (base64-64-bytes)"),
 
+  /** admin 白名单：逗号分隔 E.164 手机号；空 = admin 功能全拒（spec mp-daily §5） */
+  ADMIN_PHONES: z.string().default(""),
+
   // Rate Limit (per user per hour，spec §5.10)
   RATE_LIMIT_PER_HOUR_CHAT: z.coerce.number().int().default(30),
   RATE_LIMIT_PER_HOUR_BAZI: z.coerce.number().int().default(5),

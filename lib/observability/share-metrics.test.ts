@@ -121,8 +121,17 @@ describe("share-metrics — landing / cta / convert（A0 漏斗后三段）", ()
     );
   });
 
-  it("convert：记 action", () => {
+  it("convert：记 action，不传 src 默认 share（向后兼容既有调用点）", () => {
     logShareConvert("update");
-    expect(info).toHaveBeenCalledWith("[slip-share] convert action=update");
+    expect(info).toHaveBeenCalledWith(
+      "[slip-share] convert action=update src=share",
+    );
+  });
+
+  it("logShareConvert 日志行带 src 渠道", () => {
+    logShareConvert("create", "mp");
+    expect(info.mock.calls[0][0]).toContain("[slip-share] convert");
+    expect(info.mock.calls[0][0]).toContain("src=mp");
+    expect(info.mock.calls[0][0]).toContain("action=create");
   });
 });

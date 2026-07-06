@@ -1,0 +1,40 @@
+import type { ArticleContent } from "./article-content";
+
+/**
+ * 小红书日更笔记文案（spec §9，拉新线）
+ * 纯函数、无 IO、永不失败。不放站外链接/QR —— 小红书审核严，
+ * 导流靠主页简介与图上「轻运｜demo.aifuturex.com」文字水印。
+ */
+
+export interface XhsNote {
+  title: string;
+  body: string;
+  tags: string;
+  /** 标题+正文+标签拼成一段，admin 页一键复制直接粘贴 */
+  toPlainText(): string;
+}
+
+const TAGS = "#今日运势 #每日黄历 #玄学日常 #幸运色";
+
+export function buildXhsNote(c: ArticleContent): XhsNote {
+  const [, m, d] = c.date.split("-").map(Number);
+  const title = `${m}.${d}运势 | ${c.ganzhi}日🔮`;
+  const a = c.attributes;
+  // AI 文案去掉「事业：」式前缀里的换行冗余，保留每行要点
+  const aiLines = c.aiText.split("\n").map((l) => l.trim()).filter(Boolean);
+  const body = [
+    `今日${c.ganzhi}，宜${c.yi.join("、") || "静养"}，忌${c.ji.join("、") || "冒进"}`,
+    ``,
+    `🎨 幸运色 ${a.color.name}`,
+    `🔢 幸运数字 ${a.number} ｜ 🧭 吉方 ${a.direction}`,
+    `⏰ 吉时 ${a.hour.branch}时（${a.hour.range}）`,
+    ``,
+    ...aiLines,
+    ``,
+    `你今天的幸运色对了吗？评论区聊聊👇`,
+  ].join("\n");
+  return {
+    title, body, tags: TAGS,
+    toPlainText() { return `${title}\n\n${body}\n\n${TAGS}`; },
+  };
+}

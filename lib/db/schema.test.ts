@@ -1,5 +1,11 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import { eq } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
+
+vi.mock("server-only", () => ({}));
+
+import { getDb } from "./client";
+import { mpArticles } from "./schema";
 import * as s from "./schema";
 
 /**
@@ -132,5 +138,34 @@ describe("V2.0 schema", () => {
     expect(cfg.primaryKeys.length).toBe(1);
     const pkCols = cfg.primaryKeys[0]!.columns.map((c) => c.name);
     expect(pkCols).toEqual(expect.arrayContaining(["profile_id", "date"]));
+  });
+});
+
+describe("mp_articles", () => {
+  it("date 为主键，degraded 默认 0", () => {
+    const db = getDb();
+    db.insert(mpArticles)
+      .values({
+        date: "2026-07-07",
+        content_html: "<section>hi</section>",
+        ai_text: "解读",
+        card_image_path: "data/mp/2026-07-07.png",
+      })
+      .run();
+    const [row] = db.select().from(mpArticles).where(eq(mpArticles.date, "2026-07-07")).all();
+    expect(row.degraded).toBe(false);
+    // date PK：重复插入应冲突
+    expect(() =>
+      db
+        .insert(mpArticles)
+        .values({
+          date: "2026-07-07",
+          content_html: "x",
+          ai_text: "y",
+          card_image_path: "",
+        })
+        .run(),
+    ).toThrow();
+    db.delete(mpArticles).where(eq(mpArticles.date, "2026-07-07")).run();
   });
 });

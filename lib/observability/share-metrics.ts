@@ -89,8 +89,15 @@ export function logShareCta(evt: ShareCtaEvent): boolean {
   return authed;
 }
 
-/** 建档转化 — onboarding 完成落库且请求带 src=share（spec B5 漏斗末段） */
-export function logShareConvert(action: "create" | "update"): void {
+/**
+ * 建档转化 — onboarding 完成落库且请求带 src=share|mp（spec B5 漏斗末段；
+ * Task 10 放宽到公众号导流 src=mp，分渠道可 grep 归因）。
+ * @param src 转化来源渠道，默认 "share"（向后兼容不传 src 的既有调用点）
+ */
+export function logShareConvert(
+  action: "create" | "update",
+  src: "share" | "mp" = "share",
+): void {
   // eslint-disable-next-line no-console
-  console.info(`[slip-share] convert action=${action}`);
+  console.info(`[slip-share] convert action=${action} src=${src}`);
 }

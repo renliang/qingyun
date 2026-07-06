@@ -61,6 +61,19 @@ describe("Step3Confirm — src=share 透传（spec B5）", () => {
     );
   });
 
+  it("location.search 带 src=mp 且 createMode → POST /api/me/profiles?src=mp（公众号导流）", async () => {
+    window.history.replaceState(null, "", "/onboarding?src=mp");
+
+    render(<Step3Confirm form={FORM} onPrev={vi.fn()} createMode />);
+    fireEvent.click(screen.getByRole("button", { name: /提交并建档/ }));
+
+    await waitFor(() => expect(apiFetchMock).toHaveBeenCalled());
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/api/me/profiles?src=mp",
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
+
   it("无 src 参数 → POST URL 不带 query", async () => {
     window.history.replaceState(null, "", "/onboarding");
 

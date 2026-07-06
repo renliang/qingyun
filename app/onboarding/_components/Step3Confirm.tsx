@@ -8,6 +8,7 @@ import { GlassCard, Divider } from "@/components/su";
 import { StepShell } from "./StepShell";
 import { toProfilePatch, type OnboardingForm } from "./schema";
 import { apiFetch } from "@/lib/util/api-fetch";
+import { srcQueryString } from "@/lib/observability/src-param";
 
 // 最小 zod schema — 只校验我们用到的字段。`.passthrough()` 让 M2/M4 增加新字段时
 // 不破坏 onboarding 提交流程。
@@ -58,13 +59,14 @@ export function Step3Confirm({
   async function submit() {
     setSubmitting(true);
     try {
-      // 分享回流转化标记（spec B5）：/onboarding?src=share 三步 wizard 不改 URL，
-      // 提交时读当前 location 透传给落库请求，服务端打 convert
-      const shareSrc =
-        typeof window !== "undefined" &&
-        new URLSearchParams(window.location.search).get("src") === "share"
-          ? "?src=share"
-          : "";
+      // 分享回流转化标记（spec B5，Task 10 放宽到公众号 src=mp）：
+      // /onboarding?src=share|mp 三步 wizard 不改 URL，提交时读当前 location
+      // 白名单透传给落库请求，服务端打 convert 分渠道归因
+      const rawSrc =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("src")
+          : null;
+      const shareSrc = srcQueryString(rawSrc);
       const patch = toProfilePatch(form);
 
       if (createMode) {
