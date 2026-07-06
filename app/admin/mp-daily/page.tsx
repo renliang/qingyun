@@ -6,6 +6,7 @@ import { getDayPillar } from "@/lib/bazi/today";
 import { getDb } from "@/lib/db/client";
 import { mpArticles } from "@/lib/db/schema";
 import { CopyArticleButton } from "./_components/CopyArticleButton";
+import { CopyTextButton } from "./_components/CopyTextButton";
 import { RegenerateButton } from "./_components/RegenerateButton";
 
 export const dynamic = "force-dynamic";
@@ -82,6 +83,27 @@ export default async function MpDailyPage() {
           />
         </section>
       )}
+
+      {today?.xhs_text ? (
+        <section style={{ marginTop: 24 }}>
+          <h2 style={{ fontSize: 15 }}>小红书素材</h2>
+          <ol style={{ fontSize: 13, color: "#8a7a9a", paddingLeft: 18 }}>
+            <li>复制文案 → 小红书发图文笔记粘贴（首行是标题）</li>
+            <li>下载竖图作为笔记首图</li>
+          </ol>
+          <CopyTextButton text={today.xhs_text} />
+          {today.xhs_image_path ? (
+            <p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/api/admin/mp-daily/card/${today.date}?v=xhs`} alt="小红书竖图" style={{ maxWidth: 320 }} />
+              <a href={`/api/admin/mp-daily/card/${today.date}?v=xhs`} download={`${today.date}-xhs.png`}>下载竖图</a>
+            </p>
+          ) : (
+            <p style={{ color: "#8a7a9a", fontSize: 13 }}>竖图生成失败，可点重新生成重试。</p>
+          )}
+          <pre style={{ whiteSpace: "pre-wrap", border: "1px solid #eee", borderRadius: 8, padding: 8, fontSize: 13 }}>{today.xhs_text}</pre>
+        </section>
+      ) : null}
 
       {rows.length > 1 ? (
         <section style={{ marginTop: 24 }}>

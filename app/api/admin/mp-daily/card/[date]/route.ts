@@ -10,7 +10,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** admin 读卡片图（spec §4）：不走 public 静态目录，白名单校验后读 data/mp/。 */
 export async function GET(
-  _req: Request,
+  req: Request,
   ctx: { params: Promise<{ date: string }> },
 ): Promise<Response> {
   let userId: string;
@@ -25,8 +25,11 @@ export async function GET(
   const { date } = await ctx.params;
   if (!DATE_RE.test(date)) return NextResponse.json({ error: "invalid date" }, { status: 400 });
 
+  const variant = new URL(req.url).searchParams.get("v");
+  const file = variant === "xhs" ? `${date}-xhs.png` : `${date}.png`;
+
   try {
-    const buf = await fs.readFile(path.join(process.cwd(), "data/mp", `${date}.png`));
+    const buf = await fs.readFile(path.join(process.cwd(), "data/mp", file));
     return new NextResponse(new Uint8Array(buf), {
       headers: { "content-type": "image/png", "cache-control": "private, max-age=3600" },
     });

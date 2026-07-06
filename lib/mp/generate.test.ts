@@ -11,6 +11,7 @@ const TEST_DATE = "2031-01-15"; // 用遥远日期避免与真实跑批数据冲
 afterEach(() => {
   getDb().delete(mpArticles).where(eq(mpArticles.date, TEST_DATE)).run();
   fs.rmSync(path.join(process.cwd(), `data/mp/${TEST_DATE}.png`), { force: true });
+  fs.rmSync(path.join(process.cwd(), `data/mp/${TEST_DATE}-xhs.png`), { force: true });
   vi.restoreAllMocks();
 });
 
@@ -52,6 +53,25 @@ describe("generateDailyArticle", () => {
     expect(r.created).toBe(true);
     const [row] = getDb().select().from(mpArticles).where(eq(mpArticles.date, TEST_DATE)).all();
     expect(row.card_image_path).toBe("");
+  });
+
+  it("同批产出小红书素材：xhs_text 与竖图路径落库", async () => {
+    const r = await generateDailyArticle(TEST_DATE, { ai: okAi });
+    expect(r.created).toBe(true);
+    const [row] = getDb().select().from(mpArticles).where(eq(mpArticles.date, TEST_DATE)).all();
+    expect(row.xhs_text).toContain("#今日运势");
+    expect(row.xhs_image_path).toBe(`data/mp/${TEST_DATE}-xhs.png`);
+  });
+
+  it("小红书素材生成失败 → 不阻塞文章，字段空串", async () => {
+    const r = await generateDailyArticle(TEST_DATE, {
+      ai: okAi,
+      renderXhsCard: async () => { throw new Error("boom"); },
+    });
+    expect(r.created).toBe(true);
+    const [row] = getDb().select().from(mpArticles).where(eq(mpArticles.date, TEST_DATE)).all();
+    expect(row.xhs_image_path).toBe("");
+    expect(row.xhs_text).not.toBe(""); // 文案是纯函数不会失败，只有图会
   });
 });
 

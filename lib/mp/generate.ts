@@ -8,7 +8,8 @@ import { chat } from "@/lib/ai/client";
 import { getDayPillar } from "@/lib/bazi/today";
 import { buildArticleContent, buildAiPrompt, getAlmanac, type AiFn } from "./article-content";
 import { renderArticleHtml } from "./article-html";
-import { renderMpCardToBuffer } from "./card-image";
+import { renderMpCardToBuffer, renderXhsCardToBuffer } from "./card-image";
+import { buildXhsNote } from "./xhs-content";
 
 /**
  * 公众号日运文章生成编排（spec mp-daily §2）
@@ -24,6 +25,8 @@ export interface GenerateOpts {
   ai?: AiFn;
   /** 测试注入；生产缺省用 renderMpCardToBuffer */
   renderCard?: typeof renderMpCardToBuffer;
+  /** 测试注入；生产缺省用 renderXhsCardToBuffer */
+  renderXhsCard?: typeof renderXhsCardToBuffer;
 }
 
 export interface GenerateResult {
@@ -54,6 +57,15 @@ export async function generateDailyArticle(date: string, opts: GenerateOpts = {}
   const content = await buildArticleContent(date, ai);
   const html = renderArticleHtml(content);
 
+  // mkdir 提到两个渲染块之前共用（横版卡失败的分支里过去没执行过 mkdir，
+  // 会导致竖图 writeFile ENOENT）；recursive mkdir 幂等，重复调用无副作用。
+  const mpDir = path.join(process.cwd(), "data/mp");
+  try {
+    await fs.mkdir(mpDir, { recursive: true });
+  } catch (e) {
+    console.error(`[mp-daily] data/mp 目录创建失败 date=${date}，两张图都会落空`, e);
+  }
+
   let cardPath = "";
   try {
     const render = opts.renderCard ?? renderMpCardToBuffer;
@@ -65,22 +77,40 @@ export async function generateDailyArticle(date: string, opts: GenerateOpts = {}
       shareUrl: `${process.env.PUBLIC_BASE_URL ?? "https://demo.aifuturex.com"}?src=mp`,
     });
     const rel = `data/mp/${date}.png`;
-    const abs = path.join(process.cwd(), rel);
-    await fs.mkdir(path.dirname(abs), { recursive: true });
-    await fs.writeFile(abs, buf);
+    await fs.writeFile(path.join(process.cwd(), rel), buf);
     cardPath = rel;
   } catch (e) {
     console.error(`[mp-daily] 卡片图生成失败 date=${date}，文章照常落库`, e);
   }
 
+  // 小红书素材（spec §9）：文案纯函数必成；竖图失败不阻塞
+  const xhsText = buildXhsNote(content).toPlainText();
+  let xhsPath = "";
+  try {
+    const renderXhs = opts.renderXhsCard ?? renderXhsCardToBuffer;
+    const xbuf = await renderXhs({
+      date, ganzhi: content.ganzhi,
+      colorName: content.attributes.color.name, colorHex: content.attributes.color.hex,
+      direction: content.attributes.direction, luckyNumber: content.attributes.number,
+      hourLabel: `${content.attributes.hour.branch}时 ${content.attributes.hour.range}`,
+    });
+    const xrel = `data/mp/${date}-xhs.png`;
+    await fs.writeFile(path.join(process.cwd(), xrel), xbuf);
+    xhsPath = xrel;
+  } catch (e) {
+    console.error(`[mp-daily] 小红书竖图生成失败 date=${date}，不阻塞`, e);
+  }
+
   db.insert(mpArticles).values({
     date, content_html: html, ai_text: content.aiText,
     degraded: content.degraded, card_image_path: cardPath,
+    xhs_text: xhsText, xhs_image_path: xhsPath,
   }).onConflictDoUpdate({
     target: mpArticles.date,
     set: {
       content_html: html, ai_text: content.aiText,
       degraded: content.degraded, card_image_path: cardPath,
+      xhs_text: xhsText, xhs_image_path: xhsPath,
     },
   }).run();
 
