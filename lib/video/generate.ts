@@ -54,11 +54,16 @@ export async function generateDailyVideo(date: string, opts: VideoGenerateOpts =
     console.warn(`[mp-video] 已有生成任务进行中，跳过 date=${date}`);
     return { created: false };
   }
-  inFlight = true;
   const t0 = Date.now();
   const notify = opts.notify ?? notifyDailyAssets;
+  // 下载先落 tmp 再 rename，保证正式路径要么是完整旧片要么是完整新片（force 重生成防半途损坏）
+  const rel = `data/videos/${date}.mp4`;
+  const abs = path.join(process.cwd(), rel);
+  const tmp = `${abs}.tmp`;
   let attempted = false;
 
+  // inFlight=true 紧贴 try：置位与 finally 复位之间不夹任何可能抛错的语句
+  inFlight = true;
   try {
     const db = getDb();
     const [existing] = db.select({ video_path: mpArticles.video_path })
@@ -94,19 +99,21 @@ export async function generateDailyVideo(date: string, opts: VideoGenerateOpts =
     console.info(`[mp-video] submitted date=${date} taskId=${taskId}`);
     await mpt.poll(taskId);
 
-    const rel = `data/videos/${date}.mp4`;
-    const abs = path.join(process.cwd(), rel);
     await fs.mkdir(path.dirname(abs), { recursive: true });
-    await mpt.download(taskId, abs);
+    await mpt.download(taskId, tmp);
+    await fs.rename(tmp, abs); // 同目录 rename 原子，失败不碰正式路径
 
     db.update(mpArticles).set({ video_path: rel }).where(eq(mpArticles.date, date)).run();
     console.info(`[mp-video] done date=${date} ms=${Date.now() - t0}`);
     return { created: true };
   } catch (e) {
     console.error(`[mp-video] 生成失败 date=${date} ms=${Date.now() - t0}`, e);
+    await fs.rm(tmp, { force: true }).catch(() => {}); // 清理半截 tmp 残留
     return { created: false };
   } finally {
     inFlight = false;
+    // finally 内 await notify 是有意为之：cron 落账耗时含推送延迟可接受；
+    // admin regenerate route 以 fire-and-forget 调用本函数整体，无 HTTP 超时风险。
     if (attempted) {
       try {
         await notify(date);

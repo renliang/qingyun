@@ -40,6 +40,7 @@ afterEach(async () => {
   vi.unstubAllEnvs();
   db.delete(mpArticles).where(eq(mpArticles.date, TEST_DATE)).run();
   await fs.rm(path.join(process.cwd(), `data/videos/${TEST_DATE}.mp4`), { force: true });
+  await fs.rm(path.join(process.cwd(), `data/videos/${TEST_DATE}.mp4.tmp`), { force: true });
 });
 
 describe("generateDailyVideo", () => {
@@ -104,6 +105,33 @@ describe("generateDailyVideo", () => {
     const r = await generateDailyVideo(TEST_DATE, { ai: okAi, mpt, materials: okMaterials, notify, ensureArticle: noopEnsure });
     expect(r.created).toBe(false);
     expect(mpt.submit).not.toHaveBeenCalled();
+    expect(notify).toHaveBeenCalledWith(TEST_DATE);
+  });
+
+  it("force 重生成 download 半途失败 → 旧片不损坏、video_path 不变、无 tmp 残留", async () => {
+    const rel = `data/videos/${TEST_DATE}.mp4`;
+    const abs = path.join(process.cwd(), rel);
+    seedArticle({ video_path: rel });
+    await fs.mkdir(path.dirname(abs), { recursive: true });
+    await fs.writeFile(abs, "OLD"); // 已有好视频
+    const notify = vi.fn().mockResolvedValue(undefined);
+    const mpt = fakeMpt({
+      download: vi.fn().mockImplementation(async (_id: string, dest: string) => {
+        await fs.mkdir(path.dirname(dest), { recursive: true });
+        await fs.writeFile(dest, "HALF"); // 写了一半
+        throw new Error("connection reset");
+      }),
+    });
+    const r = await generateDailyVideo(TEST_DATE, {
+      force: true, ai: okAi, mpt, materials: okMaterials, notify, ensureArticle: noopEnsure,
+    });
+    expect(r.created).toBe(false);
+    // 旧片原样保留：download 必须写 tmp，失败不碰正式路径
+    expect(await fs.readFile(abs, "utf8")).toBe("OLD");
+    const [row] = db.select().from(mpArticles).where(eq(mpArticles.date, TEST_DATE)).all();
+    expect(row.video_path).toBe(rel);
+    // tmp 残留已清理
+    await expect(fs.access(`${abs}.tmp`)).rejects.toThrow();
     expect(notify).toHaveBeenCalledWith(TEST_DATE);
   });
 
