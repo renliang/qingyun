@@ -9,6 +9,15 @@ describe("greetingForHour", () => {
     expect(greetingForHour(20)).toBe("晚上好");
     expect(greetingForHour(2)).toBe("夜深了");
   });
+
+  it("边界时刻各落对侧", () => {
+    expect(greetingForHour(4)).toBe("夜深了");
+    expect(greetingForHour(5)).toBe("早安");
+    expect(greetingForHour(10)).toBe("早安");
+    expect(greetingForHour(11)).toBe("午后好");
+    expect(greetingForHour(17)).toBe("午后好");
+    expect(greetingForHour(18)).toBe("晚上好");
+  });
 });
 
 describe("MountainHero", () => {

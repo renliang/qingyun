@@ -79,7 +79,7 @@ export default async function FortuneDetailPage({
         <GlassCard className="space-y-4 p-5" data-testid="fortune-detail-summary">
           <div className="text-center">
             <p className="font-[family-name:var(--font-serif)] text-[14px] tracking-ritual2 text-[var(--color-ink-fade)]">
-              轻 运 分 数{" "}
+              今 日 运 势{" "}
               <span className="num-mono ml-1 text-[22px] font-semibold text-[var(--color-ink-plum)]">
                 {fortune.overall}
               </span>

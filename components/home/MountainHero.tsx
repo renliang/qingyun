@@ -27,7 +27,7 @@ export function MountainHero({ nickname, dateLine, hour }: MountainHeroProps) {
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(180deg, rgba(7,19,24,0.25) 0%, rgba(11,27,33,0.05) 45%, rgba(11,27,33,0.85) 82%, #0B1B21 100%)",
+            "linear-gradient(180deg, rgba(7,19,24,0.25) 0%, rgba(11,27,33,0.05) 45%, rgba(11,27,33,0.85) 82%, var(--color-night-bg) 100%)",
         }}
       />
       <div className="absolute bottom-4 left-4 right-4">

@@ -46,7 +46,7 @@ export function FortuneReadingsBlock({
   return (
     <div className="space-y-3" data-testid="fortune-readings-block">
       <h2 className="px-1 font-[family-name:var(--font-serif)] text-[15px] tracking-ritual2 text-[var(--color-ink-plum)]">
-        轻 运 解 读
+        问 山 解 读
       </h2>
       {dims.map((dim) => {
         const v = scores[dim] ?? 60;

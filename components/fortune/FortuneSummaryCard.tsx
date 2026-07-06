@@ -25,7 +25,7 @@ export function FortuneSummaryCard({
       <div className="grid grid-cols-[auto_1fr] items-center gap-3">
         <div className="flex flex-col items-center gap-1.5">
           <span className="text-[11px] tracking-ritual2 text-[var(--color-ink-fade)]">
-            轻 运 分 数
+            今 日 运 势
           </span>
           <ScoreRing score={overall} size={120} strokeWidth={9} caption="" sparkles={false} />
         </div>
