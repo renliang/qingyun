@@ -2,85 +2,99 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-vi.mock("@/lib/ai/client", () => ({
-  chat: vi.fn(async ({ messages }: { messages: Array<{ content: string }> }) => {
-    const text = messages[messages.length - 1].content;
-    if (/命理|大运/.test(text)) return { text: "bazi", tokensUsed: 5 };
-    return { text: "chat", tokensUsed: 5 };
-  }),
-}));
+const requireUserId = vi.fn();
+vi.mock("@/lib/auth/session", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/auth/session")>();
+  return { ...actual, requireUserId };
+});
 
-import { POST } from "./route";
+const checkRateLimit = vi.fn();
+vi.mock("@/lib/ai/check-rate-limit", () => ({ checkRateLimit }));
 
-function makeReq(body: unknown): Request {
-  return new Request("http://localhost/api/intent/classify", {
+const recordRateLimitEvent = vi.fn();
+vi.mock("@/lib/ai/rate-limit-events", () => ({ recordRateLimitEvent }));
+
+const classifyIntent = vi.fn();
+vi.mock("@/lib/ai/intent-classifier", () => ({ classifyIntent }));
+
+const { POST } = await import("./route");
+
+function req(body: unknown): Request {
+  return new Request("http://localhost:3000/api/intent/classify", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
 }
 
-describe("POST /api/intent/classify (M2.27)", () => {
+describe("/api/intent/classify — 配额门（TODOS P1, RL-4）", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    requireUserId.mockResolvedValue("u-1");
   });
 
-  it("关键词命中 → keyword 分类，confidence=1", async () => {
-    const r = await POST(makeReq({ text: "我想抽签" }));
-    expect(r.status).toBe(200);
-    const j = (await r.json()) as { intent: string; confidence: number; source: string };
-    expect(j.intent).toBe("divination");
-    expect(j.source).toBe("keyword");
-    expect(j.confidence).toBe(1);
+  it("keyword 命中 → 直接返回，不查配额不记账不调 LLM", async () => {
+    const r = await POST(req({ text: "帮我抽一签" }));
+    const body = await r.json();
+    expect(body.intent).toBe("divination");
+    expect(body.source).toBe("keyword");
+    expect(body.confidence).toBe(1);
+    expect(checkRateLimit).not.toHaveBeenCalled();
+    expect(recordRateLimitEvent).not.toHaveBeenCalled();
+    expect(classifyIntent).not.toHaveBeenCalled();
   });
 
-  it("关键词 miss → LLM 兜底分类，source=llm", async () => {
-    const r = await POST(makeReq({ text: "想了解一下命理" }));
+  it("无命中 + 超额 → 200 软降级 fallback，不记账不调 LLM", async () => {
+    checkRateLimit.mockResolvedValue({ allowed: false, used: 60, remaining: 0, limit: 60 });
+    const r = await POST(req({ text: "今天天气还不错呀" }));
     expect(r.status).toBe(200);
-    const j = (await r.json()) as { intent: string; source: string };
-    expect(j.intent).toBe("bazi");
-    expect(j.source).toBe("llm");
+    const body = await r.json();
+    expect(body).toEqual({ intent: "chat", confidence: 0.5, source: "fallback" });
+    expect(recordRateLimitEvent).not.toHaveBeenCalled();
+    expect(classifyIntent).not.toHaveBeenCalled();
   });
 
-  it("纯闲聊 → chat / source=llm", async () => {
-    const r = await POST(makeReq({ text: "今天天气还不错呀" }));
-    expect(r.status).toBe(200);
-    const j = (await r.json()) as { intent: string };
-    expect(j.intent).toBe("chat");
+  it("无命中 + 未超额 → 记账 classify 桶 + 走完整分类", async () => {
+    checkRateLimit.mockResolvedValue({ allowed: true, used: 3, remaining: 57, limit: 60 });
+    classifyIntent.mockResolvedValue({ intent: "dream", confidence: 0.85, source: "llm" });
+    const r = await POST(req({ text: "今天天气还不错呀" }));
+    const body = await r.json();
+    expect(checkRateLimit).toHaveBeenCalledWith("u-1", "classify");
+    expect(recordRateLimitEvent).toHaveBeenCalledWith("u-1", "classify");
+    expect(body).toEqual({ intent: "dream", confidence: 0.85, source: "llm" });
+  });
+
+  it("未登录 → 401", async () => {
+    const { UnauthenticatedError } = await import("@/lib/auth/session");
+    requireUserId.mockRejectedValue(new UnauthenticatedError());
+    const r = await POST(req({ text: "帮我抽一签" }));
+    expect(r.status).toBe(401);
   });
 
   it("空 text → 400 invalid_input", async () => {
-    const r = await POST(makeReq({ text: "" }));
+    const r = await POST(req({ text: "" }));
     expect(r.status).toBe(400);
   });
 
   it("缺 text 字段 → 400 invalid_input", async () => {
-    const r = await POST(makeReq({}));
+    const r = await POST(req({}));
     expect(r.status).toBe(400);
   });
 
   it("text 超长 (>500) → 400 invalid_input", async () => {
-    const r = await POST(makeReq({ text: "a".repeat(501) }));
+    const r = await POST(req({ text: "a".repeat(501) }));
     expect(r.status).toBe(400);
   });
 
   it("非法 JSON body → 400 invalid_json", async () => {
-    const req = new Request("http://localhost/api/intent/classify", {
+    const rawReq = new Request("http://localhost:3000/api/intent/classify", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: "not-json",
     });
-    const r = await POST(req);
+    const r = await POST(rawReq);
     expect(r.status).toBe(400);
-    const j = (await r.json()) as { error: string };
-    expect(j.error).toBe("invalid_json");
-  });
-
-  it("响应 schema：含 intent + confidence + source", async () => {
-    const r = await POST(makeReq({ text: "起一卦" }));
-    const j = (await r.json()) as Record<string, unknown>;
-    expect(typeof j.intent).toBe("string");
-    expect(typeof j.confidence).toBe("number");
-    expect(typeof j.source).toBe("string");
+    const body = await r.json();
+    expect(body.error).toBe("invalid_json");
   });
 });
