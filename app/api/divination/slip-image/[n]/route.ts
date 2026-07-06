@@ -3,6 +3,7 @@ import { renderSlipToBuffer, type SlipCategory } from "@/lib/canvas/slip-render"
 import { getSlip, DIVINATION_DIMS } from "@/lib/divination/slips";
 import { logSlipImageView } from "@/lib/observability/share-metrics";
 import { getEnv } from "@/lib/env";
+import { slugOfDim } from "@/lib/divination/dim-slug";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -48,13 +49,15 @@ export async function GET(
     cookieHeader: _req.headers.get("cookie"),
   });
 
-  // 回流 QR 指向 deploy 稳定的 PUBLIC_BASE_URL（非请求 host，避免把易变 host
-  // 烧进 immutable 缓存图）。env 读取失败则回退请求 origin，保证图片路由不因 env 问题 500。
+  // 回流 QR 指向签文承接页 /s/{n}?d={slug}（spec B6）。base 用 deploy 稳定的
+  // PUBLIC_BASE_URL（非请求 host，避免把易变 host 烧进 immutable 缓存图）。
+  // env 读取失败则回退请求 origin，保证图片路由不因 env 问题 500。
+  const landingPath = `/s/${slip.number}?d=${slugOfDim(category ?? "综合运势")}`;
   let shareUrl: string;
   try {
-    shareUrl = getEnv().PUBLIC_BASE_URL;
+    shareUrl = `${getEnv().PUBLIC_BASE_URL}${landingPath}`;
   } catch {
-    shareUrl = url.origin;
+    shareUrl = `${url.origin}${landingPath}`;
   }
 
   const png = await renderSlipToBuffer({

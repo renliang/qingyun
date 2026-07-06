@@ -100,7 +100,7 @@ describe("renderSlipToBuffer", () => {
     const noQr = await renderSlipToBuffer(base);
     const withQr = await renderSlipToBuffer({
       ...base,
-      shareUrl: "http://192.144.226.27:3000",
+      shareUrl: "https://demo.aifuturex.com/s/7?d=overall",
     });
     expect(noQr.equals(withQr)).toBe(false);
     expect(withQr.length).toBeGreaterThan(30_000);
@@ -116,8 +116,8 @@ describe("renderSlipToBuffer", () => {
       title: "心定福自来",
       poem: "心定福自来。",
     };
-    const a = await renderSlipToBuffer({ ...base, shareUrl: "http://192.144.226.27:3000" });
-    const b = await renderSlipToBuffer({ ...base, shareUrl: "https://qingyun.example.com" });
+    const a = await renderSlipToBuffer({ ...base, shareUrl: "https://demo.aifuturex.com/s/7?d=overall" });
+    const b = await renderSlipToBuffer({ ...base, shareUrl: "https://demo.aifuturex.com/s/8?d=career" });
     expect(a.equals(b)).toBe(false);
   });
 
