@@ -24,6 +24,11 @@ function req(
   return new NextRequest(url, { headers });
 }
 
+function reqAtHost(host: string, path: string): NextRequest {
+  const url = new URL(`http://${host}${path}`);
+  return new NextRequest(url, { headers: new Headers({ host }) });
+}
+
 const WECHAT_UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.40";
 
@@ -84,6 +89,31 @@ describe("middleware", () => {
 
   it("session cookie present -> pass through", () => {
     const r = middleware(req("/me", { cookie: "qy_uid=abc-123" }));
+    expect(r.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  // ===== 域名收口：旧 IP host 301（spec A3）=====
+
+  it("旧 IP host → 301 到域名同路径（含 query）", () => {
+    const r = middleware(reqAtHost("101.32.221.117:3100", "/s/7?d=career"));
+    expect(r.status).toBe(301);
+    expect(r.headers.get("location")).toBe(
+      "https://demo.aifuturex.com/s/7?d=career",
+    );
+  });
+
+  it("旧 IP host 的 /api/healthz 豁免 301（探活语义）", () => {
+    const r = middleware(reqAtHost("101.32.221.117:3100", "/api/healthz"));
+    expect(r.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("域名 host 不重定向", () => {
+    const r = middleware(reqAtHost("demo.aifuturex.com", "/s/7"));
+    expect(r.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("localhost（dev / 容器内部）不重定向", () => {
+    const r = middleware(reqAtHost("localhost:3000", "/legal/privacy"));
     expect(r.headers.get("x-middleware-next")).toBe("1");
   });
 });

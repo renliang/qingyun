@@ -12,6 +12,14 @@ import { SESSION_COOKIE_KEY } from "@/lib/auth/session";
  *     由 page 渲染 LoginGate（client）触发底部 Sheet 弹窗，不再整页跳 /login
  */
 
+/**
+ * 域名收口（spec A3）：旧签图 QR 烧的是 IP 直连地址，301 整体导到域名。
+ * /api/healthz 豁免 — 探活不该被重定向语义污染。
+ * 常量而非 env：middleware 跑在 edge runtime，且这两个值变更频率 = 换机频率。
+ */
+const LEGACY_HOSTS = new Set(["101.32.221.117:3100"]);
+const CANONICAL_ORIGIN = "https://demo.aifuturex.com";
+
 const PUBLIC_PREFIXES = [
   "/api/auth/",
   "/api/healthz",
@@ -30,6 +38,15 @@ function isPublic(path: string): boolean {
 
 export function middleware(req: NextRequest): NextResponse {
   const path = req.nextUrl.pathname;
+
+  const host = req.headers.get("host");
+  if (host && LEGACY_HOSTS.has(host) && !path.startsWith("/api/healthz")) {
+    return NextResponse.redirect(
+      `${CANONICAL_ORIGIN}${path}${req.nextUrl.search}`,
+      301,
+    );
+  }
+
   if (isPublic(path)) return NextResponse.next();
 
   const session = req.cookies.get(SESSION_COOKIE_KEY)?.value;
