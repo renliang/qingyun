@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/layout";
 import { GlassCard, Sparkle, WatercolorDot, Divider, LogoMark } from "@/components/su";
+import { MountainHero } from "@/components/home/MountainHero";
 import { Button } from "@/components/ui/button";
 import { FortuneSummaryCard } from "@/components/fortune/FortuneSummaryCard";
 import { LuckyAttrsCard } from "@/components/fortune/LuckyAttrsCard";
@@ -55,6 +56,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
   const isPlaceholder = def.birth_place === "未填" || def.gender === "other";
   const { headerText } = getLunarToday();
+  const hour = (new Date().getUTCHours() + 8) % 24;
 
   return (
     <>
@@ -76,6 +78,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           <WatercolorDot color="pink" size={120} className="absolute right-[10%] top-[20%]" />
           <WatercolorDot color="blue" size={140} className="absolute bottom-[18%] left-[35%]" />
         </div>
+
+        <MountainHero nickname={def.nickname} dateLine={headerText} hour={hour} />
 
         <div className="relative z-10 mt-6 w-full max-w-md space-y-4">
           {profileList.length >= 2 && (
@@ -173,7 +177,7 @@ function CompleteProfileCard({
         档案只你自己可见。
       </p>
       <Link href={`/onboarding${srcQs}`} className="block">
-        <Button className="h-12 w-full bg-gradient-to-r from-[#F0B8C8] to-[#C9A1D9] font-[family-name:var(--font-serif)] text-[15px] tracking-ritual text-white shadow-pill hover:opacity-90">
+        <Button className="h-12 w-full rounded-full bg-[var(--color-night-cta)] font-[family-name:var(--font-serif)] text-[15px] tracking-ritual text-[var(--color-night-cta-text)] shadow-pill hover:opacity-90">
           继续完善信息
         </Button>
       </Link>
