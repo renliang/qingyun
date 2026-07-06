@@ -53,7 +53,7 @@ cron mp-daily-video   @ 08:30 (Asia/Shanghai)
 | `lib/notify/dingtalk.ts` | 钉钉群机器人：加签 + sendMarkdown（移植 coin `alerts/dingtalk.py`，未配置静默跳过、吞错返回 false） |
 | `lib/notify/daily-assets.ts` | 组装日运素材 markdown 消息（卡片图内嵌 + token 直链） |
 | `lib/mp/asset-token.ts` | 素材路由 HMAC token：签发 + timing-safe 校验 |
-| `db/migrations-sqlite/0005_add_mp_article_video.sql` | `mp_articles` 加 `video_path` 列 |
+| `db/migrations-sqlite/0005_add_video_path.sql` | `mp_articles` 加 `video_path` 列 |
 | `app/api/mp-assets/[date]/route.ts` | 公开素材 serving（card/xhs/video，token 鉴权，video 带 Range） |
 | `app/api/admin/mp-daily/video/regenerate/route.ts` | admin 手动重试 |
 | `app/admin/mp-daily/_components/VideoRegenerateButton.tsx` | 重试按钮（仿 RegenerateButton） |
@@ -62,7 +62,7 @@ cron mp-daily-video   @ 08:30 (Asia/Shanghai)
 
 ## 3. 数据模型
 
-`mp_articles` 加一列（迁移 `0005_add_mp_article_video.sql`）：
+`mp_articles` 加一列（迁移 `0005_add_video_path.sql`）：
 
 ```sql
 ALTER TABLE mp_articles ADD COLUMN video_path TEXT NOT NULL DEFAULT '';
