@@ -30,6 +30,6 @@ export async function register(): Promise<void> {
     });
   }
   startCron();
-  // 启动补跑：不 await，不阻塞启动（spec §2/§6）
-  void ensureTodayArticle();
+  // 启动补跑：不 await，不阻塞启动（spec §2/§6）；.catch 兜底防 unhandledRejection
+  ensureTodayArticle().catch((e) => console.error("[mp-daily] 启动补跑异常", e));
 }

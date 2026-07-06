@@ -84,6 +84,7 @@ curl -sS https://demo.aifuturex.com/api/healthz
 12. **DatePicker 历法切换** — `calendarType` 不能只塞在 `DatePickerValue` 里，否则 value 为 null 时切换被吃掉。修法：组件内部 `useState<CalendarType>` 维护 `pickedCalendar`，与 value 解耦。
 13. **服务器 ~/occult 不是 git repo，patch 上下文易飘** — 每次 `git apply` 失败时，直接 `scp`/`rsync` 整个文件覆盖更稳：`scp -i /Users/edy/Downloads/renliangbj.pem <local-file> ubuntu@140.143.168.131:~/occult/<path>`，再 build --no-cache。
 14. **反代链后 `url.origin` 不可达，服务端 redirect 必须用相对 Location** — 容器在 域名→中转机→:3100 反代后面，route handler 里 `new URL(req.url).origin` 是 `http://0.0.0.0:3000`，`NextResponse.redirect(new URL(dest, url.origin))` 会把这个不可达地址发给浏览器。修法：`new NextResponse(null, {status:302, headers:{location:"/relative/path"}})`（RFC 7231 允许相对 Location）。见 `app/s/[n]/go/route.ts`。烧进图片/对外的绝对 URL 一律用 `PUBLIC_BASE_URL`，不用请求推导。
+15. **cron_runs 的 running 行会残留 + node-cron 是进程内调度** — `logCronRun` 先写 running 再执行任务，容器中途重启时该行永久停留在 running（无回收逻辑），查账时 running 超过 1 小时视同 failed。另：node-cron 调度在进程内，多副本部署 = 每副本各触发一次（现靠 `generateDailyArticle` 幂等兜底，扩副本前需重新评估——分布式锁或外置调度）。
 
 ## 4. 文档导航
 

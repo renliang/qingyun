@@ -56,8 +56,15 @@ export function startCron(): void {
   if (registry.length === 0) return;
   const timezone = process.env.CRON_TZ ?? "Asia/Shanghai";
   for (const job of registry) {
-    cron.schedule(job.expr, () => { void logCronRun(job.name, job.task); }, { timezone });
-    // eslint-disable-next-line no-console
+    // logCronRun 内部永不外抛，但其首个 try 之外（getDb 等）同步 throw 会变
+    // rejected promise —— 必须 .catch 兜底，否则 unhandledRejection 崩进程。
+    cron.schedule(
+      job.expr,
+      () => {
+        logCronRun(job.name, job.task).catch((e) => console.error(`[cron] ${job.name} 落账链路异常`, e));
+      },
+      { timezone },
+    );
     console.info(`[cron] scheduled ${job.name} @ ${job.expr} (${timezone})`);
   }
 }
