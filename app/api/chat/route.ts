@@ -91,8 +91,11 @@ export async function POST(req: Request) {
     );
   }
 
-  // 通过即记账（RL-3）：chat 路由每条消息按分类 intent 占 1 笔配额
-  await recordRateLimitEvent(userId, intent);
+  // 通过即记账（RL-3 修正）：只有 chat 意图会走 streamChatReply 真调 LLM；
+  // 其他意图只出引导卡（buildGuideCard，零 LLM），不占配额
+  if (intent === "chat") {
+    await recordRateLimitEvent(userId, "chat");
+  }
 
   const db = getDb();
 

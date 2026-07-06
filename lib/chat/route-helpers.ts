@@ -17,7 +17,6 @@ import type { ZodSchema } from "zod";
 import { getDb } from "@/lib/db/client";
 import { conversations } from "@/lib/db/schema";
 import { checkRateLimit } from "@/lib/ai/check-rate-limit";
-import { recordRateLimitEvent } from "@/lib/ai/rate-limit-events";
 import type { RateLimitIntent } from "@/lib/ai/rate-limit";
 
 type DrizzleDb = ReturnType<typeof getDb>;
@@ -52,8 +51,11 @@ export async function parseJsonBody<T extends ZodSchema>(
 }
 
 /**
- * 速率限制守卫。allowed=false 时返回 429 Response，调用方 return；
+ * 速率限制守卫。只查不记：allowed=false 时返回 429 Response，调用方 return；
  * allowed=true 时返回 null，调用方继续。
+ *
+ * 记账由各路由在真正调用 LLM 前显式做（1 次真实 LLM 调用 = 1 笔配额）——
+ * 纯 DB/UI 步骤（列档案、quick_form 建档、focus_picker、抽签、引导卡等）不经过这里记账。
  */
 export async function enforceRateLimit(
   userId: string,
@@ -62,8 +64,6 @@ export async function enforceRateLimit(
 ): Promise<Response | null> {
   const limit = await checkRateLimit(userId, intent);
   if (limit.allowed) {
-    // 通过即记账（发起 LLM 前）— 流式长挂请求也先占额（RL-3）
-    await recordRateLimitEvent(userId, intent);
     return null;
   }
   return jsonError(

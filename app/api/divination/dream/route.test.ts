@@ -10,6 +10,10 @@ vi.mock("@/lib/ai/check-rate-limit", () => ({
   checkRateLimit: vi.fn(async () => ({ allowed: true, used: 0, limit: 30 })),
 }));
 
+vi.mock("@/lib/ai/rate-limit-events", () => ({
+  recordRateLimitEvent: vi.fn(),
+}));
+
 vi.mock("@/lib/safety/guard", () => ({
   guardTexts: vi.fn(() => null),
 }));
@@ -166,6 +170,8 @@ describe("POST /api/divination/dream — happy path", () => {
     expect(text).toContain("event: done");
     expect(text).toContain("dream_result_fast");
     expect(text).toContain('"mode":"fast"');
+    const { recordRateLimitEvent } = await import("@/lib/ai/rate-limit-events");
+    expect(recordRateLimitEvent).toHaveBeenCalledWith("user-1", "dream");
   });
 
   it("mode=precise → SSE 流 + dream_result_precise + threeViews", async () => {

@@ -10,6 +10,10 @@ vi.mock("@/lib/ai/check-rate-limit", () => ({
   checkRateLimit: vi.fn(async () => ({ allowed: true, used: 0, limit: 30 })),
 }));
 
+vi.mock("@/lib/ai/rate-limit-events", () => ({
+  recordRateLimitEvent: vi.fn(),
+}));
+
 vi.mock("@/lib/ai/client", () => ({
   chat: vi.fn(async () => ({
     textStream: (async function* () {
@@ -109,6 +113,8 @@ describe("POST /api/divination/qianwen/explain — happy path", () => {
     expect(text).toContain("event: done");
     expect(text).toContain("slip_report");
     expect(text).toContain('"sourceMessageId":"msg-source"');
+    const { recordRateLimitEvent } = await import("@/lib/ai/rate-limit-events");
+    expect(recordRateLimitEvent).toHaveBeenCalledWith("user-1", "divination");
   });
 });
 
@@ -150,6 +156,8 @@ describe("POST /api/divination/qianwen/explain — idempotent", () => {
     const j = (await res.json()) as { idempotent: boolean; card: { content: string } };
     expect(j.idempotent).toBe(true);
     expect(j.card.content).toBe("之前生成的解读");
+    const { recordRateLimitEvent } = await import("@/lib/ai/rate-limit-events");
+    expect(recordRateLimitEvent).not.toHaveBeenCalled();
   });
 });
 

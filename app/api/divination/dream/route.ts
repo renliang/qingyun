@@ -5,6 +5,7 @@ import { conversations, messages } from "@/lib/db/schema";
 import { ensureUserId } from "@/lib/auth/session";
 import { guardTexts } from "@/lib/safety/guard";
 import { chat } from "@/lib/ai/client";
+import { recordRateLimitEvent } from "@/lib/ai/rate-limit-events";
 import { sanitizeAiOutput } from "@/lib/ai/output-sanitizer";
 import { frame, heartbeat, safeEnqueue, SSE_HEADERS } from "@/lib/chat/sse";
 import { serializeJson } from "@/lib/db/json";
@@ -146,6 +147,9 @@ export async function POST(req: Request) {
       let tokens = 0;
 
       try {
+        // 真调 LLM 前记账（1 次真实 LLM 调用 = 1 笔配额；dream 路由单分支，进到这里必调 LLM）
+        await recordRateLimitEvent(userId, "dream");
+
         const stream = await chat({
           systemPrompt: sysPrompt,
           messages: [{ role: "user", content: userPrompt }],

@@ -5,6 +5,7 @@ import { conversations, messages, profiles } from "@/lib/db/schema";
 import { ensureUserId } from "@/lib/auth/session";
 import { guardTexts } from "@/lib/safety/guard";
 import { chat } from "@/lib/ai/client";
+import { recordRateLimitEvent } from "@/lib/ai/rate-limit-events";
 import { frame, heartbeat, safeEnqueue, SSE_HEADERS } from "@/lib/chat/sse";
 import { serializeJson } from "@/lib/db/json";
 import { buildChartV2 } from "@/lib/bazi/chart";
@@ -372,6 +373,9 @@ export async function POST(req: Request) {
         });
 
         safeEnqueue(controller, frame("progress", { stage: "streaming", percent: 30 }));
+
+        // 真调 LLM 前记账（1 次真实 LLM 调用 = 1 笔配额，Branch A/B/C 纯 DB/UI 步骤不记）
+        await recordRateLimitEvent(userId, "bazi");
 
         const stream = await chat({
           systemPrompt,

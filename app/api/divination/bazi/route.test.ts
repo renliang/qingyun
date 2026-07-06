@@ -10,6 +10,10 @@ vi.mock("@/lib/ai/check-rate-limit", () => ({
   checkRateLimit: vi.fn(async () => ({ allowed: true, used: 0, limit: 30 })),
 }));
 
+vi.mock("@/lib/ai/rate-limit-events", () => ({
+  recordRateLimitEvent: vi.fn(),
+}));
+
 vi.mock("@/lib/safety/guard", () => ({
   guardTexts: vi.fn(() => null),
 }));
@@ -173,6 +177,8 @@ describe("POST /api/divination/bazi — Branch A (list / quick_form)", () => {
     const j = (await r.json()) as { step: string; card: { metadata: string } };
     expect(j.step).toBe("quick_form_needed");
     expect(j.card.metadata).toContain("bazi_quick_form");
+    const { recordRateLimitEvent } = await import("@/lib/ai/rate-limit-events");
+    expect(recordRateLimitEvent).not.toHaveBeenCalled();
   });
 
   it("仅 1 个 profile → 跳过 picker 直接 focus_picker（fast-path）", async () => {
@@ -196,6 +202,8 @@ describe("POST /api/divination/bazi — Branch A (list / quick_form)", () => {
     expect(j.step).toBe("focus_picker");
     expect(j.profileId).toBe(PROFILE_ROW.id);
     expect(j.card.metadata).toContain("bazi_focus_picker");
+    const { recordRateLimitEvent } = await import("@/lib/ai/rate-limit-events");
+    expect(recordRateLimitEvent).not.toHaveBeenCalled();
   });
 
   it("2+ profile → profile_picker 卡（A3 显式选择）", async () => {
@@ -216,6 +224,8 @@ describe("POST /api/divination/bazi — Branch A (list / quick_form)", () => {
     expect(j.step).toBe("profile_picker");
     expect(j.card.metadata).toContain("profile_picker");
     expect(j.card.metadata).toContain('"intent":"bazi"');
+    const { recordRateLimitEvent } = await import("@/lib/ai/rate-limit-events");
+    expect(recordRateLimitEvent).not.toHaveBeenCalled();
   });
 });
 
@@ -250,6 +260,8 @@ describe("POST /api/divination/bazi — Branch B (quickFormData → 建档)", ()
     expect(j.step).toBe("profile_created_focus_picker");
     expect(j.profileId).toMatch(/[0-9a-f-]+/);
     expect(j.card.metadata).toContain("bazi_focus_picker");
+    const { recordRateLimitEvent } = await import("@/lib/ai/rate-limit-events");
+    expect(recordRateLimitEvent).not.toHaveBeenCalled();
   });
 });
 
@@ -272,6 +284,8 @@ describe("POST /api/divination/bazi — Branch C (profileId only → focus_picke
     const j = (await r.json()) as { step: string; card: { metadata: string } };
     expect(j.step).toBe("focus_picker");
     expect(j.card.metadata).toContain("bazi_focus_picker");
+    const { recordRateLimitEvent } = await import("@/lib/ai/rate-limit-events");
+    expect(recordRateLimitEvent).not.toHaveBeenCalled();
   });
 });
 
@@ -303,6 +317,8 @@ describe("POST /api/divination/bazi — Branch D (profileId + focus → SSE)", (
     expect(text).toContain("event: card");
     expect(text).toContain("event: done");
     expect(text).toContain("bazi_result");
+    const { recordRateLimitEvent } = await import("@/lib/ai/rate-limit-events");
+    expect(recordRateLimitEvent).toHaveBeenCalledWith("user-1", "bazi");
   });
 
   it("AI timeout → SSE error event ai_timeout retryable", async () => {

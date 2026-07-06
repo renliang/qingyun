@@ -10,6 +10,10 @@ vi.mock("@/lib/ai/check-rate-limit", () => ({
   checkRateLimit: vi.fn(async () => ({ allowed: true, used: 0, limit: 30 })),
 }));
 
+vi.mock("@/lib/ai/rate-limit-events", () => ({
+  recordRateLimitEvent: vi.fn(),
+}));
+
 vi.mock("@/lib/safety/guard", () => ({
   guardTexts: vi.fn(() => null),
 }));
@@ -172,6 +176,46 @@ describe("POST /api/divination/qianwen — Step 2 (category + userQuestion)", ()
     expect(j.card.metadata).toContain("slip_image");
     expect(j.card.metadata).toContain("imageUrl");
     expect(j.card.metadata).toContain("/api/divination/slip-image/");
+  });
+
+  it("全流程（step1 + step2）零 LLM → 不记账", async () => {
+    const { recordRateLimitEvent } = await import("@/lib/ai/rate-limit-events");
+
+    const step1 = await POST(
+      new Request("http://test/api/divination/qianwen", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ conversationId: "conv-1", category: "事业学业" }),
+      }),
+    );
+    expect(step1.status).toBe(200);
+
+    const { getDb } = await import("@/lib/db/client");
+    (getDb as unknown as { mockReturnValue: (v: unknown) => void }).mockReturnValue(
+      makeFakeDb({
+        slips: Array.from({ length: 100 }, (_, i) => ({
+          number: i + 1,
+          level: "上吉",
+          title: `第${i + 1}签`,
+          poem: "诗一\n诗二\n诗三\n诗四",
+          default_reading: "default",
+          category_readings: JSON.stringify({ 事业学业: "事业 reading" }),
+        })),
+      }),
+    );
+    const step2 = await POST(
+      new Request("http://test/api/divination/qianwen", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          conversationId: "conv-1",
+          category: "事业学业",
+          userQuestion: "项目能成吗",
+        }),
+      }),
+    );
+    expect(step2.status).toBe(200);
+    expect(recordRateLimitEvent).not.toHaveBeenCalled();
   });
 });
 

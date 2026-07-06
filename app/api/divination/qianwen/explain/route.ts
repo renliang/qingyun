@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db/client";
 import { conversations, messages } from "@/lib/db/schema";
 import { ensureUserId } from "@/lib/auth/session";
 import { chat } from "@/lib/ai/client";
+import { recordRateLimitEvent } from "@/lib/ai/rate-limit-events";
 import { frame, heartbeat, safeEnqueue, SSE_HEADERS } from "@/lib/chat/sse";
 import { serializeJson } from "@/lib/db/json";
 import { buildSlipPrompt } from "@/lib/ai/prompts/slip-interpret";
@@ -153,6 +154,9 @@ export async function POST(req: Request) {
       let tokens = 0;
 
       try {
+        // 真调 LLM 前记账（1 次真实 LLM 调用 = 1 笔配额；幂等分支已在此之前 return，不会重复记）
+        await recordRateLimitEvent(userId, "divination");
+
         const stream = await chat({
           systemPrompt,
           messages: [{ role: "user", content: userPrompt }],

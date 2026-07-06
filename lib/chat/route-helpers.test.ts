@@ -14,12 +14,12 @@ import { checkRateLimit } from "@/lib/ai/check-rate-limit";
 import { recordRateLimitEvent } from "@/lib/ai/rate-limit-events";
 import { enforceRateLimit } from "./route-helpers";
 
-describe("enforceRateLimit 记账（RL-3）", () => {
+describe("enforceRateLimit 只查不记（记账在 LLM 调用点）", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("allowed → 返回 null 且记一笔事件", async () => {
+  it("allowed → 返回 null 且不记账", async () => {
     vi.mocked(checkRateLimit).mockResolvedValue({
       allowed: true,
       used: 1,
@@ -31,7 +31,7 @@ describe("enforceRateLimit 记账（RL-3）", () => {
     const r = await enforceRateLimit("u-1", "bazi", "八字 AI 解读");
 
     expect(r).toBeNull();
-    expect(recordRateLimitEvent).toHaveBeenCalledWith("u-1", "bazi");
+    expect(recordRateLimitEvent).not.toHaveBeenCalled();
   });
 
   it("超额 → 返回 429 Response 且不记账", async () => {

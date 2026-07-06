@@ -190,6 +190,17 @@ describe("POST /api/chat — M2.15 SSE 路由", () => {
     expect(recordRateLimitEvent).toHaveBeenCalledWith("user-1", "chat");
   });
 
+  it("非 chat 意图（引导卡路径，零 LLM）→ 不记账（RL-3 修正）", async () => {
+    const { recordRateLimitEvent } = await import("@/lib/ai/rate-limit-events");
+    const req = new Request("http://test/api/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: "我想抽签" }),
+    });
+    await readSse(await POST(req));
+    expect(recordRateLimitEvent).not.toHaveBeenCalled();
+  });
+
   it("intent=divination → SSE card 事件含 slip_type_picker metadata", async () => {
     const req = new Request("http://test/api/chat", {
       method: "POST",
