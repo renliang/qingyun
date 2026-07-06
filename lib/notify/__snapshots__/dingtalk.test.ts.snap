@@ -1,0 +1,3 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`signUrl > 加签算法与 coin alerts/dingtalk.py 对齐（固定输入快照） 1`] = `"https://oapi.dingtalk.com/robot/send?access_token=tok&timestamp=1700000000000&sign=jcUpW0QmtKduN03n4JqQ0PBosVjqnM8gU7fIIvsDmCM%3D"`;
