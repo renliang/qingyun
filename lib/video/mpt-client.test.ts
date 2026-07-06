@@ -1,0 +1,71 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { createMptClient } from "./mpt-client";
+
+const BASE = "http://mpt:8080";
+let dir: string;
+beforeEach(async () => { dir = await fs.mkdtemp(path.join(os.tmpdir(), "mpt-cli-")); });
+afterEach(async () => { await fs.rm(dir, { recursive: true, force: true }); vi.restoreAllMocks(); });
+
+function jsonResp(body: unknown): Response {
+  return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+}
+
+describe("submit", () => {
+  it("POST /api/v1/videos，payload 固化样片参数，返回 task_id", async () => {
+    const fetchFn = vi.fn().mockResolvedValue(jsonResp({ status: 200, data: { task_id: "t1" } }));
+    const c = createMptClient(BASE, { fetchFn });
+    const id = await c.submit("稿子", "今日运势 壬午日", ["/MoneyPrinterTurbo/storage/local_videos/a.mp4"]);
+    expect(id).toBe("t1");
+    const [url, init] = vi.mocked(fetchFn).mock.calls[0];
+    expect(url).toBe(`${BASE}/api/v1/videos`);
+    const p = JSON.parse(init!.body as string);
+    expect(p).toMatchObject({
+      video_subject: "今日运势 壬午日", video_script: "稿子", video_aspect: "9:16",
+      video_concat_mode: "random", video_clip_duration: 4, video_source: "local",
+      voice_name: "zh-CN-YunxiNeural-Male", voice_rate: 1.0, bgm_type: "random", bgm_volume: 0.2,
+      subtitle_enabled: true, subtitle_position: "bottom", font_size: 60, n_threads: 2, video_count: 1,
+    });
+    expect(p.video_materials).toEqual([{ provider: "local", url: "/MoneyPrinterTurbo/storage/local_videos/a.mp4", duration: 0 }]);
+  });
+  it("HTTP 非 200 → throw", async () => {
+    const fetchFn = vi.fn().mockResolvedValue(new Response("boom", { status: 500 }));
+    await expect(createMptClient(BASE, { fetchFn }).submit("s", "sub", [])).rejects.toThrow();
+  });
+});
+
+describe("poll", () => {
+  it("videos 非空 → resolve；state=-1 → reject；超时 → reject", async () => {
+    const pending = jsonResp({ data: { state: 4, progress: 50 } });
+    const done = jsonResp({ data: { state: 1, videos: ["http://x/tasks/t1/final-1.mp4"] } });
+    const fetchFn = vi.fn().mockResolvedValueOnce(pending).mockResolvedValueOnce(done);
+    const c = createMptClient(BASE, { fetchFn, pollIntervalMs: 1, timeoutMs: 5000 });
+    await expect(c.poll("t1")).resolves.toBeUndefined();
+
+    const failed = vi.fn().mockResolvedValue(jsonResp({ data: { state: -1 } }));
+    await expect(createMptClient(BASE, { fetchFn: failed, pollIntervalMs: 1 }).poll("t2")).rejects.toThrow(/失败/);
+
+    const never = vi.fn().mockResolvedValue(jsonResp({ data: { state: 4 } }));
+    await expect(
+      createMptClient(BASE, { fetchFn: never, pollIntervalMs: 1, timeoutMs: 5 }).poll("t3"),
+    ).rejects.toThrow(/超时/);
+  });
+});
+
+describe("download", () => {
+  it("GET /tasks/{id}/final-1.mp4 写入 dest", async () => {
+    const fetchFn = vi.fn().mockResolvedValue(new Response(Buffer.from("MP4DATA")));
+    const dest = path.join(dir, "out.mp4");
+    await createMptClient(BASE, { fetchFn }).download("t1", dest);
+    expect(vi.mocked(fetchFn).mock.calls[0][0]).toBe(`${BASE}/tasks/t1/final-1.mp4`);
+    expect(await fs.readFile(dest, "utf8")).toBe("MP4DATA");
+  });
+  it("404 → throw，不写文件", async () => {
+    const fetchFn = vi.fn().mockResolvedValue(new Response(null, { status: 404 }));
+    const dest = path.join(dir, "out.mp4");
+    await expect(createMptClient(BASE, { fetchFn }).download("t1", dest)).rejects.toThrow();
+    await expect(fs.access(dest)).rejects.toThrow();
+  });
+});
