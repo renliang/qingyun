@@ -4,7 +4,7 @@ import type { MetadataRoute } from "next";
  * PWA manifest（spec §6.5 必做项之一）
  *
  * - 用户可『添加到主屏幕』后看到 launcher 图标
- * - theme_color 用素笺淡紫，呼应 token --color-accent-lavender
+ * - theme_color 用夜山底色（2026-07 夜山改版）
  * - icon 用 SVG（无栅格依赖），未来需要 maskable PNG 时再补
  */
 export default function manifest(): MetadataRoute.Manifest {
@@ -14,8 +14,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "AI 占卜与每日运势 · 1 人 5 周 MVP",
     start_url: "/",
     display: "standalone",
-    background_color: "#FAF5FB",
-    theme_color: "#C9A1D9",
+    background_color: "#0B1B21",
+    theme_color: "#0B1B21",
     lang: "zh-CN",
     orientation: "portrait",
     icons: [

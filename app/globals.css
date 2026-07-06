@@ -50,31 +50,41 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 
-  /* ===== 素笺仙气 Su Jian Xian Qi 设计语言 ===== */
-  /* 主色板 — 墨紫 / 雾紫 */
-  --color-ink-plum: #4a3d5c;
-  --color-ink-mist: #574966;
-  --color-ink-fade: #8a7ea0;
-  --color-ink-ghost: #a69ab8;
+  /* ===== 夜山 Night Ridge 设计语言（2026-07 问山改版）===== */
+  /* 变量名保留素笺时代命名（引用面大），值全部切换夜山：
+     paper=山岩面 / ink=雪线文字（反转）/ accent=星光金 */
+  --color-ink-plum: #EDF4F3;   /* 雪线 · 主文字 */
+  --color-ink-mist: #C7D6D4;   /* 雪线降半档 */
+  --color-ink-fade: #8FA8A6;   /* 雾 · 次级文字 */
+  --color-ink-ghost: #5E7775;  /* 雾深 · 三级文字 */
 
-  /* 强调色 */
-  --color-accent-lavender: #c9a1d9;
-  --color-accent-plum: #8b5d8b;
-  --color-accent-bagua: #9b8ebf;
+  /* 强调色 → 星光金 */
+  --color-accent-lavender: #D8C08D;
+  --color-accent-plum: #D8C08D;
+  --color-accent-bagua: #8FA8A6;
 
-  /* 五行仙气色 */
-  --color-wuxing-water: #a4b8e8;
-  --color-wuxing-metal: #e8d4e8;
-  --color-wuxing-wood: #bfd9c2;
-  --color-wuxing-fire: #f0b8c8;
-  --color-wuxing-earth: #e8c9a4;
+  /* 五行色（提亮一档，深底可读） */
+  --color-wuxing-water: #8FB6E8;
+  --color-wuxing-metal: #D9C9DC;
+  --color-wuxing-wood: #9CCFA8;
+  --color-wuxing-fire: #E8A0B4;
+  --color-wuxing-earth: #DCBE94;
 
-  /* 纸色 */
-  --color-paper-base: #faf5fb;
-  --color-paper-warm: #fefdfe;
-  /* M4.29 alias：M4 components 大量使用 var(--color-paper)，统一指到 base 色 */
-  --color-paper: #faf5fb;
-  --color-bg-paper: #faf5fb;
+  /* 面板色（原纸色） */
+  --color-paper-base: #122931;
+  --color-paper-warm: #1A3540;
+  --color-paper: #122931;
+  --color-bg-paper: #0B1B21;
+
+  /* 夜山补充 token */
+  --color-night-bg: #0B1B21;
+  --color-night-panel: #122931;
+  --color-night-panel-2: #1A3540;
+  --color-night-line: rgba(237, 244, 243, 0.08);
+  --color-night-cta: #F5F8F7;
+  --color-night-cta-text: #0F2A32;
+  --color-night-gold: #D8C08D;
+  --color-night-snow: #E8EEF0;
 
   /* ===== M4.29 仪式特化 token（抽签米黄 / 八字古铜金 / 解梦夜空 / 红朱印章） ===== */
   /* 抽签 米黄 — SlipReportCard / SlipImageRitualOverlay */
@@ -107,53 +117,53 @@
   --tracking-ritual2: 0.3em;
   --tracking-ritual3: 0.55em;
 
-  /* 卡面圆角 */
-  --radius-chip: 8px;
-  --radius-card: 16px;
+  /* 卡面圆角（radius-card 16→20 贴大圆角） */
+  --radius-chip: 10px;
+  --radius-card: 20px;
   --radius-surface: 32px;
 
-  /* 仙气阴影 */
-  --shadow-glass: 0 8px 24px rgba(200, 170, 220, 0.15);
-  --shadow-pill: 0 2px 16px rgba(201, 161, 217, 0.3);
-  --shadow-float: 0 20px 60px rgba(200, 170, 220, 0.25);
+  /* 夜山阴影（原仙气紫阴影 → 深底黑阴影） */
+  --shadow-glass: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-pill: 0 2px 16px rgba(0, 0, 0, 0.4);
+  --shadow-float: 0 20px 60px rgba(0, 0, 0, 0.5);
 
   /* 仙气过渡曲线 */
   --ease-suit: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --background: #0B1B21;
+  --foreground: #EDF4F3;
+  --card: #122931;
+  --card-foreground: #EDF4F3;
+  --popover: #1A3540;
+  --popover-foreground: #EDF4F3;
+  --primary: #F5F8F7;
+  --primary-foreground: #0F2A32;
+  --secondary: #1A3540;
+  --secondary-foreground: #EDF4F3;
+  --muted: #1A3540;
+  --muted-foreground: #8FA8A6;
+  --accent: #1A3540;
+  --accent-foreground: #D8C08D;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --border: rgba(237, 244, 243, 0.1);
+  --input: rgba(237, 244, 243, 0.14);
+  --ring: #D8C08D;
+  --chart-1: #D8C08D;
+  --chart-2: #8FB6E8;
+  --chart-3: #9CCFA8;
+  --chart-4: #E8A0B4;
+  --chart-5: #DCBE94;
+  --radius: 0.875rem; /* 10px → 14px，全档随动（夜山 spec §2.3） */
+  --sidebar: #122931;
+  --sidebar-foreground: #EDF4F3;
+  --sidebar-primary: #F5F8F7;
+  --sidebar-primary-foreground: #0F2A32;
+  --sidebar-accent: #1A3540;
+  --sidebar-accent-foreground: #EDF4F3;
+  --sidebar-border: rgba(237, 244, 243, 0.1);
+  --sidebar-ring: #D8C08D;
 }
 
 .dark {
@@ -199,10 +209,9 @@
     @apply font-sans;
     color: var(--color-ink-plum);
     background:
-      radial-gradient(ellipse 50% 40% at 0% 0%, #ffe8f0 0%, transparent 60%),
-      radial-gradient(ellipse 55% 45% at 100% 0%, #e8e4ff 0%, transparent 60%),
-      radial-gradient(ellipse 60% 50% at 50% 100%, #e4f0ff 0%, transparent 60%),
-      linear-gradient(180deg, #faf5fb 0%, #fefdfe 100%);
+      radial-gradient(ellipse 70% 45% at 50% 0%, #10303a 0%, transparent 65%),
+      radial-gradient(ellipse 55% 40% at 85% 8%, rgba(216, 192, 141, 0.06) 0%, transparent 60%),
+      linear-gradient(180deg, #071318 0%, #0b1b21 40%, #0b1b21 100%);
     background-attachment: fixed;
     min-height: 100dvh;
   }
@@ -220,12 +229,12 @@
 
 @layer utilities {
   .glass {
-    background-color: rgba(255, 255, 255, 0.7);
+    background-color: rgba(11, 27, 33, 0.78);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
   }
   .hairline {
-    border: 0.5px solid rgba(196, 186, 221, 0.4);
+    border: 0.5px solid rgba(237, 244, 243, 0.1);
   }
   .tracking-ritual {
     letter-spacing: var(--tracking-ritual);

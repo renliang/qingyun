@@ -48,7 +48,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#C9A1D9",
+  themeColor: "#0B1B21",
   width: "device-width",
   initialScale: 1,
   // a11y：允许用户缩放（视障用户 + lighthouse 要求 maximumScale≥5 / userScalable=true）
