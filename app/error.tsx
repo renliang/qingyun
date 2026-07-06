@@ -31,7 +31,7 @@ export default function GlobalError({
         </h1>
         <p className="text-sm text-[var(--color-ink-mist)]">请稍后再试</p>
         {process.env.NODE_ENV !== "production" && error.message && (
-          <p className="break-all rounded-[8px] bg-white/40 px-3 py-2 text-left font-mono text-[10px] text-[var(--color-ink-fade)]">
+          <p className="break-all rounded-[8px] bg-black/20 px-3 py-2 text-left font-mono text-[10px] text-[var(--color-ink-fade)]">
             {error.message}
             {error.digest && ` · ${error.digest}`}
           </p>

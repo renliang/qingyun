@@ -35,7 +35,7 @@ export default function FeedbackPage() {
           <Divider />
           <a
             href={`mailto:${MAIL}?subject=问山 反馈`}
-            className="inline-block rounded-[8px] bg-gradient-to-r from-[#F0B8C8] to-[#C9A1D9] px-5 py-2 text-sm tracking-ritual text-white shadow-pill hover:opacity-90"
+            className="inline-block rounded-[8px] bg-[var(--color-night-cta)] px-5 py-2 text-sm tracking-ritual text-[var(--color-night-cta-text)] shadow-pill hover:opacity-90"
           >
             写一封邮件 →
           </a>

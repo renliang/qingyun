@@ -182,7 +182,7 @@ function Cell({ label, view }: { label: string; view: HexagramView }) {
   // 用上卦五行作为主 glow 色（mockup 大格规则）
   const glow = GLOW_BY_WUXING[upperWx] ?? "#E8D4E8";
   return (
-    <div className="relative overflow-hidden rounded-[14px] bg-white/30 px-3 py-3 text-center">
+    <div className="relative overflow-hidden rounded-[14px] bg-[var(--color-night-panel-2)]/50 px-3 py-3 text-center">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 opacity-60"

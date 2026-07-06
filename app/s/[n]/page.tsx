@@ -74,7 +74,7 @@ export default async function SharedSlipPage({ params, searchParams }: PageProps
         朋友与你分享了一支签 · {dim}
       </p>
 
-      <section className="w-full rounded-2xl border border-[rgba(160,130,195,0.4)] bg-[#F5EFE6] px-6 py-10 text-center text-[#3a2a4a] shadow-sm">
+      <section className="w-full rounded-2xl border border-[rgba(160,130,195,0.4)] bg-[#F5EFE6] px-6 py-10 text-center text-[#3a2a4a] shadow-[0_12px_40px_rgba(0,0,0,0.45)]">
         <p className="text-lg">
           第 {slip.number} 签
           <span className="mx-2 inline-block h-1 w-1 rounded-full bg-current align-middle" />
@@ -90,7 +90,7 @@ export default async function SharedSlipPage({ params, searchParams }: PageProps
 
       <a
         href={`/s/${n}/go?d=${slug}`}
-        className="w-full rounded-full bg-[var(--color-accent-plum)] px-8 py-3 text-center text-white"
+        className="w-full rounded-full bg-[var(--color-night-cta)] px-8 py-3 text-center text-[var(--color-night-cta-text)] shadow-pill"
       >
         我也求一签 →
       </a>

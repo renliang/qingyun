@@ -64,7 +64,7 @@ function ProfileCard({ profile }: { profile: Profile }) {
     <GlassCard className="relative p-5" data-testid="me-profile-card">
       <Link
         href="/me/edit"
-        className="absolute right-4 top-4 inline-flex h-7 items-center gap-1 rounded-full bg-gradient-to-r from-[#F0B8C8]/40 to-[#C9A1D9]/40 px-3 text-[11px] tracking-ritual text-[var(--color-accent-plum)] transition hover:from-[#F0B8C8]/60 hover:to-[#C9A1D9]/60"
+        className="absolute right-4 top-4 inline-flex h-7 items-center gap-1 rounded-full bg-gradient-to-r from-[var(--color-accent-lavender)]/25 to-[var(--color-accent-plum)]/20 px-3 text-[11px] tracking-ritual text-[var(--color-accent-plum)] transition hover:from-[var(--color-accent-lavender)]/40 hover:to-[var(--color-accent-plum)]/35"
         data-testid="me-edit-link"
       >
         <Pencil className="h-3 w-3" />

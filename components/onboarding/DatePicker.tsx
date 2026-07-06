@@ -316,7 +316,7 @@ export function DatePicker({ value, onChange, className, disabled }: DatePickerP
                 type="button"
                 size="sm"
                 onClick={handleConfirm}
-                className="bg-gradient-to-r from-[#F0B8C8] to-[#C9A1D9] text-white hover:opacity-90"
+                className="bg-[var(--color-night-cta)] text-[var(--color-night-cta-text)] hover:opacity-90"
               >
                 确定
               </Button>

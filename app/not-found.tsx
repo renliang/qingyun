@@ -18,7 +18,7 @@ export default function NotFound() {
         </p>
         <Link
           href="/"
-          className="inline-block rounded-[8px] bg-gradient-to-r from-[#F0B8C8] to-[#C9A1D9] px-5 py-2 text-sm text-white shadow-pill"
+          className="inline-block rounded-[8px] bg-[var(--color-night-cta)] px-5 py-2 text-sm text-[var(--color-night-cta-text)] shadow-pill"
         >
           回首页
         </Link>
