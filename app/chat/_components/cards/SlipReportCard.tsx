@@ -78,7 +78,7 @@ export function SlipReportCard({
     <div
       data-testid="slip-report-card"
       className={cn(
-        "relative space-y-4 overflow-hidden rounded-[16px] border border-[#a87c5e]/30 p-5 shadow-[0_8px_24px_rgba(200,170,220,0.15)]",
+        "relative space-y-4 overflow-hidden rounded-[16px] border border-[#a87c5e]/30 p-5 shadow-[0_12px_40px_rgba(0,0,0,0.45)]",
         className,
       )}
       style={{

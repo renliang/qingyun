@@ -41,7 +41,7 @@ export function TextBubble({
             "relative whitespace-pre-wrap break-words px-4 py-2.5 text-sm leading-relaxed",
             "font-[family-name:var(--font-serif)] text-[var(--color-ink-plum)]",
             isUser
-              ? "rounded-[18px] rounded-br-[4px] bg-gradient-to-br from-[#F0B8C8]/40 to-[#C9A1D9]/40 shadow-pill"
+              ? "rounded-[18px] rounded-br-[4px] bg-[var(--color-night-cta)] text-[var(--color-night-cta-text)] shadow-pill"
               : "glass hairline rounded-[18px] rounded-bl-[4px]",
           )}
         >
@@ -94,7 +94,7 @@ function AssistantAvatar() {
   return (
     <div
       aria-hidden
-      className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#E8E4FF] to-[#FFE8F0]"
+      className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[var(--color-night-gold)]/25 to-[var(--color-night-panel-2)]"
     >
       <Sparkle size={10} variant="diamond" />
     </div>

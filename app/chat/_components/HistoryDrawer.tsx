@@ -235,7 +235,7 @@ export function HistoryDrawerBody({
         <Link
           href="/chat"
           onClick={onPickConversation}
-          className="inline-flex items-center justify-center gap-1 rounded-full border border-[var(--color-accent-lavender)]/40 bg-white/40 px-3 py-1.5 text-xs tracking-ritual2 text-[var(--color-ink-plum)] hover:bg-[var(--color-accent-lavender)]/20"
+          className="inline-flex items-center justify-center gap-1 rounded-full border border-[var(--color-accent-lavender)]/40 bg-[var(--color-night-panel-2)]/60 px-3 py-1.5 text-xs tracking-ritual2 text-[var(--color-ink-plum)] hover:bg-[var(--color-accent-lavender)]/20"
         >
           + 新对话
         </Link>
@@ -248,7 +248,7 @@ export function HistoryDrawerBody({
           placeholder="搜索（3 字以上）"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="w-full rounded-[8px] border border-[var(--color-accent-lavender)]/30 bg-white/60 py-1.5 pl-7 pr-3 text-xs text-[var(--color-ink-plum)] outline-none focus:border-[var(--color-accent-plum)]"
+          className="w-full rounded-[8px] border border-[var(--color-accent-lavender)]/30 bg-[var(--color-night-panel-2)]/70 py-1.5 pl-7 pr-3 text-xs text-[var(--color-ink-plum)] outline-none focus:border-[var(--color-accent-plum)]"
         />
       </div>
 
@@ -261,7 +261,7 @@ export function HistoryDrawerBody({
           </>
         )}
         {error && (
-          <div className="rounded-[8px] bg-white/40 p-3 text-xs text-[var(--color-ink-mist)]">
+          <div className="rounded-[8px] bg-[var(--color-night-panel-2)]/50 p-3 text-xs text-[var(--color-ink-mist)]">
             加载失败：{error}
             <button
               type="button"
@@ -369,7 +369,7 @@ function ConversationRow({
         onClick={onDelete}
         className={cn(
           "shrink-0 rounded-full p-1 transition-opacity",
-          "text-[var(--color-ink-fade)] hover:bg-white/40 hover:text-[var(--color-ink-plum)]",
+          "text-[var(--color-ink-fade)] hover:bg-[var(--color-night-panel-2)]/60 hover:text-[var(--color-ink-plum)]",
           "opacity-60 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100",
         )}
       >

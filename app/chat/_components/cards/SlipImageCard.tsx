@@ -78,7 +78,7 @@ export function SlipImageCard({
         <div
           className={cn(
             "rounded-[12px] px-4 py-5 text-center",
-            "bg-gradient-to-br from-[#F0B8C8]/40 to-[#C9A1D9]/40",
+            "bg-gradient-to-br from-[var(--color-night-gold)]/20 to-[var(--color-night-panel-2)]",
           )}
         >
           <p className="font-[family-name:var(--font-serif)] text-[15px] leading-loose text-[var(--color-ink-plum)] tracking-ritual">

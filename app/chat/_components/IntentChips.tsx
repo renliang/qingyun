@@ -35,7 +35,7 @@ export function IntentChips({ onPick, busy, className }: IntentChipsProps) {
           onClick={() => !busy && onPick(c.text)}
           className={cn(
             "shrink-0 rounded-full border px-3 py-1 text-xs tracking-ritual2 transition-colors",
-            "border-[var(--color-accent-lavender)]/40 bg-white/40 text-[var(--color-ink-plum)]",
+            "border-[var(--color-accent-lavender)]/40 bg-[var(--color-night-panel-2)]/50 text-[var(--color-ink-plum)]",
             "hover:bg-[var(--color-accent-lavender)]/20",
             "disabled:cursor-not-allowed disabled:opacity-40",
           )}

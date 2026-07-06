@@ -40,7 +40,7 @@ export function ChoiceCard({ title, options, onPick, busy, className }: ChoiceCa
             onClick={() => !busy && onPick(opt.key)}
             className={cn(
               "rounded-[10px] px-3 py-2.5 text-left transition-colors",
-              "border border-[var(--color-accent-lavender)]/30 bg-white/40",
+              "border border-[var(--color-accent-lavender)]/30 bg-[var(--color-night-panel-2)]/50",
               "hover:bg-[var(--color-accent-lavender)]/20",
               "disabled:cursor-not-allowed disabled:opacity-40",
             )}

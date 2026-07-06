@@ -197,7 +197,7 @@ function CancelRow({ show, onCancel }: CancelRowProps) {
       <button
         type="button"
         onClick={onCancel}
-        className="rounded-full border border-[var(--color-accent-lavender)]/40 bg-white/30 px-3 py-1 text-[11px] tracking-ritual2 text-[var(--color-ink-plum)] hover:bg-[var(--color-accent-lavender)]/20"
+        className="rounded-full border border-[var(--color-accent-lavender)]/40 bg-[var(--color-night-panel-2)]/50 px-3 py-1 text-[11px] tracking-ritual2 text-[var(--color-ink-plum)] hover:bg-[var(--color-accent-lavender)]/20"
       >
         取消
       </button>

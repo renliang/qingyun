@@ -77,7 +77,7 @@ export function ChatInput({
         // 在 chat layout (h-[100dvh] flex-col) 里，MessageList flex-1 自动让出底部，
         // 这里只需常规 flex 子元素 — 不要 sticky，否则会盖在滚动区上方遮挡最新流式内容
         "shrink-0 flex flex-col gap-0 px-0 py-0",
-        "border-t border-[var(--color-accent-lavender)]/30",
+        "border-t border-[var(--color-night-line)]",
         // iOS Home Bar / 刘海 — 安全区
         "pb-[env(safe-area-inset-bottom,0px)]",
         solid
@@ -113,7 +113,7 @@ export function ChatInput({
             }
           }}
           className={cn(
-            "min-h-10 max-h-32 resize-none rounded-[20px] bg-white/40 px-4 py-2",
+            "min-h-10 max-h-32 resize-none rounded-[20px] bg-[var(--color-night-panel-2)]/60 px-4 py-2",
             "text-sm font-[family-name:var(--font-serif)] text-[var(--color-ink-plum)]",
             "placeholder:text-[var(--color-ink-fade)]",
             "focus-visible:ring-1 focus-visible:ring-[var(--color-accent-lavender)]",
@@ -126,7 +126,7 @@ export function ChatInput({
           disabled={disabled || busy || !text.trim()}
           className={cn(
             "flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all",
-            "bg-gradient-to-br from-[#F0B8C8] to-[#C9A1D9] text-white shadow-pill",
+            "bg-[var(--color-night-cta)] text-[var(--color-night-cta-text)] shadow-pill",
             "hover:opacity-90 active:scale-95",
             "disabled:cursor-not-allowed disabled:opacity-40",
           )}

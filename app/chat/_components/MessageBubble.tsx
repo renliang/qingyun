@@ -94,7 +94,7 @@ export function MessageBubble({
   if (message.role === "system") {
     return (
       <div className={cn("text-center", className)}>
-        <span className="rounded-full bg-white/40 px-3 py-1 text-xs text-[var(--color-ink-fade)]">
+        <span className="rounded-full bg-[var(--color-night-panel-2)]/60 px-3 py-1 text-xs text-[var(--color-ink-fade)]">
           {message.content}
         </span>
       </div>
@@ -123,7 +123,7 @@ export function MessageBubble({
     case "intent_pending":
       return (
         <div className={cn("flex justify-start", className)}>
-          <div className="rounded-full bg-white/60 px-3 py-1 text-xs text-[var(--color-ink-fade)]">
+          <div className="rounded-full bg-[var(--color-night-panel-2)]/70 px-3 py-1 text-xs text-[var(--color-ink-fade)]">
             正在识别意图…
           </div>
         </div>
@@ -452,7 +452,7 @@ export function MessageBubble({
               onClick={() => onCardPick?.(message.id, ui, c.key)}
               disabled={busy}
               className={cn(
-                "rounded-full border border-[var(--color-accent-lavender)]/40 bg-white/30 px-3 py-1 text-[12px] tracking-ritual2 text-[var(--color-ink-plum)]",
+                "rounded-full border border-[var(--color-accent-lavender)]/40 bg-[var(--color-night-panel-2)]/50 px-3 py-1 text-[12px] tracking-ritual2 text-[var(--color-ink-plum)]",
                 "hover:bg-[var(--color-accent-lavender)]/20",
                 "disabled:cursor-not-allowed disabled:opacity-50",
               )}

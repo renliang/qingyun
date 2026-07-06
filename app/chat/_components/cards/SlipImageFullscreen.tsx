@@ -84,7 +84,7 @@ export function SlipImageFullscreen({
         <div
           className={cn(
             "rounded-[12px] px-4 py-5 text-center",
-            "bg-gradient-to-br from-[#F0B8C8]/40 to-[#C9A1D9]/40",
+            "bg-gradient-to-br from-[var(--color-night-gold)]/20 to-[var(--color-night-panel-2)]",
           )}
         >
           {poemLines.map((line, i) => (
@@ -124,7 +124,7 @@ export function SlipImageFullscreen({
             disabled={busy}
             className={cn(
               "flex-1 rounded-full px-3 py-2 text-[13px] font-[family-name:var(--font-serif)] tracking-ritual",
-              "bg-[var(--color-accent-plum)] text-white hover:opacity-90",
+              "bg-[var(--color-accent-plum)] text-[var(--color-night-cta-text)] hover:opacity-90",
               "disabled:cursor-not-allowed disabled:opacity-50",
             )}
           >
@@ -137,7 +137,7 @@ export function SlipImageFullscreen({
             onClick={onShare}
             disabled={busy}
             className={cn(
-              "rounded-full border border-[var(--color-accent-lavender)]/40 bg-white/30 px-3 py-2 text-[12px] tracking-ritual2 text-[var(--color-ink-plum)] hover:bg-[var(--color-accent-lavender)]/20",
+              "rounded-full border border-[var(--color-accent-lavender)]/40 bg-[var(--color-night-panel-2)]/50 px-3 py-2 text-[12px] tracking-ritual2 text-[var(--color-ink-plum)] hover:bg-[var(--color-accent-lavender)]/20",
               "disabled:cursor-not-allowed disabled:opacity-50",
             )}
           >

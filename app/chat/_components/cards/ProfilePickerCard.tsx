@@ -88,7 +88,7 @@ export function ProfilePickerCard({
               data-profile-id={p.id}
               className={cn(
                 "flex items-center gap-3 rounded-[12px] border px-3 py-2.5 text-left transition-colors",
-                "border-[var(--color-accent-lavender)]/30 bg-white/40",
+                "border-[var(--color-accent-lavender)]/30 bg-[var(--color-night-panel-2)]/50",
                 "hover:bg-[var(--color-accent-lavender)]/20",
                 "disabled:cursor-not-allowed disabled:opacity-40",
                 isSelected && "ring-2 ring-[var(--color-accent-plum)]/50",
@@ -111,7 +111,7 @@ export function ProfilePickerCard({
                 {p.isDefault && (
                   <span
                     aria-label="默认档案"
-                    className="absolute -right-0.5 -top-0.5 rounded-full bg-[var(--color-accent-plum)] px-1 text-[10px] leading-none text-white"
+                    className="absolute -right-0.5 -top-0.5 rounded-full bg-[var(--color-accent-plum)] px-1 text-[10px] leading-none text-[var(--color-night-cta-text)]"
                   >
                     ⭐
                   </span>

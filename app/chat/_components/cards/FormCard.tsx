@@ -76,14 +76,14 @@ export function FormCard({
               disabled={busy}
               placeholder={f.placeholder ?? f.label}
               onChange={(e) => setField(f.key, e.target.value)}
-              className="w-full resize-none rounded-[10px] border border-[var(--color-accent-lavender)]/30 bg-white/40 px-3 py-2 text-sm text-[var(--color-ink-plum)] placeholder:text-[var(--color-ink-fade)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--color-accent-lavender)]"
+              className="w-full resize-none rounded-[10px] border border-[var(--color-accent-lavender)]/30 bg-[var(--color-night-panel-2)]/50 px-3 py-2 text-sm text-[var(--color-ink-plum)] placeholder:text-[var(--color-ink-fade)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--color-accent-lavender)]"
             />
           ) : f.type === "select" ? (
             <select
               value={values[f.key] ?? ""}
               disabled={busy}
               onChange={(e) => setField(f.key, e.target.value)}
-              className="w-full rounded-[10px] border border-[var(--color-accent-lavender)]/30 bg-white/40 px-3 py-2 text-sm text-[var(--color-ink-plum)]"
+              className="w-full rounded-[10px] border border-[var(--color-accent-lavender)]/30 bg-[var(--color-night-panel-2)]/50 px-3 py-2 text-sm text-[var(--color-ink-plum)]"
             >
               <option value="">（选择）</option>
               {f.options?.map((o) => (
@@ -102,7 +102,7 @@ export function FormCard({
               min={f.min}
               max={f.maxValue}
               onChange={(e) => setField(f.key, e.target.value)}
-              className="w-full rounded-[10px] border border-[var(--color-accent-lavender)]/30 bg-white/40 px-3 py-2 text-sm text-[var(--color-ink-plum)]"
+              className="w-full rounded-[10px] border border-[var(--color-accent-lavender)]/30 bg-[var(--color-night-panel-2)]/50 px-3 py-2 text-sm text-[var(--color-ink-plum)]"
             />
           )}
           {f.max && (
@@ -118,7 +118,7 @@ export function FormCard({
         onClick={() => onSubmit(values)}
         className={cn(
           "h-11 w-full rounded-[10px] transition-all",
-          "bg-gradient-to-br from-[#F0B8C8] to-[#C9A1D9] text-white shadow-pill",
+          "bg-[var(--color-night-cta)] text-[var(--color-night-cta-text)] shadow-pill",
           "font-[family-name:var(--font-serif)] text-sm tracking-ritual",
           "hover:opacity-90 active:scale-[0.98]",
           "disabled:cursor-not-allowed disabled:opacity-40",

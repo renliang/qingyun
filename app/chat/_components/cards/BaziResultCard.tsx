@@ -130,8 +130,8 @@ export function BaziResultCard({
               className={cn(
                 "relative overflow-hidden rounded-[12px] border px-1 py-2 text-center",
                 isDay
-                  ? "border-[var(--color-accent-plum)]/40 bg-white/60"
-                  : "border-[var(--color-accent-lavender)]/30 bg-white/30",
+                  ? "border-[var(--color-accent-plum)]/40 bg-[var(--color-night-panel-2)]/70"
+                  : "border-[var(--color-accent-lavender)]/30 bg-[var(--color-night-panel-2)]/40",
               )}
               data-testid={`bazi-pillar-${k}`}
             >
@@ -170,7 +170,7 @@ export function BaziResultCard({
 
       {/* 五行分布 stack bar */}
       <div className="space-y-1.5" data-testid="bazi-fiveelements">
-        <div className="flex h-2 overflow-hidden rounded-full bg-white/40">
+        <div className="flex h-2 overflow-hidden rounded-full bg-[var(--color-night-panel-2)]/40">
           {order.map((w) => {
             const c = chart.fiveElements[w] ?? 0;
             if (c === 0) return null;
@@ -241,7 +241,7 @@ export function BaziResultCard({
         <button
           type="button"
           onClick={onExplain}
-          className="h-11 w-full rounded-[12px] bg-gradient-to-r from-[#F0B8C8] to-[#C9A1D9] font-[family-name:var(--font-serif)] text-[14px] tracking-ritual text-white shadow-pill transition-opacity hover:opacity-90"
+          className="h-11 w-full rounded-[12px] bg-[var(--color-night-cta)] font-[family-name:var(--font-serif)] text-[14px] tracking-ritual text-[var(--color-night-cta-text)] shadow-pill transition-opacity hover:opacity-90"
           data-testid="bazi-explain-cta"
         >
           读 · 细 说 命 盘
