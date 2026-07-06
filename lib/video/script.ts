@@ -42,10 +42,12 @@ export function buildScriptPrompt(input: VideoScriptInput): string {
     `今天是 ${dateSpoken(input.date)}，${input.ganzhi}日，农历${input.lunarMonthDay}。`,
     `幸运色：${a.color.name}；幸运数字：${a.number}；幸运方位：${a.direction}；吉时：${a.hour.branch}时（${a.hour.range}）。`,
     `\n【书面原文】\n${input.aiText}\n`,
-    `\n【风格范例（严格模仿其结构与口吻）】\n${SAMPLE_SCRIPT}\n`,
+    `\n【风格范例——2026-07-06 辛巳日旧稿，仅供参照结构/口吻/字数，不是今天的内容】\n${SAMPLE_SCRIPT}\n`,
+    `【范例结束。范例中的日期/干支/幸运色数字方位/关键词「稳」均为示例，与今天无关；`,
+    `关键词必须从上面【书面原文】的实际内容中提炼，禁止照抄范例。】\n`,
     `\n要求：口语短句、温和克制、给可执行建议；结构 = 日期干支农历开场 → 「今天的关键词，是X」`,
     `→ 事业/财运/感情各 1-2 句 → 幸运色/数字/方位 → 吉时提示 → 固定结尾「${ENDING}」。`,
-    `不要吉凶断言、不要提 AI、不要标题和开场白，直接输出口播稿正文。`,
+    `不要保证吉凶、不要迷信断言、不要提「AI」或「模型」、不要标题和开场白，直接输出口播稿正文。`,
   ].join("");
 }
 

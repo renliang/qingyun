@@ -14,7 +14,7 @@ const input: VideoScriptInput = {
 describe("buildScriptPrompt", () => {
   it("含日期/干支/农历/原文/固定结尾要求", () => {
     const p = buildScriptPrompt(input);
-    for (const kw of ["7月8", "壬午", "五月廿三", "稳步推进", "我是问山", "220", "260"]) {
+    for (const kw of ["7月8", "壬午", "五月廿三", "稳步推进", "我是问山", "220", "260", "禁止照抄"]) {
       expect(p).toContain(kw);
     }
   });
@@ -45,8 +45,12 @@ describe("buildVideoScript", () => {
   });
   it("AI 抛错 / 空文本 → fallback，不外抛", async () => {
     const boom = async () => { throw new Error("net"); };
-    expect((await buildVideoScript(input, boom)).degraded).toBe(true);
+    const rBoom = await buildVideoScript(input, boom);
+    expect(rBoom.degraded).toBe(true);
+    expect(rBoom.script).toBe(fallbackScript(input));
     const empty = async () => ({ text: "   ", tokensUsed: 5 });
-    expect((await buildVideoScript(input, empty)).degraded).toBe(true);
+    const rEmpty = await buildVideoScript(input, empty);
+    expect(rEmpty.degraded).toBe(true);
+    expect(rEmpty.script).toBe(fallbackScript(input));
   });
 });
