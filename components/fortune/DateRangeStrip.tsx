@@ -40,7 +40,7 @@ export function DateRangeStrip({ value, today, centerDate, onChange }: DateRange
             className={
               "flex flex-col items-center gap-0.5 rounded-2xl px-1 py-2 transition " +
               (isSelected
-                ? "bg-gradient-to-b from-[#F0B8C8] to-[#C9A1D9] text-white shadow-pill"
+                ? "bg-[var(--color-night-cta)] text-[var(--color-night-cta-text)] shadow-pill"
                 : "border border-transparent text-[var(--color-ink-mist)] hover:border-[var(--color-accent-lavender)]/35") +
               (isToday && !isSelected ? " border-[var(--color-accent-plum)]/55" : "")
             }

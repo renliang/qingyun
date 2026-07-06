@@ -59,9 +59,9 @@ export function DimensionDetailCards({ scores, reading, order }: DimensionDetail
               </span>
               <span className="num-mono text-[12px] text-[var(--color-ink-mist)]">{v}</span>
             </div>
-            <div className="relative mt-1.5 h-1 overflow-hidden rounded-full bg-[var(--color-accent-lavender)]/15">
+            <div className="relative mt-1.5 h-1 overflow-hidden rounded-full bg-[var(--color-night-panel-2)]">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#F0B8C8] to-[#C9A1D9]"
+                className="h-full rounded-full bg-gradient-to-r from-[var(--color-night-gold)] to-[#EAD9AE]"
                 style={{ width: `${clamp(v)}%` }}
               />
             </div>

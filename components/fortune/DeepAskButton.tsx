@@ -19,7 +19,7 @@ export function DeepAskButton({ prefill, label = "深入追问 →" }: DeepAskBu
       href={href}
       data-testid="deep-ask-button"
       data-prefill={prefill ?? ""}
-      className="block rounded-full bg-gradient-to-r from-[#F0B8C8] to-[#C9A1D9] px-5 py-3 text-center font-[family-name:var(--font-serif)] text-[13px] tracking-ritual text-white shadow-pill hover:opacity-90"
+      className="block rounded-full border border-[rgba(237,244,243,0.22)] px-5 py-3 text-center font-[family-name:var(--font-serif)] text-[13px] tracking-ritual text-[var(--color-ink-plum)] transition hover:bg-[var(--color-night-panel-2)]"
     >
       {label}
     </Link>

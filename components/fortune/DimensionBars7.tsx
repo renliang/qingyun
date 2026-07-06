@@ -24,9 +24,9 @@ export function DimensionBars7({ scores, order }: DimensionBars7Props) {
             <span className="w-12 shrink-0 text-[11px] tracking-ritual text-[var(--color-ink-mist)]">
               {dim}
             </span>
-            <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--color-accent-lavender)]/15">
+            <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--color-night-panel-2)]">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#F0B8C8] to-[#C9A1D9] transition-[width] duration-500"
+                className="h-full rounded-full bg-gradient-to-r from-[var(--color-night-gold)] to-[#EAD9AE] transition-[width] duration-500"
                 style={{ width: `${clamp(v)}%` }}
                 data-testid={`bar-${dim}`}
               />

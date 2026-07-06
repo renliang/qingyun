@@ -104,7 +104,7 @@ function HomeAvatar({ nickname }: { nickname: string }) {
     <Link
       href="/me"
       aria-label="我的"
-      className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-accent-lavender)]/30 font-[family-name:var(--font-serif)] text-[13px] text-[var(--color-ink-plum)] shadow-[0_1px_4px_rgba(160,140,210,0.25)]"
+      className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-accent-lavender)]/30 font-[family-name:var(--font-serif)] text-[13px] text-[var(--color-ink-plum)] shadow-[0_1px_4px_rgba(0,0,0,0.4)]"
     >
       {initial}
     </Link>

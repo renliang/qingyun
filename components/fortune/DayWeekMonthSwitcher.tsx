@@ -39,8 +39,8 @@ export function DayWeekMonthSwitcher({ scope, onChange }: DayWeekMonthSwitcherPr
             className={
               "flex-1 rounded-full py-1.5 text-[12px] tracking-ritual transition " +
               (active
-                ? "bg-gradient-to-r from-[#F0B8C8] to-[#C9A1D9] font-[family-name:var(--font-serif)] text-white shadow-pill"
-                : "text-[var(--color-ink-mist)] hover:text-[var(--color-ink-plum)]")
+                ? "bg-[var(--color-night-cta)] font-[family-name:var(--font-serif)] text-[var(--color-night-cta-text)] shadow-pill"
+                : "text-[var(--color-ink-fade)] hover:text-[var(--color-ink-plum)]")
             }
           >
             {seg.label}

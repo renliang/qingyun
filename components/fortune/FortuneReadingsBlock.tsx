@@ -56,7 +56,7 @@ export function FortuneReadingsBlock({
           <div
             key={dim}
             data-testid={`reading-card-${dim}`}
-            className="rounded-2xl border border-[var(--color-accent-lavender)]/25 bg-white/60 p-4 backdrop-blur-sm"
+            className="rounded-2xl border border-[var(--color-accent-lavender)]/25 bg-[var(--color-paper)]/60 p-4 backdrop-blur-sm"
           >
             <div className="flex items-baseline justify-between gap-2">
               <span className="flex items-center gap-2 font-[family-name:var(--font-serif)] text-[14px] tracking-ritual text-[var(--color-ink-plum)]">
@@ -75,7 +75,7 @@ export function FortuneReadingsBlock({
             <Link
               href={`/chat?prefill=${encodeURIComponent(prefill)}`}
               data-testid={`reading-deep-ask-${dim}`}
-              className="mt-3 inline-flex h-8 items-center gap-1 rounded-full bg-gradient-to-r from-[#F0B8C8]/35 to-[#C9A1D9]/35 px-3.5 text-[11px] tracking-ritual text-[var(--color-accent-plum)] transition hover:from-[#F0B8C8]/55 hover:to-[#C9A1D9]/55"
+              className="mt-3 inline-flex h-8 items-center gap-1 rounded-full border border-[rgba(237,244,243,0.22)] px-3.5 text-[11px] tracking-ritual text-[var(--color-ink-plum)] transition hover:bg-[var(--color-night-panel-2)]"
             >
               深 入 追 问 <span>→</span>
             </Link>

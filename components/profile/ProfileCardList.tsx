@@ -170,7 +170,7 @@ function AddProfileCard() {
   return (
     <Link
       href="/me/profiles/new"
-      className="flex h-14 items-center justify-center gap-2 rounded-[16px] border border-dashed border-[var(--color-accent-plum)]/45 bg-white/40 font-[family-name:var(--font-serif)] text-[14px] tracking-ritual text-[var(--color-accent-plum)] transition hover:bg-white/60"
+      className="flex h-14 items-center justify-center gap-2 rounded-[16px] border border-dashed border-[var(--color-accent-plum)]/45 bg-[var(--color-paper)]/40 font-[family-name:var(--font-serif)] text-[14px] tracking-ritual text-[var(--color-accent-plum)] transition hover:bg-[var(--color-paper)]/60"
       data-testid="profile-new-cta"
     >
       <span>＋</span>
