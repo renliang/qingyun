@@ -34,6 +34,21 @@ pnpm db:migrate    # drizzle-kit + better-sqlite3
 
 ⚠️ Lighthouse 防火墙需放通入站 TCP **3100**（控制台「防火墙」页，非 CVM 安全组）。
 
+> 2026-07-06 机器已升级 **8G 内存**（2C8G），为同机跑 MoneyPrinterTurbo 视频合成。
+
+### 同机邻居：MoneyPrinterTurbo（日运视频，2026-07-06 装）
+
+| 项 | 值 |
+|---|---|
+| 目录 | `~/MoneyPrinterTurbo`（代码本地 clone 后 rsync 上去的，服务器连不上 GitHub） |
+| 启动 | `cd ~/MoneyPrinterTurbo && docker compose -f docker-compose.prod.yml up -d`（自定义 compose：`cpus`/`mem_limit` 限制防挤压 C 端） |
+| 容器 | `moneyprinterturbo-api`（:8080）+ `moneyprinterturbo-webui`（:8501），**均只绑 127.0.0.1，无鉴权，绝不放公网**；用 `ssh -L` 隧道访问 |
+| 镜像 | `ghcr.io/harry0703/moneyprinterturbo:latest`（2.1GB；ghcr 直连极慢，从 `ghcr.nju.edu.cn` 拉再 tag） |
+| 配置 | `config.toml`：LLM=火山方舟 ARK（key 同 .env.prod）、TTS=edge、subtitle=edge、max_concurrent_tasks=1 |
+| 素材 | `storage/local_videos/`（22 条 Pexels 竖屏国风素材）。⚠️ 本地素材**必须**在此目录（MPT 路径白名单），放别处报 "path is outside the allowed directory" |
+| 用法 | `POST 127.0.0.1:8080/api/v1/videos`：`video_script` 传自备口播稿、`video_source:"local"`、`video_materials[].url` 用容器内路径 `/MoneyPrinterTurbo/storage/local_videos/*.mp4`；轮询 `GET /api/v1/tasks/{id}`，产物 `storage/tasks/{id}/final-1.mp4` |
+| 容量 | 52s 竖屏 1080×1920 合成约 **11 分钟**（cpus:1.5），峰值内存 ~1G；storage/ 归 root（容器写入），宿主机操作用 sudo |
+
 ### 一行 SSH
 
 ```bash
