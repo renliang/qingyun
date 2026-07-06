@@ -32,7 +32,14 @@ export async function POST(req: Request): Promise<Response> {
     // body 为空/非 JSON → 用今日
   }
 
-  const r = await generateDailyArticle(date, { force: true });
-  console.info(`[mp-daily] regenerate date=${date} degraded=${r.degraded}`);
-  return NextResponse.json({ ok: true, degraded: r.degraded });
+  try {
+    const r = await generateDailyArticle(date, { force: true });
+    console.info(`[mp-daily] regenerate date=${date} degraded=${r.degraded}`);
+    return NextResponse.json({ ok: true, degraded: r.degraded });
+  } catch (e) {
+    // 日期通过了 DATE_RE 但非法（如 2026-02-31）会让 lunar-javascript 抛错；
+    // 不让这类输入把 500 甩给 admin 页，统一按 400 处理。
+    console.error(`[mp-daily] regenerate date=${date} failed`, e);
+    return NextResponse.json({ error: "generate failed" }, { status: 400 });
+  }
 }

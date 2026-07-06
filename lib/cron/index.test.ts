@@ -46,6 +46,18 @@ describe("cron registry", () => {
     spy.mockRestore();
   });
 
+  it("非法 cron expr → 跳过该任务，不 throw，不 schedule", () => {
+    resetCron();
+    const spy = vi.spyOn(cron, "schedule").mockReturnValue({ stop: vi.fn() } as never);
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    registerJob({ name: "bad-expr", expr: "not a cron expr", task: async () => {} });
+    expect(() => startCron()).not.toThrow();
+    expect(spy).not.toHaveBeenCalled();
+    expect(errSpy).toHaveBeenCalledWith(expect.stringContaining("非法 expr"));
+    spy.mockRestore();
+    errSpy.mockRestore();
+  });
+
   it("startCron 幂等：二次调用不重复 schedule", () => {
     resetCron();
     const spy = vi.spyOn(cron, "schedule").mockReturnValue({ stop: vi.fn() } as never);

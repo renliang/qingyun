@@ -46,4 +46,12 @@ describe("POST /api/admin/mp-daily/regenerate", () => {
     vi.mocked(isAdminUser).mockReturnValue(true);
     expect((await POST(req({ date: "07/07" }))).status).toBe(400);
   });
+  it("date 过了正则但非法（如 2026-02-31）导致 generateDailyArticle 抛错 → 400", async () => {
+    vi.mocked(requireUserId).mockResolvedValue("u1");
+    vi.mocked(isAdminUser).mockReturnValue(true);
+    vi.mocked(generateDailyArticle).mockRejectedValue(new Error("invalid lunar date"));
+    const r = await POST(req({ date: "2026-02-31" }));
+    expect(r.status).toBe(400);
+    expect(await r.json()).toMatchObject({ error: "generate failed" });
+  });
 });

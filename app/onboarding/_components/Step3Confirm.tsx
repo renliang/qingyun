@@ -8,6 +8,7 @@ import { GlassCard, Divider } from "@/components/su";
 import { StepShell } from "./StepShell";
 import { toProfilePatch, type OnboardingForm } from "./schema";
 import { apiFetch } from "@/lib/util/api-fetch";
+import { srcQueryString } from "@/lib/observability/src-param";
 
 // 最小 zod schema — 只校验我们用到的字段。`.passthrough()` 让 M2/M4 增加新字段时
 // 不破坏 onboarding 提交流程。
@@ -65,7 +66,7 @@ export function Step3Confirm({
         typeof window !== "undefined"
           ? new URLSearchParams(window.location.search).get("src")
           : null;
-      const shareSrc = rawSrc === "share" || rawSrc === "mp" ? `?src=${rawSrc}` : "";
+      const shareSrc = srcQueryString(rawSrc);
       const patch = toProfilePatch(form);
 
       if (createMode) {

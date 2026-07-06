@@ -27,9 +27,13 @@ export function CopyArticleButton({ html }: { html: string }) {
         const sel = window.getSelection();
         sel?.removeAllRanges();
         sel?.addRange(range);
-        document.execCommand("copy");
+        const ok = document.execCommand("copy");
         sel?.removeAllRanges();
         el.remove();
+        if (!ok) {
+          alert("复制失败，请手动全选预览区内容复制");
+          return;
+        }
       } catch {
         alert("复制失败，请手动全选预览区内容复制");
         return;

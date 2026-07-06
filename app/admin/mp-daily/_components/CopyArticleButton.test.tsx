@@ -55,6 +55,20 @@ describe("CopyArticleButton", () => {
     expect(alertMock).not.toHaveBeenCalled();
   });
 
+  it("clipboard.write reject 且 execCommand 返回 false → alert 提示手动复制，不显示已复制", async () => {
+    clipboardWrite.mockRejectedValue(new Error("denied"));
+    document.execCommand = vi.fn(() => false);
+    render(<CopyArticleButton html="<p>你好</p>" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "复制全文" }));
+
+    await waitFor(() => {
+      expect(alertMock).toHaveBeenCalledWith("复制失败，请手动全选预览区内容复制");
+    });
+    expect(screen.getByRole("button", { name: "复制全文" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "已复制 ✓" })).not.toBeInTheDocument();
+  });
+
   it("clipboard.write 与 execCommand 都失败 → alert 提示手动复制，不显示已复制", async () => {
     clipboardWrite.mockRejectedValue(new Error("denied"));
     document.execCommand = vi.fn(() => {

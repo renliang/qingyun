@@ -56,6 +56,13 @@ export function startCron(): void {
   if (registry.length === 0) return;
   const timezone = process.env.CRON_TZ ?? "Asia/Shanghai";
   for (const job of registry) {
+    // .env.prod 手滑写坏 CRON_DAILY_FORTUNE 之类的 expr 有前科（见 CLAUDE.md #8）——
+    // 非法 expr 交给 cron.schedule 会同步 throw，把整个容器启动链路带崩。跳过而非
+    // 崩进程：错一个任务不该拖垮其余任务和整个服务。
+    if (!cron.validate(job.expr)) {
+      console.error(`[cron] ${job.name} 非法 expr "${job.expr}"，跳过`);
+      continue;
+    }
     // logCronRun 内部永不外抛，但其首个 try 之外（getDb 等）同步 throw 会变
     // rejected promise —— 必须 .catch 兜底，否则 unhandledRejection 崩进程。
     cron.schedule(
