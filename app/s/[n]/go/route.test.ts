@@ -21,17 +21,16 @@ describe("/s/[n]/go — CTA 302 分流", () => {
     return () => info.mockRestore();
   });
 
-  it("无 session → 302 /onboarding?src=share", async () => {
+  it("无 session → 302 /onboarding?src=share（相对 Location — 容器在反代后看不到真实 origin）", async () => {
     const r = await GET(req("/s/7/go?d=career"), ctx("7"));
     expect(r.status).toBe(302);
-    expect(new URL(r.headers.get("location")!).pathname).toBe("/onboarding");
-    expect(new URL(r.headers.get("location")!).searchParams.get("src")).toBe("share");
+    expect(r.headers.get("location")).toBe("/onboarding?src=share");
   });
 
   it("有 session → 302 /chat?src=share", async () => {
     const r = await GET(req("/s/7/go?d=career", "qy_uid=abc-123"), ctx("7"));
     expect(r.status).toBe(302);
-    expect(new URL(r.headers.get("location")!).pathname).toBe("/chat");
+    expect(r.headers.get("location")).toBe("/chat?src=share");
   });
 
   it("记 cta 埋点（含 session 位）", async () => {

@@ -34,6 +34,9 @@ export async function GET(
     cookieHeader: req.headers.get("cookie"),
   });
 
+  // 相对 Location（RFC 7231 合法）：容器在中转反代后面，req.url 的 origin 是
+  // 监听地址（http://0.0.0.0:3000），拼绝对 URL 会把不可达地址发给浏览器。
+  // 浏览器按当前页面 URL 解析相对跳转，天然落在正确的公网 origin 上。
   const dest = authed ? "/chat?src=share" : "/onboarding?src=share";
-  return NextResponse.redirect(new URL(dest, url.origin), 302);
+  return new NextResponse(null, { status: 302, headers: { location: dest } });
 }
