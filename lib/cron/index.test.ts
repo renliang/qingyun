@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import cron from "node-cron";
 import { registerJob, listRegistered, startCron, resetCron } from "./index";
 
 describe("cron registry", () => {
@@ -28,28 +29,30 @@ describe("cron registry", () => {
   });
 
   it("startCron is a no-op when no jobs registered", () => {
-    const spy = vi.spyOn(console, "info").mockImplementation(() => {});
+    const spy = vi.spyOn(cron, "schedule").mockReturnValue({ stop: vi.fn() } as never);
     expect(() => startCron()).not.toThrow();
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
   });
 
-  it("startCron is idempotent (second call does not re-log)", () => {
-    registerJob({ name: "x", expr: "0 0 * * *", task: async () => {} });
-    const spy = vi.spyOn(console, "info").mockImplementation(() => {});
+  it("startCron 按 expr 注册 node-cron 任务", () => {
+    resetCron();
+    const spy = vi.spyOn(cron, "schedule").mockReturnValue({ stop: vi.fn() } as never);
+    registerJob({ name: "j1", expr: "30 0 * * *", task: async () => {} });
     startCron();
-    startCron();
-    // 第一次记两条（header + 1 job）；第二次完全 skip
-    expect(spy).toHaveBeenCalledTimes(2);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy.mock.calls[0][0]).toBe("30 0 * * *");
+    expect(spy.mock.calls[0][2]).toMatchObject({ timezone: "Asia/Shanghai" });
     spy.mockRestore();
   });
 
-  it("startCron logs registered jobs (M0 stub)", () => {
-    registerJob({ name: "daily-fortune-push", expr: "30 0 * * *", task: async () => {} });
-    const spy = vi.spyOn(console, "info").mockImplementation(() => {});
+  it("startCron 幂等：二次调用不重复 schedule", () => {
+    resetCron();
+    const spy = vi.spyOn(cron, "schedule").mockReturnValue({ stop: vi.fn() } as never);
+    registerJob({ name: "j1", expr: "* * * * *", task: async () => {} });
     startCron();
-    expect(spy).toHaveBeenCalledWith(expect.stringMatching(/M0 stub.*1 job/));
-    expect(spy).toHaveBeenCalledWith(expect.stringMatching(/daily-fortune-push.*30 0/));
+    startCron();
+    expect(spy).toHaveBeenCalledTimes(1);
     spy.mockRestore();
   });
 });

@@ -1,16 +1,19 @@
 /**
- * Cron 注册中心（M0.4 stub）
+ * Cron 注册中心（M5.1 已激活）
  *
- * M0 仅 stub，无任务注册：startCron() no-op。
- * M5.1 接入 node-cron 实际调度 + setImmediate 拆批 + 限并发 5（防御 #16）。
+ * node-cron 实际调度：startCron() 遍历 registry，逐个 cron.schedule()，
+ * 任务体过 logCronRun() 包装（cron_runs 落账 + 吞错，不崩进程）。
  *
  * 用法：
  *   import { registerJob, startCron } from "@/lib/cron";
- *   registerJob({ name: "daily-fortune-push", expr: "30 0 * * *", task: async () => {...} });
+ *   registerJob({ name: "mp-daily-article", expr: "30 0 * * *", task: async () => {...} });
  *   instrumentation.ts → register() 调 startCron();
  *
- * registerJob 顺序：M5.2 daily-fortune-push / M5.3 weekly-fortune / M5.4 monthly-fortune。
+ * registerJob 顺序：M5.2 mp-daily-article（本期唯一任务）。
  */
+
+import cron from "node-cron";
+import { logCronRun } from "./run-logger";
 
 export interface RegisteredJob {
   name: string;
@@ -41,25 +44,21 @@ export function listRegistered(): readonly RegisteredJob[] {
 }
 
 /**
- * 启动调度。M5.1 替换为 node-cron + processBatched。
+ * 启动调度：node-cron 按 expr 触发，任务过 logCronRun 包装（cron_runs 落账 + 吞错）。
  *
- * M0 仅 console.info 占位；registry 空时完全 no-op。
+ * 幂等：二次调用直接返回，不重复 schedule。resetCron() 只重置 registry/started
+ * 标志，不 stop 已 schedule 的任务——生产里 startCron 只真跑一次，可接受，不为
+ * 此引入 task 句柄管理（YAGNI）。
  */
 export function startCron(): void {
   if (started) return;
   started = true;
   if (registry.length === 0) return;
-  // M5.1 替换：
-  //   import cron from "node-cron";
-  //   for (const job of registry) {
-  //     cron.schedule(job.expr, () => { void logCronRun(job.name, job.task); },
-  //       { timezone: process.env.CRON_TZ ?? "Asia/Shanghai" });
-  //   }
-  // eslint-disable-next-line no-console
-  console.info(`[cron] M0 stub — ${registry.length} job(s) registered, scheduling deferred to M5`);
+  const timezone = process.env.CRON_TZ ?? "Asia/Shanghai";
   for (const job of registry) {
+    cron.schedule(job.expr, () => { void logCronRun(job.name, job.task); }, { timezone });
     // eslint-disable-next-line no-console
-    console.info(`  - ${job.name} @ ${job.expr}`);
+    console.info(`[cron] scheduled ${job.name} @ ${job.expr} (${timezone})`);
   }
 }
 
