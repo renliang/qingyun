@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildArticleContent, buildAiPrompt, getAlmanac, FALLBACK_SECTIONS } from "./article-content";
+import { __TEST__ } from "@/lib/ai/client";
 
 describe("getAlmanac", () => {
   it("返回非空中文宜忌数组，各 ≤4 项（生产 prompt 依赖真实宜忌，spec §2）", () => {
@@ -27,11 +28,18 @@ describe("buildArticleContent", () => {
     expect(c.degraded).toBe(false);
   });
 
-  it("AI 返回 tokensUsed=0（内部 fallback）→ 确定性文案 + degraded", async () => {
-    const failAi = async () => ({ text: "抱歉，AI 卡了一下。", tokensUsed: 0 });
+  it("AI 返回 chat() 兜底文案 → 确定性文案 + degraded", async () => {
+    const failAi = async () => ({ text: __TEST__.FALLBACK_TEXT, tokensUsed: 0 });
     const c = await buildArticleContent("2026-07-07", failAi);
     expect(c.degraded).toBe(true);
     expect(c.aiText).toBe(FALLBACK_SECTIONS("2026-07-07", c.ganzhi));
+  });
+
+  it("tokensUsed=0 但文本正常（上游不吐 usage 帧）→ 不降级", async () => {
+    const noUsageAi = async () => ({ text: "事业：稳。财运：稳。感情：稳。", tokensUsed: 0 });
+    const c = await buildArticleContent("2026-07-07", noUsageAi);
+    expect(c.degraded).toBe(false);
+    expect(c.aiText).toContain("事业");
   });
 
   it("AI 抛错 → 同样降级不抛出", async () => {

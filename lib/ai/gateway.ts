@@ -46,5 +46,8 @@ export function getGateway() {
     name: "ai-gateway",
     baseURL: AI_BASE_URL,
     apiKey,
+    // 流式响应带 usage 帧（OpenAI 协议 stream_options.include_usage）。
+    // ARK 不带此参数时流里无 usage → tokensUsed=0 → mp-daily 误判 degraded（2026-07-07 踩坑）。
+    includeUsage: true,
   });
 }

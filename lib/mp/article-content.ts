@@ -2,6 +2,7 @@ import "server-only";
 import lunar from "lunar-javascript";
 import { getDayPillar } from "@/lib/bazi/today";
 import { computeAttributes, type Attributes } from "@/lib/fortune/attributes";
+import { isAiFallback } from "@/lib/ai/client";
 
 const { Solar } = lunar;
 
@@ -9,8 +10,9 @@ const { Solar } = lunar;
  * 公众号日运文章内容组装（spec mp-daily §2 ①②）
  *
  * AI 调用通过参数注入（AiFn）便于测试；生产传 () => chat({...}) 包装。
- * chat() 永不 throw 但 tokensUsed=0 表示内部 fallback（见 lib/ai/client.ts），
- * 两种失败（tokensUsed=0 / 注入函数抛错）都降级到确定性文案 + degraded=true。
+ * chat() 永不 throw，失败返回固定兜底文案（isAiFallback 识别，见 lib/ai/client.ts）；
+ * 两种失败（fallback 文案 / 注入函数抛错）都降级到确定性文案 + degraded=true。
+ * 不用 tokensUsed 判失败：上游不吐 usage 帧时成功响应 tokensUsed 也是 0。
  */
 
 export type AiFn = () => Promise<{ text: string; tokensUsed: number }>;
@@ -73,7 +75,7 @@ export async function buildArticleContent(date: string, ai: AiFn): Promise<Artic
   let degraded: boolean;
   try {
     const r = await ai();
-    if (r.tokensUsed > 0 && r.text.trim()) {
+    if (r.text.trim() && !isAiFallback(r.text)) {
       aiText = r.text.trim();
       degraded = false;
     } else {

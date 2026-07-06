@@ -24,6 +24,14 @@ const DEFAULT_TEMPERATURE = 0.6;
 const FALLBACK_TEXT = "抱歉，AI 卡了一下。请稍后再试一次（这条不计入限额）。";
 
 /**
+ * 判断非流式返回是否为失败兜底。
+ * 不要用 tokensUsed===0 判失败：上游不吐 usage 帧时成功响应也会是 0（2026-07-07 ARK 踩坑）。
+ */
+export function isAiFallback(text: string): boolean {
+  return text === FALLBACK_TEXT;
+}
+
+/**
  * AI 主入口：DeepSeek 流式调用 + 超时 + 友好兜底
  *
  * 行为：
