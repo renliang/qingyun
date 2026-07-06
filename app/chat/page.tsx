@@ -97,7 +97,7 @@ export default async function ChatPage({ searchParams }: PageProps) {
     <>
       <AppHeader
         solid
-        title={resolvedConvId ? "对话" : "AI 问答"}
+        title={resolvedConvId ? "对话" : "问山"}
         right={<HistoryDrawer currentId={resolvedConvId ?? undefined} />}
       />
       <ChatWindow
