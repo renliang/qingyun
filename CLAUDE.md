@@ -81,6 +81,7 @@ curl -sS https://demo.aifuturex.com/api/healthz
 11. **流式输出被 React 18 batching 合到一帧** — `for await` 同 microtask 内多次 `setState(streamingText)` 会合并成一次 commit，UI 上是"5 秒空白后整段砸出"。修法：用 `requestAnimationFrame` 节流，每帧 1 次 setState；finally 时 `cancelAnimationFrame` 防止流式气泡复活。见 `app/chat/_components/ChatWindow.tsx`。
 12. **DatePicker 历法切换** — `calendarType` 不能只塞在 `DatePickerValue` 里，否则 value 为 null 时切换被吃掉。修法：组件内部 `useState<CalendarType>` 维护 `pickedCalendar`，与 value 解耦。
 13. **服务器 ~/occult 不是 git repo，patch 上下文易飘** — 每次 `git apply` 失败时，直接 `scp`/`rsync` 整个文件覆盖更稳：`scp -i /Users/edy/Downloads/renliang.pem <local-file> ubuntu@101.32.221.117:~/occult/<path>`，再 build --no-cache。
+14. **反代链后 `url.origin` 不可达，服务端 redirect 必须用相对 Location** — 容器在 域名→中转机→:3100 反代后面，route handler 里 `new URL(req.url).origin` 是 `http://0.0.0.0:3000`，`NextResponse.redirect(new URL(dest, url.origin))` 会把这个不可达地址发给浏览器。修法：`new NextResponse(null, {status:302, headers:{location:"/relative/path"}})`（RFC 7231 允许相对 Location）。见 `app/s/[n]/go/route.ts`。烧进图片/对外的绝对 URL 一律用 `PUBLIC_BASE_URL`，不用请求推导。
 
 ## 4. 文档导航
 
