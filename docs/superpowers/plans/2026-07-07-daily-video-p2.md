@@ -1057,7 +1057,7 @@ export async function generateDailyVideo(
 - Create: `app/api/mp-assets/[date]/route.ts`
 - Test: `app/api/mp-assets/[date]/route.test.ts`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```ts
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -1133,8 +1133,8 @@ describe("GET /api/mp-assets/[date]", () => {
 });
 ```
 
-- [ ] **Step 2: 跑测试确认失败** — `pnpm vitest run "app/api/mp-assets/[date]/route.test.ts"`。
-- [ ] **Step 3: 实现**
+- [x] **Step 2: 跑测试确认失败** — `pnpm vitest run "app/api/mp-assets/[date]/route.test.ts"`。
+- [x] **Step 3: 实现**
 
 ```ts
 import path from "node:path";
@@ -1203,8 +1203,8 @@ export async function GET(
 }
 ```
 
-- [ ] **Step 4: 跑测试确认通过** — `pnpm vitest run "app/api/mp-assets/[date]/route.test.ts"`。
-- [ ] **Step 5: Commit** — `git add "app/api/mp-assets/" && git commit -m "feat(video): 公开素材路由（token 鉴权 + video Range）"`
+- [x] **Step 4: 跑测试确认通过** — `pnpm vitest run "app/api/mp-assets/[date]/route.test.ts"`。
+- [x] **Step 5: Commit** — `git add "app/api/mp-assets/" && git commit -m "feat(video): 公开素材路由（token 鉴权 + video Range）"`
 
 ### Task 10: regenerate route + VideoRegenerateButton
 
