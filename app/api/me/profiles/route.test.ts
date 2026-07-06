@@ -309,3 +309,54 @@ describe("DELETE /api/me/profiles/[id]", () => {
     expect(r.status).toBe(401);
   });
 });
+
+describe("convert 埋点（spec B5 漏斗末段）", () => {
+  it("POST ?src=share 成功 → 打 [slip-share] convert action=create", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.mocked(requireUserId).mockResolvedValue(USER_ID);
+    vi.mocked(createProfile).mockResolvedValue(PROFILE_FIXTURE);
+
+    await POST(
+      new Request("http://localhost:3000/api/me/profiles?src=share", {
+        method: "POST",
+        body: JSON.stringify({
+          nickname: "测试",
+          gender: "female",
+          birth_date: "2000-08-08",
+          birth_time: "08:00",
+          birth_place: "上海",
+        }),
+      }),
+    );
+    expect(info).toHaveBeenCalledWith("[slip-share] convert action=create");
+    info.mockRestore();
+  });
+
+  it("PUT ?src=share 成功 → convert action=update；不带 src 不打", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.mocked(requireUserId).mockResolvedValue(USER_ID);
+    vi.mocked(updateProfile).mockResolvedValue(PROFILE_FIXTURE);
+
+    await PUT(
+      new Request("http://localhost:3000/api/me/profiles/p-1?src=share", {
+        method: "PUT",
+        body: JSON.stringify({ nickname: "新名" }),
+      }),
+      { params: Promise.resolve({ id: "p-1" }) },
+    );
+    expect(info).toHaveBeenCalledWith("[slip-share] convert action=update");
+
+    info.mockClear();
+    await PUT(
+      new Request("http://localhost:3000/api/me/profiles/p-1", {
+        method: "PUT",
+        body: JSON.stringify({ nickname: "又改" }),
+      }),
+      { params: Promise.resolve({ id: "p-1" }) },
+    );
+    expect(info).not.toHaveBeenCalledWith(
+      expect.stringContaining("[slip-share] convert"),
+    );
+    info.mockRestore();
+  });
+});

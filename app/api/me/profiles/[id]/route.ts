@@ -7,6 +7,7 @@ import {
   ProfileNotFoundError,
   CannotDeleteDefaultProfileError,
 } from "@/lib/profile/repository";
+import { logShareConvert } from "@/lib/observability/share-metrics";
 
 /**
  * PUT    /api/me/profiles/[id] — 更新档案；带 is_default=true 时原子切默认档
@@ -61,6 +62,9 @@ export async function PUT(
       );
     }
     const updated = await updateProfile(userId, id, parsed.data);
+    if (new URL(req.url).searchParams.get("src") === "share") {
+      logShareConvert("update");
+    }
     return NextResponse.json({ data: updated });
   } catch (e) {
     if (e instanceof UnauthenticatedError) {

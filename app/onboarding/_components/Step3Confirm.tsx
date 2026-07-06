@@ -58,10 +58,17 @@ export function Step3Confirm({
   async function submit() {
     setSubmitting(true);
     try {
+      // 分享回流转化标记（spec B5）：/onboarding?src=share 三步 wizard 不改 URL，
+      // 提交时读当前 location 透传给落库请求，服务端打 convert
+      const shareSrc =
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).get("src") === "share"
+          ? "?src=share"
+          : "";
       const patch = toProfilePatch(form);
 
       if (createMode) {
-        const res = await apiFetch("/api/me/profiles", {
+        const res = await apiFetch(`/api/me/profiles${shareSrc}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(patch),
@@ -96,7 +103,7 @@ export function Step3Confirm({
         targetId = defaultProfile.id;
       }
 
-      const res = await apiFetch(`/api/me/profiles/${targetId}`, {
+      const res = await apiFetch(`/api/me/profiles/${targetId}${shareSrc}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),

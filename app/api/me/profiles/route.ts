@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUserId, UnauthenticatedError } from "@/lib/auth/session";
 import { listProfiles, createProfile } from "@/lib/profile/repository";
+import { logShareConvert } from "@/lib/observability/share-metrics";
 
 /**
  * GET /api/me/profiles  — 列出当前用户所有档案（默认档优先，按 created_at 升序）
@@ -57,6 +58,9 @@ export async function POST(req: Request): Promise<Response> {
       );
     }
     const created = await createProfile(userId, parsed.data);
+    if (new URL(req.url).searchParams.get("src") === "share") {
+      logShareConvert("create");
+    }
     return NextResponse.json({ data: created }, { status: 201 });
   } catch (e) {
     if (e instanceof UnauthenticatedError) {
