@@ -68,3 +68,7 @@ next-env.d.ts
 # 本地工具目录
 .turbo/
 .claude/
+
+# 本地运行时数据（生产在数据卷）
+data/
+.playwright-mcp/
