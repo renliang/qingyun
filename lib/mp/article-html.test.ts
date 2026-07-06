@@ -33,6 +33,11 @@ describe("renderArticleHtml", () => {
     expect(html).toContain("<p");
     expect(html).not.toContain("\n财运");
   });
+  it("空宜忌降级为「无」", () => {
+    const empty = renderArticleHtml({ ...content, yi: [], ji: [] });
+    expect(empty).toContain("宜：无");
+    expect(empty).toContain("忌：无");
+  });
   it("HTML 转义：aiText 里的尖括号不注入", () => {
     const evil = renderArticleHtml({ ...content, aiText: "<script>alert(1)</script>" });
     expect(evil).not.toContain("<script>");

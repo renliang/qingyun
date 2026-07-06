@@ -16,8 +16,8 @@ function esc(s: string): string {
     .replaceAll('"', "&quot;");
 }
 
-function p(text: string, extra = ""): string {
-  return `<p style="margin:0 0 12px;font-size:15px;line-height:1.9;color:${C_INK};${extra}">${text}</p>`;
+function p(text: string): string {
+  return `<p style="margin:0 0 12px;font-size:15px;line-height:1.9;color:${C_INK};">${text}</p>`;
 }
 
 function label(text: string): string {
