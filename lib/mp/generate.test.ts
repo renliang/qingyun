@@ -1,0 +1,66 @@
+import fs from "node:fs";
+import path from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/lib/db/client";
+import { mpArticles } from "@/lib/db/schema";
+import { generateDailyArticle, ensureTodayArticle } from "./generate";
+
+const TEST_DATE = "2031-01-15"; // 用遥远日期避免与真实跑批数据冲突
+
+afterEach(() => {
+  getDb().delete(mpArticles).where(eq(mpArticles.date, TEST_DATE)).run();
+  fs.rmSync(path.join(process.cwd(), `data/mp/${TEST_DATE}.png`), { force: true });
+  vi.restoreAllMocks();
+});
+
+const okAi = async () => ({ text: "事业稳。财运顺。感情和。", tokensUsed: 10 });
+
+describe("generateDailyArticle", () => {
+  it("生成落库：content_html / ai_text / card_image_path 齐备", async () => {
+    const r = await generateDailyArticle(TEST_DATE, { ai: okAi });
+    expect(r.created).toBe(true);
+    const [row] = getDb().select().from(mpArticles).where(eq(mpArticles.date, TEST_DATE)).all();
+    expect(row.content_html).toContain("<section");
+    expect(row.degraded).toBe(false);
+    expect(row.card_image_path).toBe(`data/mp/${TEST_DATE}.png`);
+  });
+
+  it("幂等：已存在且非 force → 不重新生成（AI 不被调用）", async () => {
+    await generateDailyArticle(TEST_DATE, { ai: okAi });
+    const spy = vi.fn(okAi);
+    const r = await generateDailyArticle(TEST_DATE, { ai: spy });
+    expect(r.created).toBe(false);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("force=true → 覆盖重生成", async () => {
+    await generateDailyArticle(TEST_DATE, { ai: okAi });
+    const r = await generateDailyArticle(TEST_DATE, {
+      ai: async () => ({ text: "新解读。", tokensUsed: 5 }), force: true,
+    });
+    expect(r.created).toBe(true);
+    const [row] = getDb().select().from(mpArticles).where(eq(mpArticles.date, TEST_DATE)).all();
+    expect(row.ai_text).toBe("新解读。");
+  });
+
+  it("卡片渲染失败 → 文章照常落库，card_image_path 空串", async () => {
+    const r = await generateDailyArticle(TEST_DATE, {
+      ai: okAi,
+      renderCard: async () => { throw new Error("canvas boom"); },
+    });
+    expect(r.created).toBe(true);
+    const [row] = getDb().select().from(mpArticles).where(eq(mpArticles.date, TEST_DATE)).all();
+    expect(row.card_image_path).toBe("");
+  });
+});
+
+describe("ensureTodayArticle", () => {
+  it("缺行才生成（幂等复用 generateDailyArticle）", async () => {
+    const spy = vi.fn(okAi);
+    await ensureTodayArticle({ ai: spy, date: TEST_DATE });
+    expect(spy).toHaveBeenCalledTimes(1);
+    await ensureTodayArticle({ ai: spy, date: TEST_DATE });
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+});
