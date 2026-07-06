@@ -63,4 +63,5 @@
 - [x] **[已修复] 设置页手机号脱敏把国码切错** — `me/settings/page.tsx:145` `maskPhone` 的 `\+\d{1,3}` 贪婪把 `+8613900139000` 国码读成 `+861`，显示 `+861 390****9000`。优先按 `^(\+86)(\d+)$` 锚定，修后 `+86 139****9000`。commit `4b4a6ce` + 回归 `maskPhone.regression-issue-003.test.ts`（5 例）。浏览器实测确认。
 - [ ] **[LOW cosmetic] 移动端 sticky 顶栏滚动叠字** — 375px 首页滚动时半透明顶栏（丙午年/头像）与 score 卡维度标签短暂叠字。静止（顶/底）正常。Fix：顶栏加不透明背景。
 - [ ] **[LOW 健壮性，生产不触发] deleted-user 会话 500** — session cookie（qy_uid）指向的 user 被删后（如跑 `pnpm test` 清库），middleware 仍信任 cookie 放行到 onboarding，但任何 DB 写因 `user_id → users` 外键失败崩 500，而非优雅 401 重登。生产不删用户故触发面≈0。Fix（可选）：`ensureUserId` 后校验 user 行存在，缺失则清 cookie + 401。
+- [ ] **[P3 全站行为] async 页面 notFound() 的 HTTP 状态恒 200** — 全局 `app/loading.tsx` 让 Next 先以 200 flush loading shell，async RSC 里再调 `notFound()` 只能换出 404 UI、改不了状态码。全站既有行为（`/fortune/[date]`、`/s/[n]` 均如此，2026-07-06 分享落地页 e2e 发现）。用户看到的是正常 404 页；只影响爬虫/监控按状态码判断。Fix（若要）：把 loading.tsx 从根下移到需要的子树，或相关路由避开全局 Suspense 边界。
 - [ ] **[工作流提醒] `pnpm test` 会清空 `./dev.db`** — DB 集成测试按设计共享 dev.db 并在 beforeEach truncate（`repository.test.ts:28`、`me/phone/route.test.ts:36`、`token-store.test.ts:27`）。联调/QA 时中途跑全量测试会删掉当前登录用户。只跑目标测试文件或跑完重登。

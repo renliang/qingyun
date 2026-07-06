@@ -30,7 +30,7 @@ pnpm db:migrate    # drizzle-kit + better-sqlite3
 | Container | `qingyun-ai`（`docker compose ... ps`），镜像 `occult-qingyun:latest` |
 | 端口 | `0.0.0.0:3100:3000`（主机 3100→容器 3000；coin 8000、vibe-trading 5899/8899） |
 | 数据卷 | `~/occult/data:/app/data`（uid=1001，host 是 ubuntu uid=1000，必须 `sudo chown -R 1001:1001 ~/occult/data`） |
-| 公网 | http://101.32.221.117:3100 |
+| 公网 | https://demo.aifuturex.com（49.233.35.220 中转反代 → 本机 :3100；IP 直连已 301 到域名，仅 /api/healthz 豁免） |
 
 ### 一行 SSH
 
@@ -60,13 +60,14 @@ curl -sS http://127.0.0.1:3000/api/healthz
 ### 验证 API（外部）
 
 ```bash
-curl -sS http://101.32.221.117:3100/api/healthz
+curl -sS https://demo.aifuturex.com/api/healthz
+# IP 兜底（应 301 到域名）：curl -sSI http://101.32.221.117:3100/ | head -2
 ```
 
 ## 3. 已知坑 / 反复踩
 
 1. **`conversationId: null` 必须用 `.nullish()` 不是 `.optional()`** — 4 个 route schema：`/api/chat`、`/api/divination/{qianwen,bazi,meihua}`。ChatWindow 首次会话显式传 `null`，`.optional()` 只接 string|undefined 会 400。dream 路由是手解析 typeof 的不受影响。
-2. **Cookie secure flag** 走 `lib/auth/cookie-flags.ts` 的 `shouldSecureCookie()`，env `COOKIE_SECURE=false`（线上是 http 直连）。上 https 后删这个 env。
+2. **Cookie secure flag** 走 `lib/auth/cookie-flags.ts` 的 `shouldSecureCookie()`。2026-07 域名收口后 `.env.prod` 已删 `COOKIE_SECURE=false`（prod 默认 secure=true）。**IP 直连 http 下 cookie 种不上是预期行为**，用户访问一律走 https://demo.aifuturex.com。
 3. **腾讯云安全组 :3100** 必须放通入站 TCP `0.0.0.0/0 → 3100`（2026-07-01 从 3000 改到 3100 避让 vibe-trading，SG 需同步开 3100）。出现"内部 healthz 200，外部 timeout 000"就是 SG 没生效（不是 docker / iptables 的问题）。
 4. **AI 网关** 用 `lib/ai/gateway.ts` 抽象，env 优先级 `AI_GATEWAY_* > DEEPSEEK_* > 默认`。线上是火山方舟 ARK：
    - `AI_GATEWAY_BASE_URL=https://ark.cn-beijing.volces.com/api/v3`
@@ -79,7 +80,7 @@ curl -sS http://101.32.221.117:3100/api/healthz
 10. **shadcn Select trigger 关闭时显示 raw value** — 当 SelectItem value（如 `"3"`、`"unknown"`）跟 children 文本（如 `"寅时 (03:00-05:00)"`）不一致，关闭状态会显示 `"3"`、`"unknown"`。修法：trigger 里不用 `<SelectValue>`，自己用 `<span>{computedLabel}</span>` 算文本。见 `components/onboarding/DatePicker.tsx` 的 `hourTriggerLabel`。
 11. **流式输出被 React 18 batching 合到一帧** — `for await` 同 microtask 内多次 `setState(streamingText)` 会合并成一次 commit，UI 上是"5 秒空白后整段砸出"。修法：用 `requestAnimationFrame` 节流，每帧 1 次 setState；finally 时 `cancelAnimationFrame` 防止流式气泡复活。见 `app/chat/_components/ChatWindow.tsx`。
 12. **DatePicker 历法切换** — `calendarType` 不能只塞在 `DatePickerValue` 里，否则 value 为 null 时切换被吃掉。修法：组件内部 `useState<CalendarType>` 维护 `pickedCalendar`，与 value 解耦。
-13. **服务器 ~/occult 不是 git repo，patch 上下文易飘** — 每次 `git apply` 失败时，直接 `scp` 整个文件覆盖更稳：`scp -i $KEY <local-file> ubuntu@43.129.186.82:~/occult/<path>`，再 build --no-cache。
+13. **服务器 ~/occult 不是 git repo，patch 上下文易飘** — 每次 `git apply` 失败时，直接 `scp`/`rsync` 整个文件覆盖更稳：`scp -i /Users/edy/Downloads/renliang.pem <local-file> ubuntu@101.32.221.117:~/occult/<path>`，再 build --no-cache。
 
 ## 4. 文档导航
 
