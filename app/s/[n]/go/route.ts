@@ -1,0 +1,38 @@
+import { NextResponse } from "next/server";
+import { dimOfSlug, slugOfDim } from "@/lib/divination/dim-slug";
+import { logShareCta } from "@/lib/observability/share-metrics";
+
+/**
+ * GET /s/[n]/go?d=<slug> — 落地页 CTA 的 302 分流（spec B4）
+ *
+ * 有 session → /chat?src=share（老用户直接去求签）
+ * 无 session → /onboarding?src=share（新客先建档；apiFetch 401 拦截会弹登录）
+ *
+ * 跳转目标是服务端固定集合，不接受用户传入 URL — 无 open-redirect 面。
+ * 埋点与分流共用一次 cookie 判定（logShareCta 返回登录态）。
+ */
+export const runtime = "nodejs";
+
+export async function GET(
+  req: Request,
+  ctx: { params: Promise<{ n: string }> },
+): Promise<Response> {
+  const { n: rawN } = await ctx.params;
+  const n = Number.parseInt(rawN, 10);
+  if (!Number.isFinite(n) || n < 1 || n > 100) {
+    return NextResponse.json({ error: "not_found" }, { status: 404 });
+  }
+
+  const url = new URL(req.url);
+  // 非法 slug 降级 overall — 与落地页容错一致，保证漏斗两段的 d 字段同源可比
+  const slug = slugOfDim(dimOfSlug(url.searchParams.get("d")));
+
+  const authed = logShareCta({
+    slipNumber: n,
+    dimSlug: slug,
+    cookieHeader: req.headers.get("cookie"),
+  });
+
+  const dest = authed ? "/chat?src=share" : "/onboarding?src=share";
+  return NextResponse.redirect(new URL(dest, url.origin), 302);
+}
