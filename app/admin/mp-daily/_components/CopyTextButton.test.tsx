@@ -3,9 +3,11 @@ import { render, screen, fireEvent, waitFor, act } from "@testing-library/react"
 import { CopyTextButton } from "./CopyTextButton";
 
 const clipboardWriteText = vi.fn();
+const alertMock = vi.fn();
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.stubGlobal("alert", alertMock);
   Object.defineProperty(navigator, "clipboard", {
     value: { writeText: clipboardWriteText },
     configurable: true,
@@ -43,6 +45,36 @@ describe("CopyTextButton", () => {
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "已复制 ✓" })).toBeInTheDocument();
     });
+    expect(alertMock).not.toHaveBeenCalled();
+  });
+
+  it("clipboard 与 execCommand 都失败 → alert 提示手动复制，不显示已复制", async () => {
+    clipboardWriteText.mockRejectedValue(new Error("denied"));
+    document.execCommand = vi.fn(() => false); // 返回 false 的失败形态
+    render(<CopyTextButton text="失败文案" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "复制文案" }));
+
+    await waitFor(() => {
+      expect(alertMock).toHaveBeenCalledWith("复制失败，请手动全选文案复制");
+    });
+    expect(screen.getByRole("button", { name: "复制文案" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "已复制 ✓" })).not.toBeInTheDocument();
+  });
+
+  it("execCommand 抛错 → alert 提示手动复制，无 unhandled rejection", async () => {
+    clipboardWriteText.mockRejectedValue(new Error("denied"));
+    document.execCommand = vi.fn(() => {
+      throw new Error("unsupported");
+    });
+    render(<CopyTextButton text="抛错文案" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "复制文案" }));
+
+    await waitFor(() => {
+      expect(alertMock).toHaveBeenCalledWith("复制失败，请手动全选文案复制");
+    });
+    expect(screen.getByRole("button", { name: "复制文案" })).toBeInTheDocument();
   });
 
   it("2 秒后按钮文案还原为 复制文案", async () => {

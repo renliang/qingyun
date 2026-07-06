@@ -66,14 +66,19 @@ export async function generateDailyArticle(date: string, opts: GenerateOpts = {}
     console.error(`[mp-daily] data/mp 目录创建失败 date=${date}，两张图都会落空`, e);
   }
 
+  // 两张卡共用的输入字段（横版在此基础上多一个 shareUrl）
+  const cardBase = {
+    date, ganzhi: content.ganzhi,
+    colorName: content.attributes.color.name, colorHex: content.attributes.color.hex,
+    direction: content.attributes.direction, luckyNumber: content.attributes.number,
+    hourLabel: `${content.attributes.hour.branch}时 ${content.attributes.hour.range}`,
+  };
+
   let cardPath = "";
   try {
     const render = opts.renderCard ?? renderMpCardToBuffer;
     const buf = await render({
-      date, ganzhi: content.ganzhi,
-      colorName: content.attributes.color.name, colorHex: content.attributes.color.hex,
-      direction: content.attributes.direction, luckyNumber: content.attributes.number,
-      hourLabel: `${content.attributes.hour.branch}时 ${content.attributes.hour.range}`,
+      ...cardBase,
       shareUrl: `${process.env.PUBLIC_BASE_URL ?? "https://demo.aifuturex.com"}?src=mp`,
     });
     const rel = `data/mp/${date}.png`;
@@ -88,12 +93,7 @@ export async function generateDailyArticle(date: string, opts: GenerateOpts = {}
   let xhsPath = "";
   try {
     const renderXhs = opts.renderXhsCard ?? renderXhsCardToBuffer;
-    const xbuf = await renderXhs({
-      date, ganzhi: content.ganzhi,
-      colorName: content.attributes.color.name, colorHex: content.attributes.color.hex,
-      direction: content.attributes.direction, luckyNumber: content.attributes.number,
-      hourLabel: `${content.attributes.hour.branch}时 ${content.attributes.hour.range}`,
-    });
+    const xbuf = await renderXhs(cardBase);
     const xrel = `data/mp/${date}-xhs.png`;
     await fs.writeFile(path.join(process.cwd(), xrel), xbuf);
     xhsPath = xrel;
