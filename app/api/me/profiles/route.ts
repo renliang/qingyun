@@ -58,8 +58,9 @@ export async function POST(req: Request): Promise<Response> {
       );
     }
     const created = await createProfile(userId, parsed.data);
-    if (new URL(req.url).searchParams.get("src") === "share") {
-      logShareConvert("create");
+    const src = new URL(req.url).searchParams.get("src");
+    if (src === "share" || src === "mp") {
+      logShareConvert("create", src);
     }
     return NextResponse.json({ data: created }, { status: 201 });
   } catch (e) {

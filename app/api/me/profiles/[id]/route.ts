@@ -62,8 +62,9 @@ export async function PUT(
       );
     }
     const updated = await updateProfile(userId, id, parsed.data);
-    if (new URL(req.url).searchParams.get("src") === "share") {
-      logShareConvert("update");
+    const src = new URL(req.url).searchParams.get("src");
+    if (src === "share" || src === "mp") {
+      logShareConvert("update", src);
     }
     return NextResponse.json({ data: updated });
   } catch (e) {
