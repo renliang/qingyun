@@ -115,3 +115,14 @@
 1. **Task 层**：token 换值 → 首页 hero → 逐页走查修补 → manifest/meta → 回归。
 2. 部署随下一次全量 rsync + `--no-cache` 重建（与 mp-daily/更名一批上线；`.env.prod` 的 `NEXT_PUBLIC_APP_NAME=问山` 同批改）。
 3. 下期候选：canvas 物料夜山版、admin-app 夜山实现、双主题（如有用户诉求）。
+
+## 实现偏差记录（2026-07-07 实现时）
+
+1. **BottomNav 维持 3 tab**（今日/问山/我的），spec §4.1 的「运势」独立 tab 涉及信息架构变更，本期不做——fortune 仍由首页卡片进入。
+2. **WatercolorDot 保留组件与 prop 名**，色板从粉紫水彩改为夜山光晕（金/粉/青低透明），调用方零改动。
+3. **`.dark` 块标注保留而非删除**——shadcn ui 组件（button/input/textarea/select）内有 `dark:` 前缀类，删块有风险；已加注释声明夜山是唯一主题。
+4. **--color-ink-ghost 提亮为 #86A19F**（spec 定的 #5E7775 对比度不达标，on #1A3540 仅 2.69:1，调整后 4.68:1 过 AA）。
+5. **hero 图按机器实测选定**：hero-1 = Pexels #1366919（黄昏雪峰），hero-2 = Pexels #933054（暮光山影）；渐变终点用 var(--color-night-bg) 而非硬编码。
+6. **hover 提亮色 #1F3D49 暂为硬编码**（3 处，无对应 token）——下期若继续扩展深色组件建议收敛为 --color-night-hover token。
+7. **仪式卡外阴影统一 rgba(0,0,0,0.45) 浮纸投影**；SlipResultCard/MeihuaResultCard 内部五行签级配色（含粉色系）判定为仪式内部资产保留。
+8. **顺手修复**：更名遗漏的拆字残留（「轻 运 分 数」→「今 日 运 势」、「轻 运 解 读」→「问 山 解 读」）、chat 页头「AI 问答」→「问山」、schema.test 与 cron 补跑撞车的测试隔离 bug。
