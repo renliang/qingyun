@@ -173,4 +173,26 @@ describe("mp_articles", () => {
     ).toThrow();
     db.delete(mpArticles).where(eq(mpArticles.date, TEST_DATE)).run();
   });
+
+  it("mp_articles.video_path 默认空串，可写入路径", () => {
+    const db = getDb();
+    db.delete(mpArticles).where(eq(mpArticles.date, TEST_DATE)).run();
+    db.insert(mpArticles)
+      .values({
+        date: TEST_DATE,
+        content_html: "<p>x</p>",
+        ai_text: "x",
+        card_image_path: "",
+      })
+      .run();
+    const [row] = db.select().from(mpArticles).where(eq(mpArticles.date, TEST_DATE)).all();
+    expect(row.video_path).toBe("");
+    db.update(mpArticles)
+      .set({ video_path: `data/videos/${TEST_DATE}.mp4` })
+      .where(eq(mpArticles.date, TEST_DATE))
+      .run();
+    const [row2] = db.select().from(mpArticles).where(eq(mpArticles.date, TEST_DATE)).all();
+    expect(row2.video_path).toBe(`data/videos/${TEST_DATE}.mp4`);
+    db.delete(mpArticles).where(eq(mpArticles.date, TEST_DATE)).run();
+  });
 });

@@ -1,0 +1,1 @@
+ALTER TABLE `mp_articles` ADD `video_path` text DEFAULT '' NOT NULL;

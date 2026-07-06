@@ -320,6 +320,8 @@ export const mpArticles = sqliteTable("mp_articles", {
   xhs_text: text("xhs_text").notNull().default(""),
   /** 小红书竖图 data/mp/{date}-xhs.png；空串 = 未生成/失败 */
   xhs_image_path: text("xhs_image_path").notNull().default(""),
+  /** 日运视频 data/videos/{date}.mp4；空串 = 未生成/失败（spec daily-video-p2 §3） */
+  video_path: text("video_path").notNull().default(""),
   created_at: tsNow("created_at"),
 });
 
