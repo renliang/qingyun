@@ -44,7 +44,7 @@ export function ScoreRing({
           right: strokeWidth + 4,
           bottom: strokeWidth + 4,
           background:
-            "radial-gradient(circle at 50% 60%, rgba(240,184,200,0.18) 0%, rgba(201,161,217,0.10) 50%, transparent 80%)",
+            "radial-gradient(circle at 50% 60%, rgba(216,192,141,0.16) 0%, rgba(216,192,141,0.08) 50%, transparent 80%)",
           borderRadius: "50%",
           filter: "blur(2px)",
         }}
@@ -53,8 +53,8 @@ export function ScoreRing({
       <svg width={size} height={size} className="-rotate-90">
         <defs>
           <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#F0B8C8" />
-            <stop offset="100%" stopColor="#C9A1D9" />
+            <stop offset="0%" stopColor="#D8C08D" />
+            <stop offset="100%" stopColor="#EAD9AE" />
           </linearGradient>
         </defs>
         <circle
@@ -62,7 +62,7 @@ export function ScoreRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="rgba(196, 186, 221, 0.3)"
+          stroke="var(--color-night-panel-2)"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -111,7 +111,7 @@ export function ScoreRing({
 
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span
-          className="num-mono font-[family-name:var(--font-serif)] text-[var(--color-ink-plum)]"
+          className="num-mono font-[family-name:var(--font-serif)] text-[var(--color-night-gold)]"
           style={{ fontSize: size * 0.32, lineHeight: 1 }}
         >
           {score}

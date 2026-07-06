@@ -43,7 +43,7 @@ export function FortuneSummaryCard({
 
       <Link
         href={`/fortune/${date}`}
-        className="flex h-11 items-center justify-center rounded-full bg-gradient-to-r from-[#F0B8C8]/40 to-[#C9A1D9]/40 font-[family-name:var(--font-serif)] text-[13px] tracking-ritual text-[var(--color-accent-plum)] transition hover:from-[#F0B8C8]/60 hover:to-[#C9A1D9]/60"
+        className="flex h-11 items-center justify-center rounded-full border border-[rgba(237,244,243,0.22)] font-[family-name:var(--font-serif)] text-[13px] tracking-ritual text-[var(--color-ink-plum)] transition hover:bg-[var(--color-night-panel-2)]"
         data-testid="fortune-detail-link"
       >
         查 看 运 势 详 情 <span className="ml-1.5">→</span>

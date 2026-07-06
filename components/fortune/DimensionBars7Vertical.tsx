@@ -25,11 +25,11 @@ export function DimensionBars7Vertical({
         return (
           <div key={dim} className="flex flex-col items-center gap-1">
             <div
-              className={`relative ${barWidthClass} overflow-hidden rounded-full bg-[var(--color-accent-lavender)]/22`}
+              className={`relative ${barWidthClass} overflow-hidden rounded-full bg-[var(--color-night-panel-2)]`}
               style={{ height: barHeight }}
             >
               <div
-                className="absolute bottom-0 left-0 right-0 rounded-full bg-gradient-to-t from-[#C9A1D9] to-[#F0B8C8] transition-[height] duration-500"
+                className="absolute bottom-0 left-0 right-0 rounded-full bg-gradient-to-t from-[var(--color-night-gold)] to-[#EAD9AE] transition-[height] duration-500"
                 style={{ height: `${v}%` }}
                 data-testid={`bar-v-${dim}`}
               />

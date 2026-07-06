@@ -69,7 +69,7 @@ function CompactLauncherCard({ def }: { def: LauncherDef }) {
       className="group block transition active:scale-[0.985]"
       data-testid={`launcher-${def.intent}`}
     >
-      <GlassCard className="space-y-2 p-4">
+      <GlassCard className="space-y-2 p-4 transition-colors group-hover:bg-[#1F3D49]">
         <div className="flex items-start justify-between gap-2">
           <span className="flex items-center gap-1.5">
             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[var(--color-accent-lavender)]/25 to-[var(--color-accent-plum)]/15 text-[var(--color-ink-plum)]">
@@ -94,7 +94,7 @@ function WideLauncherCard({ def }: { def: LauncherDef }) {
       className="group block transition active:scale-[0.99]"
       data-testid={`launcher-${def.intent}`}
     >
-      <GlassCard className="flex items-center gap-3 p-4">
+      <GlassCard className="flex items-center gap-3 p-4 transition-colors group-hover:bg-[#1F3D49]">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[var(--color-accent-lavender)]/25 to-[var(--color-accent-plum)]/15 text-[var(--color-ink-plum)]">
           <FunctionIcon name={def.icon} size={18} />
         </span>

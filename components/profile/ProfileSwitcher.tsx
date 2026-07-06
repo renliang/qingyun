@@ -83,9 +83,9 @@ export function ProfileSwitcher({
         type="button"
         onClick={() => setOpen(true)}
         className={cn(
-          "inline-flex items-center gap-1.5 rounded-full bg-white/40 px-3 py-1 text-[12px] tracking-ritual text-[var(--color-ink-plum)] shadow-[0_1px_4px_rgba(160,140,210,0.15)]",
-          "border border-[var(--color-accent-lavender)]/30 backdrop-blur-sm",
-          "transition-colors hover:bg-white/60",
+          "inline-flex items-center gap-1.5 rounded-full bg-[var(--color-night-panel-2)] px-3 py-1 text-[12px] tracking-ritual text-[var(--color-ink-plum)] shadow-[0_1px_4px_rgba(0,0,0,0.4)]",
+          "border border-[var(--color-night-line)] backdrop-blur-sm",
+          "transition-colors hover:bg-[#1F3D49]",
           className,
         )}
         data-testid="profile-switcher-trigger"
@@ -102,7 +102,7 @@ export function ProfileSwitcher({
           data-testid="profile-switcher-backdrop"
         >
           <div
-            className="w-full max-w-md rounded-t-[24px] bg-white/95 p-5 backdrop-blur-md"
+            className="w-full max-w-md rounded-t-[24px] bg-[var(--color-paper-warm)] p-5 backdrop-blur-md"
             onClick={(e) => e.stopPropagation()}
             data-testid="profile-switcher-sheet"
           >
@@ -126,8 +126,8 @@ export function ProfileSwitcher({
                       className={cn(
                         "flex w-full items-center gap-3 rounded-[14px] px-3 py-3 text-left transition-colors",
                         isCurrent
-                          ? "bg-[var(--color-accent-lavender)]/20"
-                          : "bg-white/40 hover:bg-white/70",
+                          ? "bg-[var(--color-night-panel-2)]"
+                          : "bg-transparent hover:bg-[var(--color-night-panel-2)]/60",
                       )}
                       data-testid={`profile-switcher-item-${p.id}`}
                     >
