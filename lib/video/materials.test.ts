@@ -24,6 +24,21 @@ describe("listMaterials", () => {
       "/MoneyPrinterTurbo/storage/local_videos/mist_01.mp4",
     ]);
   });
+  it("大写 .MP4 被收录，映射结果保留原文件名大小写", async () => {
+    await fs.writeFile(path.join(dir, "CLOUD_03.MP4"), "");
+    await fs.writeFile(path.join(dir, "mist_01.mp4"), "");
+    expect(await listMaterials()).toEqual([
+      "/MoneyPrinterTurbo/storage/local_videos/CLOUD_03.MP4",
+      "/MoneyPrinterTurbo/storage/local_videos/mist_01.mp4",
+    ]);
+  });
+  it("名字以 .mp4 结尾的子目录被排除", async () => {
+    await fs.mkdir(path.join(dir, "fake_dir.mp4"));
+    await fs.writeFile(path.join(dir, "mist_01.mp4"), "");
+    expect(await listMaterials()).toEqual([
+      "/MoneyPrinterTurbo/storage/local_videos/mist_01.mp4",
+    ]);
+  });
   it("目录为空 → throw", async () => {
     await expect(listMaterials()).rejects.toThrow(/素材/);
   });

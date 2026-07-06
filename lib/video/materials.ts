@@ -14,8 +14,12 @@ const DEFAULT_DIR = "/app/mpt-materials";
 
 export async function listMaterials(): Promise<string[]> {
   const dir = process.env.MPT_MATERIALS_DIR ?? DEFAULT_DIR;
-  const names = await fs.readdir(dir); // 目录缺失自然 throw ENOENT
-  const mp4s = names.filter((n) => n.endsWith(".mp4")).sort();
+  const entries = await fs.readdir(dir, { withFileTypes: true }); // 目录缺失自然 throw ENOENT
+  // 仅收录常规文件（子目录/软链排除；不支持软链，isFile 对软链返回 false 即预期），扩展名大小写不敏感
+  const mp4s = entries
+    .filter((e) => e.isFile() && e.name.toLowerCase().endsWith(".mp4"))
+    .map((e) => e.name)
+    .sort();
   if (mp4s.length === 0) throw new Error(`素材目录为空：${dir}（检查 compose 只读挂载）`);
   return mp4s.map((n) => `${MPT_CONTAINER_PREFIX}/${n}`);
 }
