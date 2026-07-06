@@ -120,3 +120,9 @@ generateDailyArticle(date)
 沿用 console 行埋点：`[mp-daily] generate date=... degraded=... ms=...`、`[mp-daily] regenerate ...`。导流效果看 `?src=mp`，复用分享回流的 convert 埋点链路，需两处小改：
 1. `Step3Confirm` 的 src 透传（现在从 `window.location.search` 读并拼到 POST/PUT URL）确认对 `src=mp` 同样生效——若实现里写死了 `share` 则放宽为透传任意 src 白名单值；
 2. `/api/me/profiles`（POST 与 `[id]` PUT）目前判定 `src === "share"` 才记 convert，放宽为 `src ∈ {"share","mp"}`，日志行带上 src 值以便分渠道 grep。
+
+## 实现偏差记录（2026-07-06 合并时）
+
+1. **公众号卡片图实现为横版 900×500 右侧 QR**，spec §2 原写「竖版 PNG…底部 QR」。设计阶段即改：公众号图文正文是横向排版容器，横版卡片更适合直接当文章内插图（竖版会被压得很窄），QR 挪到右侧留出左侧文案区。小红书素材（§9）仍按 spec 走竖版 1242×1656、不烧 QR。
+2. **admin 页 7 天历史为日期列表，无点开查看**（descope，非本期范围）。需要看某天历史文章内容，当前只能带 `date` 参数调 `POST /api/admin/mp-daily/regenerate` 重生成后在页面查看当日文章；补「点开查看历史文章详情」列入下期候选。
+3. **归因入口 src 透传经首页白名单收口**：公众号/小红书流量落地 `https://demo.aifuturex.com?src=mp`（或分享回流 `?src=mp`/`?src=share`），首页 `app/page.tsx` 是落地后的第一站——之前只有 `Step3Confirm` 和 `/api/me/profiles*` 做了白名单判断，首页两处 onboarding 跳转（未建档 `redirect`、占位档「继续完善信息」`Link`）漏了透传，src 在此断链。修复：抽出 `lib/observability/src-param.ts` 的 `srcQueryString()` 纯函数作为白名单单一来源，首页读 Next.js `searchParams` 后拼进两个 onboarding 目标，`Step3Confirm` 同步换成调用同一函数（原地重复的白名单判断收敛为一处）。
