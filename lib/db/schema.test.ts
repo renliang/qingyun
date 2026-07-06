@@ -142,30 +142,35 @@ describe("V2.0 schema", () => {
 });
 
 describe("mp_articles", () => {
+  // 用远古日期防撞车：dev server 与测试共用一个库时，cron 启动补跑会写入
+  // "今天" 的行，硬编码当天日期会 UNIQUE 冲突（2026-07-07 实测踩过）。
+  const TEST_DATE = "1999-01-01";
+
   it("date 为主键，degraded 默认 0", () => {
     const db = getDb();
+    db.delete(mpArticles).where(eq(mpArticles.date, TEST_DATE)).run();
     db.insert(mpArticles)
       .values({
-        date: "2026-07-07",
+        date: TEST_DATE,
         content_html: "<section>hi</section>",
         ai_text: "解读",
-        card_image_path: "data/mp/2026-07-07.png",
+        card_image_path: `data/mp/${TEST_DATE}.png`,
       })
       .run();
-    const [row] = db.select().from(mpArticles).where(eq(mpArticles.date, "2026-07-07")).all();
+    const [row] = db.select().from(mpArticles).where(eq(mpArticles.date, TEST_DATE)).all();
     expect(row.degraded).toBe(false);
     // date PK：重复插入应冲突
     expect(() =>
       db
         .insert(mpArticles)
         .values({
-          date: "2026-07-07",
+          date: TEST_DATE,
           content_html: "x",
           ai_text: "y",
           card_image_path: "",
         })
         .run(),
     ).toThrow();
-    db.delete(mpArticles).where(eq(mpArticles.date, "2026-07-07")).run();
+    db.delete(mpArticles).where(eq(mpArticles.date, TEST_DATE)).run();
   });
 });
