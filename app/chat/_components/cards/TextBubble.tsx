@@ -89,7 +89,7 @@ function UserAvatar({ url, nickname }: { url: string | null; nickname: string })
   );
 }
 
-/** 轻运 brand 头像（assistant 气泡左侧） */
+/** 问山 brand 头像（assistant 气泡左侧） */
 function AssistantAvatar() {
   return (
     <div

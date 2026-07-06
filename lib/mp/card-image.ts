@@ -86,7 +86,7 @@ export async function renderMpCardToBuffer(input: MpCardInput): Promise<Buffer> 
   ctx.font = `22px ${FONT_FALLBACK_STACK}`;
   ctx.fillStyle = "rgba(160, 130, 195, 0.95)";
   ctx.textAlign = "center";
-  ctx.fillText("扫码测你的轻运", W - 160, H - 70);
+  ctx.fillText("扫码测今日运势", W - 160, H - 70);
 
   return Buffer.from(canvas.toBuffer("image/png"));
 }
@@ -133,9 +133,9 @@ export async function renderXhsCardToBuffer(input: XhsCardInput): Promise<Buffer
 
   ctx.font = `40px ${FONT_FALLBACK_STACK}`;
   ctx.fillStyle = "rgba(160, 130, 195, 0.95)";
-  ctx.fillText("每日一签，测你的今日轻运", W / 2, 1440);
+  ctx.fillText("每日一签，测你的今日运势", W / 2, 1440);
   ctx.font = `34px ${FONT_FALLBACK_STACK}`;
-  ctx.fillText("轻运｜demo.aifuturex.com", W / 2, 1540);
+  ctx.fillText("问山｜demo.aifuturex.com", W / 2, 1540);
 
   return canvas.toBuffer("image/png");
 }

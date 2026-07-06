@@ -19,7 +19,7 @@ interface SlipImageRitualOverlayProps {
  * - 木纹背景（CSS gradient + repeating-linear-gradient 自画，不下载图）
  * - 顶部「第 N 签 · 等级」书法字红朱
  * - 中央放 PNG 大图（zoom-fit max 90vh）
- * - 左下角红朱印章方框（"轻运" 落款）
+ * - 左下角红朱印章方框（"问山" 落款）
  * - 右下角 ✕ 关闭
  * - ESC + 点击背景关闭
  *

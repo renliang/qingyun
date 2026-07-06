@@ -1,4 +1,4 @@
-# 轻运 AI（occult） — 工程入口
+# 问山（occult，曾用名「轻运 AI」，2026-07-06 更名） — 工程入口
 
 > 给未来 Claude session 看：本仓库的运行/部署/排错的"立刻能用"的关键信息。
 > 详细设计在 `docs/superpowers/specs|plans/`，本文只放上手就用的事实。

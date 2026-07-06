@@ -105,7 +105,7 @@ describe("SlipReportCard (M2.12)", () => {
     expect(card.style.background).toContain("rgb(255, 248, 232)");
   });
 
-  it("右下角红朱方框印章（落款 轻运）", () => {
+  it("右下角红朱方框印章（落款 问山）", () => {
     render(<SlipReportCard {...baseProps} />);
     const seal = screen.getByTestId("report-seal");
     expect(seal).toHaveTextContent("轻");

@@ -158,7 +158,7 @@ describe("SlipImageRitualOverlay (M4.22)", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("红朱方框印章渲染 — 落款 轻运", () => {
+  it("红朱方框印章渲染 — 落款 问山", () => {
     render(
       <SlipImageRitualOverlay
         open

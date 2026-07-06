@@ -9,8 +9,8 @@ import type { MetadataRoute } from "next";
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "轻运 AI",
-    short_name: "轻运",
+    name: "问山",
+    short_name: "问山",
     description: "AI 占卜与每日运势 · 1 人 5 周 MVP",
     start_url: "/",
     display: "standalone",

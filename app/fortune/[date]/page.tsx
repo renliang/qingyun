@@ -18,7 +18,7 @@ import {
 /**
  * /fortune/[date] — 参考"轻运阁"运势详情：
  *   ← 运势详情 / 头像+昵称+日周月切换 / 7 天 strip / 大字分数 / 7 维垂直柱 /
- *   narrative / 8 lucky / 顶级深入追问 / 轻运解读 + 7 块（每块独立追问）
+ *   narrative / 8 lucky / 顶级深入追问 / 问山解读 + 7 块（每块独立追问）
  */
 export const dynamic = "force-dynamic";
 

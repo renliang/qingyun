@@ -33,7 +33,7 @@ interface FortuneReadingsBlockProps {
 }
 
 /**
- * "轻运解读" 段：7 维度独立白卡 + 每卡"深入追问 →" 跳 /chat?prefill=
+ * "问山解读" 段：7 维度独立白卡 + 每卡"深入追问 →" 跳 /chat?prefill=
  */
 export function FortuneReadingsBlock({
   date,

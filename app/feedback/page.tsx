@@ -13,7 +13,7 @@ import { GlassCard, Sparkle, Divider } from "@/components/su";
  * V1.1 改为后台接 /api/feedback 表单提交。
  */
 export const metadata = {
-  title: "吐槽反馈 · 轻运 AI",
+  title: "吐槽反馈 · 问山",
 };
 
 const MAIL = "feedback@qingyun-ai.example";
@@ -28,13 +28,13 @@ export default function FeedbackPage() {
             欢迎讲讲哪不对劲 <Sparkle size={11} variant="diamond" />
           </h2>
           <p className="text-xs leading-relaxed text-[var(--color-ink-fade)]">
-            轻运 AI 是 1 人 5 周做出来的 MVP，肯定有不少粗糙地方。
+            问山 是 1 人 5 周做出来的 MVP，肯定有不少粗糙地方。
             <br />
             写一行也算，吐槽不会丢。
           </p>
           <Divider />
           <a
-            href={`mailto:${MAIL}?subject=轻运 AI 反馈`}
+            href={`mailto:${MAIL}?subject=问山 反馈`}
             className="inline-block rounded-[8px] bg-gradient-to-r from-[#F0B8C8] to-[#C9A1D9] px-5 py-2 text-sm tracking-ritual text-white shadow-pill hover:opacity-90"
           >
             写一封邮件 →

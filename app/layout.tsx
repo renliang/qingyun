@@ -34,11 +34,11 @@ const maShanZheng = Ma_Shan_Zheng({
 });
 
 export const metadata: Metadata = {
-  title: "轻运 AI",
+  title: "问山",
   description: "AI 占卜与每日运势 · 1 人 5 周 MVP",
   appleWebApp: {
     capable: true,
-    title: "轻运",
+    title: "问山",
     statusBarStyle: "default",
   },
   icons: {

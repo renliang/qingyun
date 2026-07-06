@@ -34,15 +34,15 @@ export async function generateMetadata({
   searchParams,
 }: PageProps): Promise<Metadata> {
   const n = parseSlipNumber((await params).n);
-  if (n === null) return { title: "轻运 AI" };
+  if (n === null) return { title: "问山" };
   let slip: SlipFull;
   try {
     slip = getSlip(n);
   } catch {
-    return { title: "轻运 AI" };
+    return { title: "问山" };
   }
   const dim = dimOfSlug((await searchParams).d);
-  const title = `第 ${slip.number} 签 · ${slip.level} · ${slip.title} — 轻运 AI`;
+  const title = `第 ${slip.number} 签 · ${slip.level} · ${slip.title} — 问山`;
   const image = `${publicBase()}/api/divination/slip-image/${slip.number}?category=${encodeURIComponent(dim)}`;
   return {
     title,
@@ -95,7 +95,7 @@ export default async function SharedSlipPage({ params, searchParams }: PageProps
         我也求一签 →
       </a>
       <p className="text-xs text-[var(--color-ink-fade)]">
-        轻运 AI · 每日一签 · 生辰定制解读
+        问山 · 每日一签 · 生辰定制解读
       </p>
     </main>
   );

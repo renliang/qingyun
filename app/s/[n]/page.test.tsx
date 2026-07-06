@@ -85,6 +85,6 @@ describe("/s/[n] 签文承接页", () => {
 
   it("generateMetadata：非法 n 不炸，回退站名", async () => {
     const meta = await generateMetadata(props("999"));
-    expect(meta.title).toBe("轻运 AI");
+    expect(meta.title).toBe("问山");
   });
 });

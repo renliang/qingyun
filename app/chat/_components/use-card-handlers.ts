@@ -75,7 +75,7 @@ export function useCardHandlers({
       }
       if (ui === "bazi_focus_picker") {
         if (!convId) {
-          toast.error("会话尚未建立，请先与轻运打个招呼");
+          toast.error("会话尚未建立，请先与问山打个招呼");
           return;
         }
         const focusMsg = messages.find((m) => m.id === msgId);
@@ -106,7 +106,7 @@ export function useCardHandlers({
       }
       if (ui === "profile_picker") {
         if (!convId) {
-          toast.error("会话尚未建立，请先与轻运打个招呼");
+          toast.error("会话尚未建立，请先与问山打个招呼");
           return;
         }
         const msg = messages.find((m) => m.id === msgId);
@@ -142,7 +142,7 @@ export function useCardHandlers({
   const handleCardSubmit = React.useCallback<CardSubmitCallback>(
     async (msgId, ui, values) => {
       if (!convId) {
-        toast.error("会话尚未建立，请先与轻运打个招呼");
+        toast.error("会话尚未建立，请先与问山打个招呼");
         return;
       }
       if (ui === "slip_question_input") {
@@ -208,7 +208,7 @@ export function useCardHandlers({
     async (msgId, ui, action) => {
       if (ui === "slip_image" && action === "explain") {
         if (!convId) {
-          toast.error("会话尚未建立，请先与轻运打个招呼");
+          toast.error("会话尚未建立，请先与问山打个招呼");
           return;
         }
         await postSubAction("/api/divination/qianwen/explain", "解读", {

@@ -22,7 +22,7 @@ export interface SlipRenderInput {
   /** M3.5: 静态解签词（categoryReadings[category]），渲染在签诗下方 */
   dimensionReading?: string;
   /**
-   * A0-T4: 回流入口。传入则在图左下角烧一枚 QR + "扫码测你的轻运" CTA。
+   * A0-T4: 回流入口。传入则在图左下角烧一枚 QR + "扫码测今日运势" CTA。
    * 用 deploy 时稳定的 PUBLIC_BASE_URL（非请求 host），避免把易变 host 烧进
    * immutable 24h 缓存图（见设计 Known Risks「immutable 缓存 vs 烧进图的易变 URL」）。
    */
@@ -181,7 +181,7 @@ async function drawShareQr(
   ctx.textAlign = "left";
   ctx.font = `22px ${FONT_FALLBACK_STACK}`;
   ctx.fillStyle = "rgba(160, 130, 195, 0.9)";
-  ctx.fillText("扫码测你的轻运", tx, y + qrSize / 2 - 2);
+  ctx.fillText("扫码测今日运势", tx, y + qrSize / 2 - 2);
   ctx.font = `16px ${FONT_FALLBACK_STACK}`;
   ctx.fillStyle = "rgba(120, 100, 150, 0.72)";
   ctx.fillText("每日一签", tx, y + qrSize / 2 + 26);

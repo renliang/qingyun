@@ -31,7 +31,7 @@ export function renderArticleHtml(c: ArticleContent): string {
   return [
     `<section style="padding:16px;background:${C_BG};">`,
     `<p style="margin:0 0 4px;text-align:center;font-size:22px;color:${C_INK};">${esc(c.date)} · ${esc(c.ganzhi)}日</p>`,
-    `<p style="margin:0 0 16px;text-align:center;font-size:13px;color:${C_MUTE};">轻运 · 今日运势</p>`,
+    `<p style="margin:0 0 16px;text-align:center;font-size:13px;color:${C_MUTE};">问山 · 今日运势</p>`,
     label("今日宜忌"),
     p(`宜：${esc(c.yi.join("、") || "无")}`),
     p(`忌：${esc(c.ji.join("、") || "无")}`),
