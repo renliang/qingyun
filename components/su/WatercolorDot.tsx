@@ -1,11 +1,11 @@
 import { cn } from "@/lib/utils";
 
 const COLOR_MAP = {
-  lavender: "rgba(201,161,217,0.5)",
-  pink: "rgba(240,184,200,0.5)",
-  blue: "rgba(164,184,232,0.5)",
-  jade: "rgba(191,217,194,0.5)",
-  apricot: "rgba(232,201,164,0.5)",
+  lavender: "rgba(216,192,141,0.10)",
+  pink: "rgba(232,160,180,0.08)",
+  blue: "rgba(143,182,232,0.10)",
+  jade: "rgba(191,217,194,0.08)",
+  apricot: "rgba(232,201,164,0.08)",
 } as const;
 
 export type WatercolorColor = keyof typeof COLOR_MAP;

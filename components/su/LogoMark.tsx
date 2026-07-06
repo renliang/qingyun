@@ -8,7 +8,7 @@ interface LogoMarkProps {
 /**
  * 问山 logo（design prompts §1 home header 第 104 行）
  *
- * 圆环描边 + 中心 ✦，淡紫 #C9A1D9，零外部资源（纯 SVG）。
+ * 圆环描边 + 中心 ✦，夜山金 --color-night-gold（经 --color-accent-lavender 别名），零外部资源（纯 SVG）。
  */
 export function LogoMark({ size = 28, className }: LogoMarkProps) {
   return (

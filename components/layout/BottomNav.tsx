@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 import { Sparkle } from "@/components/su";
 
 const TABS = [
-  { href: "/", key: "home", label: "首页" },
-  { href: "/chat", key: "chat", label: "AI问答" },
+  { href: "/", key: "home", label: "今日" },
+  { href: "/chat", key: "chat", label: "问山" },
   { href: "/me", key: "me", label: "我的" },
 ] as const;
 
@@ -33,7 +33,7 @@ export function BottomNav() {
   const pathname = usePathname();
   if (shouldHideNav(pathname)) return null;
   return (
-    <nav className="glass sticky bottom-0 z-30 flex h-14 border-t border-[var(--color-accent-lavender)]/30">
+    <nav className="glass sticky bottom-0 z-30 flex h-14 border-t border-[var(--color-night-line)]">
       {TABS.map((t) => {
         const active = isActive(pathname, t.href);
         return (
@@ -43,8 +43,8 @@ export function BottomNav() {
             className={cn(
               "relative flex flex-1 flex-col items-center justify-center gap-0.5 transition-colors duration-300 ease-out",
               active
-                ? "text-[var(--color-accent-plum)]"
-                : "text-[var(--color-ink-fade)] hover:text-[var(--color-ink-mist)]",
+                ? "text-[var(--color-night-snow)]"
+                : "text-[var(--color-ink-ghost)] hover:text-[var(--color-ink-fade)]",
             )}
           >
             {active && (

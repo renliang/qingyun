@@ -19,8 +19,8 @@ const RADIUS_CLASS: Record<GlassRadius, string> = {
 };
 
 const SHADOW_CLASS: Record<GlassShadow, string> = {
-  glass: "shadow-[0_8px_24px_rgba(200,170,220,0.15)]",
-  float: "shadow-[0_20px_60px_rgba(200,170,220,0.25)]",
+  glass: "shadow-[0_8px_24px_rgba(18,41,49,0.15)]",
+  float: "shadow-[0_20px_60px_rgba(18,41,49,0.25)]",
   none: "",
 };
 

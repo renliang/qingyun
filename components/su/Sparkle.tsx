@@ -12,7 +12,7 @@ export function Sparkle({ size = 12, className, variant = "diamond" }: SparklePr
       aria-hidden
       className={cn(
         "inline-block select-none opacity-70",
-        "text-[var(--color-accent-lavender)]",
+        "text-[var(--color-night-gold)]",
         className,
       )}
       style={{ fontSize: size, lineHeight: 1 }}
