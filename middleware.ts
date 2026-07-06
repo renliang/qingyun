@@ -17,7 +17,7 @@ import { SESSION_COOKIE_KEY } from "@/lib/auth/session";
  * /api/healthz 豁免 — 探活不该被重定向语义污染。
  * 常量而非 env：middleware 跑在 edge runtime，且这两个值变更频率 = 换机频率。
  */
-const LEGACY_HOSTS = new Set(["101.32.221.117:3100"]);
+const LEGACY_HOSTS = new Set(["101.32.221.117:3100", "140.143.168.131:3100"]);
 const CANONICAL_ORIGIN = "https://demo.aifuturex.com";
 
 const PUBLIC_PREFIXES = [

@@ -14,28 +14,30 @@ pnpm db:migrate    # drizzle-kit + better-sqlite3
 
 `.env.local` 已存在，里面是火山方舟网关 key（`AI_GATEWAY_*`）。**不要**提交。
 
-## 2. 生产服务器（腾讯云，2026-07-01 换机到 coin 邻居机）
+## 2. 生产服务器（腾讯云 Lighthouse 国内机，2026-07-06 从香港迁入）
 
-> 历史：`43.129.186.82`（renliang.pem）→ `192.144.226.27`（renl.pem），均已下线。
-> 现机：**与 coin/vibe-trading 同一台**（hostname `VM-0-16-ubuntu`），occult 主机口 **:3100**（容器内仍 3000），coin 占 8000、vibe-trading 占 5899/8899，不冲突。
-> occult 从零 rsync 上去（2026-07-01），Docker 27.5.1 + compose v2.32.4，`ubuntu` 免 sudo。
+> 历史：`43.129.186.82`（renliang.pem）→ `192.144.226.27`（renl.pem）→ `101.32.221.117`（香港，renliang.pem，与 coin/vibe-trading 同机）——均已退役/待下线。
+> 现机：**腾讯云 Lighthouse 国内机**（hostname `VM-0-6-ubuntu`，2C/1.7G + 2G swap），occult 独占，主机口保留 **:3100**（容器内仍 3000）以免动中转机反代配置。
+> 2026-07-06 迁移：代码 rsync + 老机 `.env.prod`/`data/` 原样搬入（用户数据保留）。Docker 27.5.1 + compose v2.32.4。
 
 | 项 | 值 |
 |---|---|
-| Host | `101.32.221.117` |
+| Host | `140.143.168.131` |
 | User | `ubuntu` |
-| Key | `/Users/edy/Downloads/renliang.pem`（**不是** renl.pem；必须 `chmod 600`） |
-| OS | Ubuntu（hostname `VM-0-16-ubuntu`），Docker 27.5.1 / compose v2.32.4，ubuntu 免 sudo |
+| Key | `/Users/edy/Downloads/renliangbj.pem`（腾讯云密钥对 `skey-rxk612ov`；必须 `chmod 600`） |
+| OS | Ubuntu 24.04（hostname `VM-0-6-ubuntu`），Docker 27.5.1 / compose v2.32.4，ubuntu 已入 docker 组 |
 | Repo dir | `~/occult`（**不是** git repo，rsync 推上去的，`git pull` 不能用，用 rsync 全量同步或 `git apply` 打 patch） |
 | Container | `qingyun-ai`（`docker compose ... ps`），镜像 `occult-qingyun:latest` |
-| 端口 | `0.0.0.0:3100:3000`（主机 3100→容器 3000；coin 8000、vibe-trading 5899/8899） |
-| 数据卷 | `~/occult/data:/app/data`（uid=1001，host 是 ubuntu uid=1000，必须 `sudo chown -R 1001:1001 ~/occult/data`） |
-| 公网 | https://demo.aifuturex.com（49.233.35.220 中转反代 → 本机 :3100；IP 直连已 301 到域名，仅 /api/healthz 豁免） |
+| 端口 | `0.0.0.0:3100:3000`（主机 3100→容器 3000；本机无其他业务） |
+| 数据卷 | `~/occult/data:/app/data`（uid=1001；这台机 uid=1001 恰好是系统自带 `lighthouse` 用户，`ls` 显示 lighthouse 属主即正确） |
+| 公网 | https://demo.aifuturex.com（49.233.35.220 中转反代 → 本机 :3100；IP 直连 301 到域名，仅 /api/healthz 豁免） |
+
+⚠️ Lighthouse 防火墙需放通入站 TCP **3100**（控制台「防火墙」页，非 CVM 安全组）。
 
 ### 一行 SSH
 
 ```bash
-ssh -i /Users/edy/Downloads/renliang.pem -o StrictHostKeyChecking=accept-new ubuntu@101.32.221.117 '<cmd>'
+ssh -i /Users/edy/Downloads/renliangbj.pem -o StrictHostKeyChecking=accept-new ubuntu@140.143.168.131 '<cmd>'
 ```
 
 ### 推改动 + 重建（rsync 全量，最稳）
@@ -43,32 +45,32 @@ ssh -i /Users/edy/Downloads/renliang.pem -o StrictHostKeyChecking=accept-new ubu
 ```bash
 # 在本地（occult repo 根）
 rsync -az --delete \
-  -e "ssh -i /Users/edy/Downloads/renliang.pem" \
+  -e "ssh -i /Users/edy/Downloads/renliangbj.pem" \
   --exclude '.git' --exclude 'node_modules' --exclude '.next' --exclude 'data' \
   --exclude '.env.local' --exclude '.env.prod' --exclude '.turbo' --exclude '.claude' \
-  ./ ubuntu@101.32.221.117:~/occult/
+  ./ ubuntu@140.143.168.131:~/occult/
 
 # 在服务器（.env.prod 已在，改代码不用动它）
-ssh -i /Users/edy/Downloads/renliang.pem ubuntu@101.32.221.117
+ssh -i /Users/edy/Downloads/renliangbj.pem ubuntu@140.143.168.131
 cd ~/occult
 docker compose build --no-cache   # 必须 --no-cache
 docker compose up -d
 docker compose exec qingyun env | grep -c -E '^(WECHAT_|AI_GATEWAY_|SESSION_)'  # 期望 ≥9（防御 #8）
-curl -sS http://127.0.0.1:3000/api/healthz
+curl -sS http://127.0.0.1:3100/api/healthz
 ```
 
 ### 验证 API（外部）
 
 ```bash
 curl -sS https://demo.aifuturex.com/api/healthz
-# IP 兜底（应 301 到域名）：curl -sSI http://101.32.221.117:3100/ | head -2
+# IP 兜底（应 301 到域名）：curl -sSI http://140.143.168.131:3100/ | head -2
 ```
 
 ## 3. 已知坑 / 反复踩
 
 1. **`conversationId: null` 必须用 `.nullish()` 不是 `.optional()`** — 4 个 route schema：`/api/chat`、`/api/divination/{qianwen,bazi,meihua}`。ChatWindow 首次会话显式传 `null`，`.optional()` 只接 string|undefined 会 400。dream 路由是手解析 typeof 的不受影响。
 2. **Cookie secure flag** 走 `lib/auth/cookie-flags.ts` 的 `shouldSecureCookie()`。2026-07 域名收口后 `.env.prod` 已删 `COOKIE_SECURE=false`（prod 默认 secure=true）。**IP 直连 http 下 cookie 种不上是预期行为**，用户访问一律走 https://demo.aifuturex.com。
-3. **腾讯云安全组 :3100** 必须放通入站 TCP `0.0.0.0/0 → 3100`（2026-07-01 从 3000 改到 3100 避让 vibe-trading，SG 需同步开 3100）。出现"内部 healthz 200，外部 timeout 000"就是 SG 没生效（不是 docker / iptables 的问题）。
+3. **腾讯云防火墙/安全组 :3100** 必须放通入站 TCP `0.0.0.0/0 → 3100`。现机是 Lighthouse，走控制台「防火墙」页（不是 CVM 安全组）。出现"内部 healthz 200，外部 timeout 000"就是防火墙没生效（不是 docker / iptables 的问题）。
 4. **AI 网关** 用 `lib/ai/gateway.ts` 抽象，env 优先级 `AI_GATEWAY_* > DEEPSEEK_* > 默认`。线上是火山方舟 ARK：
    - `AI_GATEWAY_BASE_URL=https://ark.cn-beijing.volces.com/api/v3`
    - `AI_GATEWAY_MODEL=deepseek-v4-flash-260425`（火山用裸模型名，无 provider 前缀）
@@ -80,7 +82,7 @@ curl -sS https://demo.aifuturex.com/api/healthz
 10. **shadcn Select trigger 关闭时显示 raw value** — 当 SelectItem value（如 `"3"`、`"unknown"`）跟 children 文本（如 `"寅时 (03:00-05:00)"`）不一致，关闭状态会显示 `"3"`、`"unknown"`。修法：trigger 里不用 `<SelectValue>`，自己用 `<span>{computedLabel}</span>` 算文本。见 `components/onboarding/DatePicker.tsx` 的 `hourTriggerLabel`。
 11. **流式输出被 React 18 batching 合到一帧** — `for await` 同 microtask 内多次 `setState(streamingText)` 会合并成一次 commit，UI 上是"5 秒空白后整段砸出"。修法：用 `requestAnimationFrame` 节流，每帧 1 次 setState；finally 时 `cancelAnimationFrame` 防止流式气泡复活。见 `app/chat/_components/ChatWindow.tsx`。
 12. **DatePicker 历法切换** — `calendarType` 不能只塞在 `DatePickerValue` 里，否则 value 为 null 时切换被吃掉。修法：组件内部 `useState<CalendarType>` 维护 `pickedCalendar`，与 value 解耦。
-13. **服务器 ~/occult 不是 git repo，patch 上下文易飘** — 每次 `git apply` 失败时，直接 `scp`/`rsync` 整个文件覆盖更稳：`scp -i /Users/edy/Downloads/renliang.pem <local-file> ubuntu@101.32.221.117:~/occult/<path>`，再 build --no-cache。
+13. **服务器 ~/occult 不是 git repo，patch 上下文易飘** — 每次 `git apply` 失败时，直接 `scp`/`rsync` 整个文件覆盖更稳：`scp -i /Users/edy/Downloads/renliangbj.pem <local-file> ubuntu@140.143.168.131:~/occult/<path>`，再 build --no-cache。
 14. **反代链后 `url.origin` 不可达，服务端 redirect 必须用相对 Location** — 容器在 域名→中转机→:3100 反代后面，route handler 里 `new URL(req.url).origin` 是 `http://0.0.0.0:3000`，`NextResponse.redirect(new URL(dest, url.origin))` 会把这个不可达地址发给浏览器。修法：`new NextResponse(null, {status:302, headers:{location:"/relative/path"}})`（RFC 7231 允许相对 Location）。见 `app/s/[n]/go/route.ts`。烧进图片/对外的绝对 URL 一律用 `PUBLIC_BASE_URL`，不用请求推导。
 
 ## 4. 文档导航

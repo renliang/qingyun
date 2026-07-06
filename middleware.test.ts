@@ -102,6 +102,14 @@ describe("middleware", () => {
     );
   });
 
+  it("新机 IP host（140.143.168.131:3100）→ 301 到域名同路径", () => {
+    const r = middleware(reqAtHost("140.143.168.131:3100", "/s/7?d=career"));
+    expect(r.status).toBe(301);
+    expect(r.headers.get("location")).toBe(
+      "https://demo.aifuturex.com/s/7?d=career",
+    );
+  });
+
   it("旧 IP host 的 /api/healthz 豁免 301（探活语义）", () => {
     const r = middleware(reqAtHost("101.32.221.117:3100", "/api/healthz"));
     expect(r.headers.get("x-middleware-next")).toBe("1");
