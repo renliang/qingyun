@@ -116,7 +116,7 @@ export function StepShell({
                 type="button"
                 onClick={onNext}
                 disabled={nextDisabled || loading}
-                className="h-12 flex-1 rounded-[14px] bg-gradient-to-r from-[#F0B8C8] to-[#C9A1D9] font-[family-name:var(--font-serif)] text-[15px] tracking-ritual2 text-white shadow-pill hover:opacity-90"
+                className="h-12 flex-1 rounded-[14px] bg-[var(--color-night-cta)] font-[family-name:var(--font-serif)] text-[15px] tracking-ritual2 text-[var(--color-night-cta-text)] shadow-pill hover:opacity-90 disabled:opacity-40"
               >
                 {loading ? "处理中…" : nextLabel}
               </Button>

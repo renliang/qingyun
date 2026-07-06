@@ -27,7 +27,7 @@ export function LoginGate() {
         <Button
           type="button"
           onClick={() => openLoginModal()}
-          className="h-11 w-full bg-gradient-to-r from-[#F0B8C8] to-[#C9A1D9] text-white"
+          className="h-11 w-full bg-[var(--color-night-cta)] text-[var(--color-night-cta-text)]"
         >
           登 录
         </Button>

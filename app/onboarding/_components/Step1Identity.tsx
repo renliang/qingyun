@@ -118,8 +118,8 @@ function GenderTile({
         "h-12 rounded-[8px] border text-sm transition-all duration-300",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-lavender)]",
         active
-          ? "border-transparent bg-gradient-to-br from-[#F0B8C8]/40 to-[#C9A1D9]/40 text-[var(--color-ink-plum)] shadow-pill"
-          : "border-[var(--color-accent-lavender)]/30 bg-white/40 text-[var(--color-ink-mist)] hover:bg-white/60",
+          ? "border-[var(--color-night-gold)] bg-[var(--color-night-gold)]/10 text-[var(--color-night-gold)]"
+          : "border-[var(--color-night-line)] bg-[var(--color-paper)] text-[var(--color-ink-mist)] hover:bg-[var(--color-paper-warm)]",
       )}
     >
       {label}

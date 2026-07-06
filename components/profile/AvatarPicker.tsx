@@ -147,7 +147,7 @@ export function AvatarPicker({
       </button>
 
       <span
-        className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border border-white/60 bg-gradient-to-br from-[#F0B8C8] to-[#C9A1D9] text-white shadow-[0_2px_6px_rgba(160,140,210,0.35)]"
+        className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border border-[var(--color-paper)] bg-[var(--color-night-gold)] text-[var(--color-night-cta-text)] shadow-[0_2px_6px_rgba(0,0,0,0.4)]"
         aria-hidden
       >
         <Camera className="h-3.5 w-3.5" />

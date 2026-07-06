@@ -189,7 +189,7 @@ export function PhoneLoginForm({ redirectTo, onSuccess }: PhoneLoginFormProps) {
         <Button
           type="submit"
           disabled={!phoneValid || !codeValid || verifying}
-          className="h-12 w-full rounded-[14px] bg-gradient-to-r from-[#F0B8C8] to-[#C9A1D9] font-[family-name:var(--font-serif)] text-[15px] tracking-ritual text-white shadow-pill hover:opacity-90 disabled:opacity-50"
+          className="h-12 w-full rounded-[14px] bg-[var(--color-night-cta)] font-[family-name:var(--font-serif)] text-[15px] tracking-ritual text-[var(--color-night-cta-text)] shadow-pill hover:opacity-90 disabled:opacity-40"
           data-testid="login-submit"
         >
           {verifying ? "登录中…" : "登 录"}

@@ -8,7 +8,7 @@ interface StepIndicatorProps {
 
 /**
  * onboarding 顶部进度点 ●●○ — 设计文档 §2 onboarding
- * 已完成/当前用淡紫粉填充，未到的步用空圆 + 雾紫边框。
+ * 已完成/当前用夜山金填充，未到的步用空圆 + ghost 边框。
  */
 export function StepIndicator({ current, total, className }: StepIndicatorProps) {
   return (
@@ -21,7 +21,7 @@ export function StepIndicator({ current, total, className }: StepIndicatorProps)
             className={cn(
               "h-2 w-2 rounded-full transition-all duration-300",
               reached
-                ? "bg-gradient-to-br from-[#F0B8C8] to-[#C9A1D9] shadow-pill"
+                ? "bg-[var(--color-night-gold)] shadow-pill"
                 : "border border-[var(--color-ink-ghost)] bg-transparent",
             )}
           />
