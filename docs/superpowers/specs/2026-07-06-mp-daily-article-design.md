@@ -105,7 +105,17 @@ generateDailyArticle(date)
 - 上线验证：容器日志出现 `[cron] scheduled mp-daily-article`；`/admin/mp-daily` 白名单账号可见当日文章（启动补跑应已生成）；非白名单账号 404；次日 00:30 后确认 cron 行落库。
 - 人工流程（文档写进 admin 页顶部提示）：复制全文 → 公众号后台新建图文 → 粘贴 → 上传卡片图为封面/首图 → 「阅读原文」填 `https://demo.aifuturex.com?src=mp` → 群发。
 
-## 9. 埋点
+## 9. 小红书笔记素材（拉新线，2026-07-06 追加）
+
+跑批在公众号文章之外**同批产出**小红书日更笔记素材（拉新主渠道：品类流量池大、用户画像重合、复用同一内容管线边际成本≈0）：
+
+- **文案** `buildXhsNote(content)`（纯函数）：标题 ≤20 字（含日期+干支+一个 emoji）、正文（AI 解读精简 + 幸运三属性 + 一句互动引导）、固定话题标签组（`#今日运势 #每日黄历 #玄学日常 #幸运色`）。存 `mp_articles.xhs_text`（title/body/tags 拼成一段可直接粘贴的纯文本）。
+- **竖图** 1242×1656（3:4 小红书主流版式）：风格与横版卡一致（米色底/紫墨字/幸运色圆点）。**不烧 QR**——小红书对站外导流审核严，底部只放「轻运 · demo.aifuturex.com」文字水印。存 `data/mp/{date}-xhs.png` → `mp_articles.xhs_image_path`。
+- **降级**：与卡片图同哲学——小红书素材生成失败不阻塞文章，对应字段空串，admin 页隐藏该区块。
+- **admin 页**：新增「小红书」区块——复制文案（纯文本）+ 竖图预览/下载（卡片图 API 加 `?v=xhs` 变体）。
+- **发布**：人工（小红书无个人发布 API），流程提示写进 admin 页。
+
+## 10. 埋点
 
 沿用 console 行埋点：`[mp-daily] generate date=... degraded=... ms=...`、`[mp-daily] regenerate ...`。导流效果看 `?src=mp`，复用分享回流的 convert 埋点链路，需两处小改：
 1. `Step3Confirm` 的 src 透传（现在从 `window.location.search` 读并拼到 POST/PUT URL）确认对 `src=mp` 同样生效——若实现里写死了 `share` 则放宽为透传任意 src 白名单值；

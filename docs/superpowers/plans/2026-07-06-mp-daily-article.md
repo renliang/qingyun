@@ -76,6 +76,10 @@ export const mpArticles = sqliteTable("mp_articles", {
   degraded: integer("degraded", { mode: "boolean" }).notNull().default(false),
   /** 空串 = 卡片图生成失败（不阻塞文章） */
   card_image_path: text("card_image_path").notNull(),
+  /** 小红书笔记文案（title+body+tags 拼好的纯文本）；空串 = 未生成/失败（spec §9） */
+  xhs_text: text("xhs_text").notNull().default(""),
+  /** 小红书竖图 data/mp/{date}-xhs.png；空串 = 未生成/失败 */
+  xhs_image_path: text("xhs_image_path").notNull().default(""),
   created_at: tsNow("created_at"),
 });
 ```
@@ -99,6 +103,8 @@ CREATE TABLE `mp_articles` (
 	`ai_text` text NOT NULL,
 	`degraded` integer DEFAULT false NOT NULL,
 	`card_image_path` text NOT NULL,
+	`xhs_text` text DEFAULT '' NOT NULL,
+	`xhs_image_path` text DEFAULT '' NOT NULL,
 	`created_at` text DEFAULT CURRENT_TIMESTAMP
 );
 ```
@@ -1425,7 +1431,297 @@ git commit -m "feat(mp): convert 埋点放宽 src∈{share,mp} — 公众号导�
 
 ---
 
-### Task 11: env 模板 + 全量回归
+### Task 11: 小红书笔记素材（拉新线，spec §9）
+
+**Files:**
+- Create: `lib/mp/xhs-content.ts`
+- Modify: `lib/mp/card-image.ts`（追加竖版渲染函数）
+- Modify: `lib/mp/generate.ts`（同批产出小红书素材）
+- Modify: `app/api/admin/mp-daily/card/[date]/route.ts`（`?v=xhs` 变体）
+- Modify: `app/admin/mp-daily/page.tsx`（小红书区块）
+- Test: `lib/mp/xhs-content.test.ts`、`lib/mp/card-image.test.ts`（追加）、`lib/mp/generate.test.ts`（追加）
+
+- [ ] **Step 1: 写失败测试** `lib/mp/xhs-content.test.ts`
+
+```ts
+import { describe, expect, it } from "vitest";
+import { buildXhsNote } from "./xhs-content";
+import type { ArticleContent } from "./article-content";
+
+const content: ArticleContent = {
+  date: "2026-07-07",
+  ganzhi: "甲子",
+  yi: ["祭祀"], ji: ["动土"],
+  attributes: {
+    color: { name: "雾烟蓝", hex: "#A4B8E8" }, direction: "正北",
+    hour: { branch: "申", range: "15:00-17:00" }, number: 6,
+    flower: "白茉莉", item: "钥匙扣", accessory: "银饰", food: "汤面",
+  },
+  aiText: "事业：稳步推进手头事项即可。\n财运：适合盘点与记录。\n感情：直接沟通胜过揣摩。",
+  degraded: false,
+};
+
+describe("buildXhsNote", () => {
+  const note = buildXhsNote(content);
+  it("标题 ≤20 字且含日期要素", () => {
+    expect(note.title.length).toBeLessThanOrEqual(20);
+    expect(note.title).toContain("7.7");
+  });
+  it("正文含幸运属性与 AI 要点，无 HTML", () => {
+    expect(note.body).toContain("雾烟蓝");
+    expect(note.body).toContain("事业");
+    expect(note.body).not.toMatch(/<[a-z]/);
+  });
+  it("话题标签固定组", () => {
+    expect(note.tags).toContain("#今日运势");
+    expect(note.tags).toContain("#每日黄历");
+  });
+  it("toPlainText 拼成一段可直接粘贴的文本（标题+正文+标签）", () => {
+    const t = buildXhsNote(content).toPlainText();
+    expect(t.startsWith(note.title)).toBe(true);
+    expect(t).toContain("#今日运势");
+  });
+});
+```
+
+`card-image.test.ts` 追加：
+
+```ts
+it("小红书竖图 1242×1656 PNG > 30KB", async () => {
+  const buf = await renderXhsCardToBuffer({
+    date: "2026-07-07", ganzhi: "甲子",
+    colorName: "雾烟蓝", colorHex: "#A4B8E8",
+    direction: "正北", luckyNumber: 6,
+    hourLabel: "申时 15:00-17:00",
+  });
+  expect(buf.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+  expect(buf.length).toBeGreaterThan(30_000);
+});
+```
+
+`generate.test.ts` 追加：
+
+```ts
+it("同批产出小红书素材：xhs_text 与竖图路径落库", async () => {
+  const r = await generateDailyArticle(TEST_DATE, { ai: okAi });
+  expect(r.created).toBe(true);
+  const [row] = getDb().select().from(mpArticles).where(eq(mpArticles.date, TEST_DATE)).all();
+  expect(row.xhs_text).toContain("#今日运势");
+  expect(row.xhs_image_path).toBe(`data/mp/${TEST_DATE}-xhs.png`);
+});
+
+it("小红书素材生成失败 → 不阻塞文章，字段空串", async () => {
+  const r = await generateDailyArticle(TEST_DATE, {
+    ai: okAi,
+    renderXhsCard: async () => { throw new Error("boom"); },
+  });
+  expect(r.created).toBe(true);
+  const [row] = getDb().select().from(mpArticles).where(eq(mpArticles.date, TEST_DATE)).all();
+  expect(row.xhs_image_path).toBe("");
+  expect(row.xhs_text).not.toBe(""); // 文案是纯函数不会失败，只有图会
+});
+```
+
+- [ ] **Step 2: 跑测试确认失败**
+
+Run: `pnpm vitest run lib/mp/` → FAIL（xhs-content 不存在等）
+
+- [ ] **Step 3: 实现** `lib/mp/xhs-content.ts`
+
+```ts
+import type { ArticleContent } from "./article-content";
+
+/**
+ * 小红书日更笔记文案（spec §9，拉新线）
+ * 纯函数、无 IO、永不失败。不放站外链接/QR —— 小红书审核严，
+ * 导流靠主页简介与图上「轻运 · demo.aifuturex.com」文字水印。
+ */
+
+export interface XhsNote {
+  title: string;
+  body: string;
+  tags: string;
+  /** 标题+正文+标签拼成一段，admin 页一键复制直接粘贴 */
+  toPlainText(): string;
+}
+
+const TAGS = "#今日运势 #每日黄历 #玄学日常 #幸运色";
+
+export function buildXhsNote(c: ArticleContent): XhsNote {
+  const [, m, d] = c.date.split("-").map(Number);
+  const title = `${m}.${d}运势 | ${c.ganzhi}日🔮`;
+  const a = c.attributes;
+  // AI 文案去掉「事业：」式前缀里的换行冗余，保留每行要点
+  const aiLines = c.aiText.split("\n").map((l) => l.trim()).filter(Boolean);
+  const body = [
+    `今日${c.ganzhi}，宜${c.yi.join("、") || "静养"}，忌${c.ji.join("、") || "冒进"}`,
+    ``,
+    `🎨 幸运色 ${a.color.name}`,
+    `🔢 幸运数字 ${a.number} ｜ 🧭 吉方 ${a.direction}`,
+    `⏰ 吉时 ${a.hour.branch}时（${a.hour.range}）`,
+    ``,
+    ...aiLines,
+    ``,
+    `你今天的幸运色对了吗？评论区聊聊👇`,
+  ].join("\n");
+  return {
+    title, body, tags: TAGS,
+    toPlainText() { return `${title}\n\n${body}\n\n${TAGS}`; },
+  };
+}
+```
+
+- [ ] **Step 4: 竖版渲染**（`lib/mp/card-image.ts` 追加，`MpCardInput` 去掉 shareUrl 的子集复用——新增独立 interface 避免破坏既有签名）
+
+```ts
+export type XhsCardInput = Omit<MpCardInput, "shareUrl">;
+
+/** 1242×1656（3:4）小红书竖图：同风格放大排版，无 QR，底部文字水印（spec §9） */
+export async function renderXhsCardToBuffer(input: XhsCardInput): Promise<Buffer> {
+  ensureFont();
+  const W = 1242, H = 1656;
+  const canvas = createCanvas(W, H);
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "#F5EFE6";
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(160, 130, 195, 0.5)";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(48, 48, W - 96, H - 96);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "rgba(160, 130, 195, 0.95)";
+  ctx.font = `44px ${FONT_FALLBACK_STACK}`;
+  ctx.fillText(input.date, W / 2, 220);
+  ctx.fillStyle = "#3a2a4a";
+  ctx.font = `120px ${FONT_FALLBACK_STACK}`;
+  ctx.fillText(`${input.ganzhi}日`, W / 2, 420);
+
+  // 幸运色大圆 + 属性三行
+  ctx.fillStyle = input.colorHex;
+  ctx.beginPath();
+  ctx.arc(W / 2, 640, 56, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#3a2a4a";
+  ctx.font = `56px ${FONT_FALLBACK_STACK}`;
+  ctx.fillText(`幸运色 ${input.colorName}`, W / 2, 800);
+  ctx.fillText(`幸运数字 ${input.luckyNumber} · 吉方 ${input.direction}`, W / 2, 900);
+  ctx.fillText(`吉时 ${input.hourLabel}`, W / 2, 1000);
+
+  ctx.font = `40px ${FONT_FALLBACK_STACK}`;
+  ctx.fillStyle = "rgba(160, 130, 195, 0.95)";
+  ctx.fillText("每日一签，测你的今日轻运", W / 2, 1440);
+  ctx.font = `34px ${FONT_FALLBACK_STACK}`;
+  ctx.fillText("轻运 · demo.aifuturex.com", W / 2, 1540);
+
+  return canvas.toBuffer("image/png");
+}
+```
+
+（分隔点 `·` 在 fallback stack 下由系统字体兜底，容器内若无兜底字体会成方块——与横版卡同款风险；实现时若测试环境可见方块，改用 Task 5 参考的 `drawDot` 画点手法。）
+
+- [ ] **Step 5: generate 编排接入**（`lib/mp/generate.ts`）
+
+`GenerateOpts` 加 `renderXhsCard?: typeof renderXhsCardToBuffer;`。在卡片图 try/catch 块之后追加：
+
+```ts
+  // 小红书素材（spec §9）：文案纯函数必成；竖图失败不阻塞
+  const xhsText = buildXhsNote(content).toPlainText();
+  let xhsPath = "";
+  try {
+    const renderXhs = opts.renderXhsCard ?? renderXhsCardToBuffer;
+    const xbuf = await renderXhs({
+      date, ganzhi: content.ganzhi,
+      colorName: content.attributes.color.name, colorHex: content.attributes.color.hex,
+      direction: content.attributes.direction, luckyNumber: content.attributes.number,
+      hourLabel: `${content.attributes.hour.branch}时 ${content.attributes.hour.range}`,
+    });
+    const xrel = `data/mp/${date}-xhs.png`;
+    await fs.writeFile(path.join(process.cwd(), xrel), xbuf);
+    xhsPath = xrel;
+  } catch (e) {
+    console.error("[mp-daily] 小红书竖图生成失败，不阻塞", e);
+  }
+```
+
+insert values / onConflict set 两处补 `xhs_text: xhsText, xhs_image_path: xhsPath`。注意 `fs.mkdir(recursive)` 在横版卡失败的分支里可能没执行过——把 mkdir 提到两个渲染块之前共用。
+
+- [ ] **Step 6: card route 变体**（`card/[date]/route.ts`）
+
+date 校验后：
+
+```ts
+  const variant = new URL(req.url).searchParams.get("v");
+  const file = variant === "xhs" ? `${date}-xhs.png` : `${date}.png`;
+```
+
+`fs.readFile(path.join(process.cwd(), "data/mp", file))`。route 第一个参数从 `_req` 改名 `req`。测试追加一条：`?v=xhs` 且文件不存在 → 404（校验分支走通）。
+
+- [ ] **Step 7: admin 页小红书区块**（`page.tsx` 文章 section 之后）
+
+```tsx
+      {today?.xhs_text ? (
+        <section style={{ marginTop: 24 }}>
+          <h2 style={{ fontSize: 15 }}>小红书素材</h2>
+          <ol style={{ fontSize: 13, color: "#8a7a9a", paddingLeft: 18 }}>
+            <li>复制文案 → 小红书发图文笔记粘贴（首行是标题）</li>
+            <li>下载竖图作为笔记首图</li>
+          </ol>
+          <CopyTextButton text={today.xhs_text} />
+          {today.xhs_image_path ? (
+            <p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/api/admin/mp-daily/card/${today.date}?v=xhs`} alt="小红书竖图" style={{ maxWidth: 320 }} />
+              <a href={`/api/admin/mp-daily/card/${today.date}?v=xhs`} download={`${today.date}-xhs.png`}>下载竖图</a>
+            </p>
+          ) : (
+            <p style={{ color: "#8a7a9a", fontSize: 13 }}>竖图生成失败，可点重新生成重试。</p>
+          )}
+          <pre style={{ whiteSpace: "pre-wrap", border: "1px solid #eee", borderRadius: 8, padding: 8, fontSize: 13 }}>{today.xhs_text}</pre>
+        </section>
+      ) : null}
+```
+
+新建 `_components/CopyTextButton.tsx`（纯文本复制，比富文本版简单）：
+
+```tsx
+"use client";
+
+import { useState } from "react";
+
+export function CopyTextButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+  return <button onClick={copy} style={{ padding: "4px 12px" }}>{copied ? "已复制 ✓" : "复制文案"}</button>;
+}
+```
+
+- [ ] **Step 8: 跑测试通过 + commit**
+
+Run: `pnpm vitest run lib/mp/ app/api/admin/ app/admin/ && pnpm typecheck` → PASS
+
+```bash
+git add lib/mp/ app/api/admin/ app/admin/
+git commit -m "feat(mp): 小红书日更素材 — 笔记文案 + 3:4 竖图 + admin 交付区块"
+```
+
+---
+
+### Task 12: env 模板 + 全量回归
 
 **Files:**
 - Modify: `.env.prod.example`
@@ -1451,7 +1747,7 @@ git commit -m "chore(mp): .env.prod.example 补 ADMIN_PHONES"
 
 ---
 
-### Task 12（部署，人工/主会话执行）
+### Task 13（部署，人工/主会话执行）
 
 不属于 subagent 任务，由主会话按 CLAUDE.md §2 执行：
 
