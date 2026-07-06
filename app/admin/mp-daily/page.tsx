@@ -2,6 +2,7 @@ import { desc } from "drizzle-orm";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUserId } from "@/lib/auth/session";
 import { isAdminUser } from "@/lib/auth/admin";
+import { getDayPillar } from "@/lib/bazi/today";
 import { getDb } from "@/lib/db/client";
 import { mpArticles } from "@/lib/db/schema";
 import { CopyArticleButton } from "./_components/CopyArticleButton";
@@ -25,6 +26,8 @@ export default async function MpDailyPage() {
     .limit(7)
     .all();
   const today = rows[0];
+  // 服务端判定"今天"（UTC+8），跨日边界（cron 前窗口）rows[0] 还是昨天时给补生成入口
+  const todayDate = getDayPillar().date;
 
   return (
     <main style={{ maxWidth: 720, margin: "0 auto", padding: 16 }}>
@@ -34,6 +37,13 @@ export default async function MpDailyPage() {
         <li>下载卡片图，编辑器里上传为首图/封面</li>
         <li>「阅读原文」填 https://demo.aifuturex.com?src=mp → 群发</li>
       </ol>
+
+      {today && today.date !== todayDate ? (
+        <p style={{ background: "#fef3cd", borderRadius: 4, padding: "6px 10px", fontSize: 13 }}>
+          今日（{todayDate}）文章尚未生成，下方展示的是 {today.date} 的文章。
+          <RegenerateButton label="生成今日文章" />
+        </p>
+      ) : null}
 
       {!today ? (
         <p>

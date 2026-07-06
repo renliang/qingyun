@@ -15,19 +15,25 @@ export function CopyArticleButton({ html }: { html: string }) {
         }),
       ]);
     } catch {
-      const el = document.createElement("div");
-      el.innerHTML = html;
-      el.style.position = "fixed";
-      el.style.left = "-9999px";
-      document.body.appendChild(el);
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      const sel = window.getSelection();
-      sel?.removeAllRanges();
-      sel?.addRange(range);
-      document.execCommand("copy");
-      sel?.removeAllRanges();
-      el.remove();
+      // 降级：选区 + execCommand；彻底失败时给出明确反馈，不静默
+      try {
+        const el = document.createElement("div");
+        el.innerHTML = html;
+        el.style.position = "fixed";
+        el.style.left = "-9999px";
+        document.body.appendChild(el);
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+        document.execCommand("copy");
+        sel?.removeAllRanges();
+        el.remove();
+      } catch {
+        alert("复制失败，请手动全选预览区内容复制");
+        return;
+      }
     }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
