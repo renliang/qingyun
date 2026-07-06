@@ -56,7 +56,7 @@
   --color-ink-plum: #EDF4F3;   /* 雪线 · 主文字 */
   --color-ink-mist: #C7D6D4;   /* 雪线降半档 */
   --color-ink-fade: #8FA8A6;   /* 雾 · 次级文字 */
-  --color-ink-ghost: #5E7775;  /* 雾深 · 三级文字 */
+  --color-ink-ghost: #86A19F;  /* 雾深 · 三级文字 */
 
   /* 强调色 → 星光金 */
   --color-accent-lavender: #D8C08D;
@@ -127,7 +127,7 @@
   --shadow-pill: 0 2px 16px rgba(0, 0, 0, 0.4);
   --shadow-float: 0 20px 60px rgba(0, 0, 0, 0.5);
 
-  /* 仙气过渡曲线 */
+  /* 夜山过渡曲线 */
   --ease-suit: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -147,8 +147,8 @@
   --accent: #1A3540;
   --accent-foreground: #D8C08D;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: rgba(237, 244, 243, 0.1);
-  --input: rgba(237, 244, 243, 0.14);
+  --border: rgba(237, 244, 243, 0.16);
+  --input: rgba(237, 244, 243, 0.22);
   --ring: #D8C08D;
   --chart-1: #D8C08D;
   --chart-2: #8FB6E8;
@@ -167,6 +167,8 @@
 }
 
 .dark {
+  /* 夜山是唯一主题（2026-07 改版）；如需恢复明暗切换，重新设计 .dark 块，勿回退 shadcn 默认灰阶 */
+  /* 保留原因：components/ui/{button,input,textarea,select}.tsx 仍带 tailwind dark: 前缀类（无切换机制、当前不生效） */
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
