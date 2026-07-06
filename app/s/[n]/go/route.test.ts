@@ -49,4 +49,9 @@ describe("/s/[n]/go — CTA 302 分流", () => {
     const r = await GET(req("/s/999/go"), ctx("999"));
     expect(r.status).toBe(404);
   });
+
+  it("畸形 n（7abc）→ 404，与落地页口径一致", async () => {
+    const r = await GET(req("/s/7abc/go?d=career"), ctx("7abc"));
+    expect(r.status).toBe(404);
+  });
 });

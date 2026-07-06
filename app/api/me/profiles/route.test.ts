@@ -332,6 +332,29 @@ describe("convert 埋点（spec B5 漏斗末段）", () => {
     info.mockRestore();
   });
 
+  it("POST 不带 ?src=share → 不打 convert 埋点", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.mocked(requireUserId).mockResolvedValue(USER_ID);
+    vi.mocked(createProfile).mockResolvedValue(PROFILE_FIXTURE);
+
+    await POST(
+      new Request("http://localhost:3000/api/me/profiles", {
+        method: "POST",
+        body: JSON.stringify({
+          nickname: "测试",
+          gender: "female",
+          birth_date: "2000-08-08",
+          birth_time: "08:00",
+          birth_place: "上海",
+        }),
+      }),
+    );
+    expect(info).not.toHaveBeenCalledWith(
+      expect.stringContaining("[slip-share] convert"),
+    );
+    info.mockRestore();
+  });
+
   it("PUT ?src=share 成功 → convert action=update；不带 src 不打", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     vi.mocked(requireUserId).mockResolvedValue(USER_ID);

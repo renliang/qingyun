@@ -5,6 +5,7 @@ import { getSlip, type SlipFull } from "@/lib/divination/slips";
 import { dimOfSlug, slugOfDim } from "@/lib/divination/dim-slug";
 import { logShareLandingView } from "@/lib/observability/share-metrics";
 import { getEnv } from "@/lib/env";
+import { parseSlipNumber } from "@/lib/divination/slip-param";
 
 /**
  * /s/[n]?d=<slug> — 分享签文承接页（spec B）
@@ -18,12 +19,6 @@ export const runtime = "nodejs";
 interface PageProps {
   params: Promise<{ n: string }>;
   searchParams: Promise<{ d?: string }>;
-}
-
-function parseSlipNumber(raw: string): number | null {
-  if (!/^\d{1,3}$/.test(raw)) return null;
-  const n = Number.parseInt(raw, 10);
-  return n >= 1 && n <= 100 ? n : null;
 }
 
 function publicBase(): string {

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { dimOfSlug, slugOfDim } from "@/lib/divination/dim-slug";
 import { logShareCta } from "@/lib/observability/share-metrics";
+import { parseSlipNumber } from "@/lib/divination/slip-param";
 
 /**
  * GET /s/[n]/go?d=<slug> — 落地页 CTA 的 302 分流（spec B4）
@@ -18,8 +19,8 @@ export async function GET(
   ctx: { params: Promise<{ n: string }> },
 ): Promise<Response> {
   const { n: rawN } = await ctx.params;
-  const n = Number.parseInt(rawN, 10);
-  if (!Number.isFinite(n) || n < 1 || n > 100) {
+  const n = parseSlipNumber(rawN);
+  if (n === null) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
 
