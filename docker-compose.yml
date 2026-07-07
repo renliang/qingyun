@@ -10,6 +10,8 @@ services:
     volumes:
       # SQLite + WAL 文件持久化（容器重建不丢档案/对话历史）
       - ./data:/app/data
+      # MPT 本地素材只读挂载（日运视频 listMaterials 读文件名映射容器路径，spec daily-video-p2 §4.2）
+      - /home/ubuntu/MoneyPrinterTurbo/storage/local_videos:/app/mpt-materials:ro
     env_file:
       - .env.prod
     environment:
