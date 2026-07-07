@@ -30,7 +30,7 @@ pnpm db:migrate    # drizzle-kit + better-sqlite3
 | Container | `qingyun-ai`（`docker compose ... ps`），镜像 `occult-qingyun:latest` |
 | 端口 | `0.0.0.0:3100:3000`（主机 3100→容器 3000；本机无其他业务） |
 | 数据卷 | `~/occult/data:/app/data`（uid=1001；这台机 uid=1001 恰好是系统自带 `lighthouse` 用户，`ls` 显示 lighthouse 属主即正确） |
-| 公网 | https://demo.aifuturex.com（49.233.35.220 中转反代 → 本机 :3100；IP 直连 301 到域名，仅 /api/healthz 豁免） |
+| 公网 | **http://140.143.168.131:3100（主入口，2026-07-07 起）**。域名 demo.aifuturex.com 失效（中转反代链不可用），middleware 域名收口 301 已撤（恢复参考 git 历史 spec A3）；`.env.prod` 已设 `PUBLIC_BASE_URL=http://140.143.168.131:3100` + `COOKIE_SECURE=false`（http 下 cookie 必须非 secure，坑 #2） |
 
 ⚠️ Lighthouse 防火墙需放通入站 TCP **3100**（控制台「防火墙」页，非 CVM 安全组）。
 
@@ -48,6 +48,14 @@ pnpm db:migrate    # drizzle-kit + better-sqlite3
 | 素材 | `storage/local_videos/`（22 条 Pexels 竖屏国风素材）。⚠️ 本地素材**必须**在此目录（MPT 路径白名单），放别处报 "path is outside the allowed directory" |
 | 用法 | `POST 127.0.0.1:8080/api/v1/videos`：`video_script` 传自备口播稿、`video_source:"local"`、`video_materials[].url` 用容器内路径 `/MoneyPrinterTurbo/storage/local_videos/*.mp4`；轮询 `GET /api/v1/tasks/{id}`，产物 `storage/tasks/{id}/final-1.mp4` |
 | 容量 | 52s 竖屏 1080×1920 合成约 **11 分钟**（cpus:1.5），峰值内存 ~1G；storage/ 归 root（容器写入），宿主机操作用 sudo |
+| 组网 | 2026-07-07 起 `api` 容器加入 `occult_default` 外部网络（compose 里 `networks: [default, occult]`），主应用容器内用 `http://moneyprinterturbo-api:8080` 直达；主应用 compose 挂 `~/MoneyPrinterTurbo/storage/local_videos:/app/mpt-materials:ro` |
+
+### 日运视频线（P2，2026-07-07 上线）
+
+- cron：文章 `mp-daily-article` 08:00、视频 `mp-daily-video` 08:30（Asia/Shanghai；env `CRON_DAILY_FORTUNE`/`CRON_DAILY_VIDEO` 可覆盖）。视频**刻意无启动补跑**，漏了去 `/admin/mp-daily` 点「重新生成视频」（202 异步，约 15 分钟）。
+- env：`MPT_API_BASE_URL=http://moneyprinterturbo-api:8080`（不配置=视频线整体关闭）；`DINGTALK_WEBHOOK`/`DINGTALK_SECRET`（**暂空** —— coin 的钉钉凭据只存在于已下线的 101 香港机，需重新创建群机器人后填入并 `docker compose up -d` 重启，无需重建镜像）。
+- 查账：cron_runs 对视频失败恒记 ok（编排永不外抛），**以 `mp_articles.video_path` 或钉钉消息 ✓/✗ 为准**。
+- 素材直链：`/api/mp-assets/{date}?v=card|xhs|video&token=…`（HMAC token，SESSION_SECRET 签发，公开路由）。
 
 ### 一行 SSH
 
