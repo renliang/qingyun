@@ -5,9 +5,11 @@ import { isAdminUser } from "@/lib/auth/admin";
 import { getDayPillar } from "@/lib/bazi/today";
 import { getDb } from "@/lib/db/client";
 import { mpArticles } from "@/lib/db/schema";
+import { assetToken } from "@/lib/mp/asset-token";
 import { CopyArticleButton } from "./_components/CopyArticleButton";
 import { CopyTextButton } from "./_components/CopyTextButton";
 import { RegenerateButton } from "./_components/RegenerateButton";
+import { VideoRegenerateButton } from "./_components/VideoRegenerateButton";
 
 export const dynamic = "force-dynamic";
 
@@ -102,6 +104,40 @@ export default async function MpDailyPage() {
             <p style={{ color: "#8a7a9a", fontSize: 13 }}>竖图生成失败，可点重新生成重试。</p>
           )}
           <pre style={{ whiteSpace: "pre-wrap", border: "1px solid #eee", borderRadius: 8, padding: 8, fontSize: 13 }}>{today.xhs_text}</pre>
+        </section>
+      ) : null}
+
+      {today ? (
+        <section style={{ marginTop: 24 }}>
+          <h2 style={{ fontSize: 15 }}>日运视频</h2>
+          {today.video_path ? (
+            <>
+              <ol style={{ fontSize: 13, color: "#8a7a9a", paddingLeft: 18 }}>
+                <li>下载视频 → 视频号 / 抖音 / 小红书创作者后台上传（自动发布 P3 接入）</li>
+                <li>钉钉群每天 8 点半后也会收到本条素材直链</li>
+              </ol>
+              {/* eslint-disable-next-line jsx-a11y/media-has-caption -- 字幕已烧录进画面 */}
+              <video
+                controls
+                preload="metadata"
+                src={`/api/mp-assets/${today.date}?v=video&token=${assetToken(today.date)}`}
+                style={{ maxWidth: 320 }}
+              />
+              <p>
+                <a
+                  href={`/api/mp-assets/${today.date}?v=video&token=${assetToken(today.date)}`}
+                  download={`${today.date}.mp4`}
+                >
+                  下载视频
+                </a>
+                <VideoRegenerateButton date={today.date} />
+              </p>
+            </>
+          ) : (
+            <p style={{ color: "#8a7a9a", fontSize: 13 }}>
+              今日视频未生成。<VideoRegenerateButton date={today.date} />
+            </p>
+          )}
         </section>
       ) : null}
 
