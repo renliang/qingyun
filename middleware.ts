@@ -25,6 +25,8 @@ const PUBLIC_PREFIXES = [
   "/api/logout",
   // 抽签图 PNG（无 PII，仅吃 n+category，有界不可变缓存）— 分享链路要求未登录可打开
   "/api/divination/slip-image/",
+  // 日运素材（卡片图/竖图/视频）— HMAC token 鉴权在路由内做，钉钉群直链要求未登录可打开
+  "/api/mp-assets/",
 ];
 
 function isPublic(path: string): boolean {

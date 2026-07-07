@@ -104,6 +104,11 @@ describe("middleware", () => {
     expect(r.headers.get("x-middleware-next")).toBe("1");
   });
 
+  it("素材路由 /api/mp-assets/ 未登录放行（token 鉴权在路由内，钉钉直链要求公开）", () => {
+    const r = middleware(req("/api/mp-assets/2026-07-07?v=video&token=abc"));
+    expect(r.headers.get("x-middleware-next")).toBe("1");
+  });
+
   it("域名 host 不重定向（历史入口仍可用）", () => {
     const r = middleware(reqAtHost("demo.aifuturex.com", "/s/7"));
     expect(r.headers.get("x-middleware-next")).toBe("1");
