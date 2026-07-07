@@ -30,6 +30,13 @@ export async function POST(req: Request): Promise<Response> {
       if (typeof body.date !== "string" || !DATE_RE.test(body.date)) {
         return NextResponse.json({ error: "invalid date" }, { status: 400 });
       }
+      // 语义回环校验：格式对但日历非法（如 2026-02-31）也拒掉——
+      // fire-and-forget 后 generateDailyVideo 永不 throw，这里不拦就是静默 202。
+      // T12:00:00+08:00 = 当日 UTC 04:00，toISOString()（UTC）slice(0,10) 仍是同一天，回环成立。
+      const d = new Date(`${body.date}T12:00:00+08:00`);
+      if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== body.date) {
+        return NextResponse.json({ error: "invalid date" }, { status: 400 });
+      }
       date = body.date;
     }
   } catch {

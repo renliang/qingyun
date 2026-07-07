@@ -70,4 +70,11 @@ describe("POST /api/admin/mp-daily/video/regenerate", () => {
     expect((await POST(req({ date: "07/08" }))).status).toBe(400);
     expect(generateDailyVideo).not.toHaveBeenCalled();
   });
+
+  it("过了正则但语义非法的 date（如 2026-02-31）→ 400，不静默 202", async () => {
+    asAdmin();
+    const r = await POST(req({ date: "2026-02-31" }));
+    expect(r.status).toBe(400);
+    expect(generateDailyVideo).not.toHaveBeenCalled();
+  });
 });
