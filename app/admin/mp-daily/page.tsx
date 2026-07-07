@@ -38,7 +38,7 @@ export default async function MpDailyPage() {
       <ol style={{ fontSize: 13, color: "#8a7a9a", paddingLeft: 18, margin: "4px 0 16px" }}>
         <li>点「复制全文」→ 公众号后台新建图文 → 粘贴</li>
         <li>下载卡片图，编辑器里上传为首图/封面</li>
-        <li>「阅读原文」填 https://demo.aifuturex.com?src=mp → 群发</li>
+        <li>「阅读原文」填 http://140.143.168.131:3100?src=mp → 群发</li>
       </ol>
 
       {today && today.date !== todayDate ? (

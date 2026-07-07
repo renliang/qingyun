@@ -24,7 +24,7 @@ interface AssetRow {
 
 /** 组装钉钉 markdown（纯函数）。内部调 assetToken：SESSION_SECRET 缺失会 throw，IO 调用方需兜底。 */
 export function buildDailyAssetsMarkdown(row: AssetRow): { title: string; text: string } {
-  const base = process.env.PUBLIC_BASE_URL ?? "https://demo.aifuturex.com";
+  const base = process.env.PUBLIC_BASE_URL ?? "http://140.143.168.131:3100";
   const t = assetToken(row.date);
   const asset = (v: "card" | "xhs" | "video") => `${base}/api/mp-assets/${row.date}?v=${v}&token=${t}`;
 

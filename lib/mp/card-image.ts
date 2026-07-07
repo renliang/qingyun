@@ -135,7 +135,7 @@ export async function renderXhsCardToBuffer(input: XhsCardInput): Promise<Buffer
   ctx.fillStyle = "rgba(160, 130, 195, 0.95)";
   ctx.fillText("每日一签，测你的今日运势", W / 2, 1440);
   ctx.font = `34px ${FONT_FALLBACK_STACK}`;
-  ctx.fillText("问山｜demo.aifuturex.com", W / 2, 1540);
+  ctx.fillText("问山｜140.143.168.131:3100", W / 2, 1540);
 
   return canvas.toBuffer("image/png");
 }

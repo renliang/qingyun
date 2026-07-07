@@ -3,7 +3,7 @@ import type { ArticleContent } from "./article-content";
 /**
  * 小红书日更笔记文案（spec §9，拉新线）
  * 纯函数、无 IO、永不失败。不放站外链接/QR —— 小红书审核严，
- * 导流靠主页简介与图上「问山｜demo.aifuturex.com」文字水印。
+ * 导流靠主页简介与图上「问山｜140.143.168.131:3100」文字水印（域名失效期用 IP，2026-07-07）。
  */
 
 export interface XhsNote {

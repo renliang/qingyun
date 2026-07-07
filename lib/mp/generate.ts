@@ -79,7 +79,7 @@ export async function generateDailyArticle(date: string, opts: GenerateOpts = {}
     const render = opts.renderCard ?? renderMpCardToBuffer;
     const buf = await render({
       ...cardBase,
-      shareUrl: `${process.env.PUBLIC_BASE_URL ?? "https://demo.aifuturex.com"}?src=mp`,
+      shareUrl: `${process.env.PUBLIC_BASE_URL ?? "http://140.143.168.131:3100"}?src=mp`,
     });
     const rel = `data/mp/${date}.png`;
     await fs.writeFile(path.join(process.cwd(), rel), buf);

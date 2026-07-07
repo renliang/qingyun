@@ -12,13 +12,8 @@ import { SESSION_COOKIE_KEY } from "@/lib/auth/session";
  *     由 page 渲染 LoginGate（client）触发底部 Sheet 弹窗，不再整页跳 /login
  */
 
-/**
- * 域名收口（spec A3）：旧签图 QR 烧的是 IP 直连地址，301 整体导到域名。
- * /api/healthz 豁免 — 探活不该被重定向语义污染。
- * 常量而非 env：middleware 跑在 edge runtime，且这两个值变更频率 = 换机频率。
- */
-const LEGACY_HOSTS = new Set(["101.32.221.117:3100", "140.143.168.131:3100"]);
-const CANONICAL_ORIGIN = "https://demo.aifuturex.com";
+// 域名收口已撤（2026-07-07）：demo.aifuturex.com 失效，主入口改回 http://140.143.168.131:3100。
+// 域名恢复后如需收口，参考 git 历史 spec A3 的 LEGACY_HOSTS 301 实现。
 
 const PUBLIC_PREFIXES = [
   "/api/auth/",
@@ -38,14 +33,6 @@ function isPublic(path: string): boolean {
 
 export function middleware(req: NextRequest): NextResponse {
   const path = req.nextUrl.pathname;
-
-  const host = req.headers.get("host");
-  if (host && LEGACY_HOSTS.has(host) && !path.startsWith("/api/healthz")) {
-    return NextResponse.redirect(
-      `${CANONICAL_ORIGIN}${path}${req.nextUrl.search}`,
-      301,
-    );
-  }
 
   if (isPublic(path)) return NextResponse.next();
 
