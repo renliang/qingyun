@@ -48,6 +48,15 @@
 - [ ] 三个 UI 组件超 400 行：`DatePicker.tsx:556`、`MessageBubble.tsx:479`、`HistoryDrawer.tsx:456`。
 - [ ] gender "other" 的排盘约定仍需产品拍板 — 本次已消除类型谎报并保持现状（other → female 方向）。若 other 应有专门排盘规则，需产品定义。
 
+## P3 — 日运视频 P2 收口审查遗留（2026-07-07，整体 review Minor 项，均不阻塞）
+
+- [ ] **视频/钉钉 env 未纳入 `lib/env.ts` envSchema** — `MPT_API_BASE_URL/MPT_MATERIALS_DIR/MPT_TIMEOUT_MS/DINGTALK_*/CRON_DAILY_VIDEO` 全裸读 `process.env`（不配置=功能关闭的约定所致）。一致性债：下次动 env.ts 时补 `CRON_DAILY_VIDEO` 等带默认值的项，顺带收敛 `0 8 * * *` 双源（env.ts 默认 + instrumentation `??`）。
+- [ ] **cron_runs 对视频失败恒记 ok** — `generateDailyVideo` 永不外抛的必然代价（注释已声明）。查账以钉钉消息 `视频 ✓/✗` 或 `mp_articles.video_path` 为准，cron_runs ok ≠ 视频成功。
+- [ ] **MPT 未配置时 regenerate 仍 202** — admin 在无 MPT 环境点按钮得到"已开始生成"实则静默跳过。可在 route 先探 `MPT_API_BASE_URL` 回 503。生产已配置不触发。
+- [ ] **素材路由 Range 小毛边** — 每次 Range 请求 readFile 全量视频进内存（单管理员规模可接受）；后缀 Range（`bytes=-500`）返回 416 而非降级 200；图片 variant 宣告 accept-ranges 但不处理。
+- [ ] **口播稿降级不出现在钉钉消息** — 只有文章降级有 ⚠️；fallback 稿合成的视频文案每天雷同，运营需翻日志才能发现。可把 script degraded 落库或入消息。
+- [ ] **admin 页视频 token URL 重复拼两次** — `page.tsx` src/href 各算一次 `assetToken`，抽 `const videoUrl` 防漂移（计划原文如此，纯清理）。
+
 ## QA 发现（2026-06-30，浏览器实测）
 
 - [x] **[已修复] 八字"综合运势"必 400** — 前端 focus picker key "综合运势" vs 后端 `VALID_CATEGORIES` 简写 "综合"，z.enum 拒绝 → 点最默认维度必失败、命盘不生成。修复对齐两端 + 加回归测试。commit `681d460` / `test` commit。
