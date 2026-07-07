@@ -17,16 +17,26 @@ export async function register(): Promise<void> {
   const { initSentry } = await import("@/lib/observability/sentry");
   initSentry();
 
-  // mp-daily：公众号日运文章跑批（spec 2026-07-06-mp-daily-article）
+  // mp-daily：公众号日运文章跑批（spec 2026-07-06-mp-daily-article；08:00 上班前就绪，spec daily-video-p2 §4.5）
   const { registerJob, listRegistered, startCron } = await import("@/lib/cron");
   const { generateDailyArticle, ensureTodayArticle } = await import("@/lib/mp/generate");
+  const { generateDailyVideo } = await import("@/lib/video/generate");
   const { getDayPillar } = await import("@/lib/bazi/today");
   // dev 热重载下 register() 可能多次执行，registerJob 重名会 throw → 注册前查重（最小改法）
   if (!listRegistered().some((j) => j.name === "mp-daily-article")) {
     registerJob({
       name: "mp-daily-article",
-      expr: process.env.CRON_DAILY_FORTUNE ?? "30 0 * * *",
+      expr: process.env.CRON_DAILY_FORTUNE ?? "0 8 * * *",
       task: async () => { await generateDailyArticle(getDayPillar().date); },
+    });
+  }
+  // mp-daily-video：文章后半小时合成视频 + 钉钉推送（spec daily-video-p2）。
+  // 刻意无启动补跑：白天重启补跑一条要占 CPU 20 分钟挤压 C 端，漏了用 admin 手动重试。
+  if (!listRegistered().some((j) => j.name === "mp-daily-video")) {
+    registerJob({
+      name: "mp-daily-video",
+      expr: process.env.CRON_DAILY_VIDEO ?? "30 8 * * *",
+      task: async () => { await generateDailyVideo(getDayPillar().date); },
     });
   }
   startCron();

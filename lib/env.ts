@@ -51,7 +51,7 @@ export const envSchema = z.object({
   RATE_LIMIT_PER_HOUR_DREAM: z.coerce.number().int().default(10),
 
   // Cron (spec §5.7)
-  CRON_DAILY_FORTUNE: z.string().default("30 0 * * *"),
+  CRON_DAILY_FORTUNE: z.string().default("0 8 * * *"),
   CRON_WEEKLY_FORTUNE: z.string().default("0 1 * * 1"),
   CRON_MONTHLY_FORTUNE: z.string().default("30 1 1 * *"),
   CRON_TZ: z.string().default("Asia/Shanghai"),

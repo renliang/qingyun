@@ -6,10 +6,10 @@
  *
  * 用法：
  *   import { registerJob, startCron } from "@/lib/cron";
- *   registerJob({ name: "mp-daily-article", expr: "30 0 * * *", task: async () => {...} });
+ *   registerJob({ name: "mp-daily-article", expr: "0 8 * * *", task: async () => {...} });
  *   instrumentation.ts → register() 调 startCron();
  *
- * registerJob 顺序：M5.2 mp-daily-article（本期唯一任务）。
+ * registerJob 顺序：mp-daily-article（08:00）→ mp-daily-video（08:30，spec daily-video-p2）。
  */
 
 import cron from "node-cron";

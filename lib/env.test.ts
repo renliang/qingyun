@@ -62,7 +62,7 @@ describe("envSchema", () => {
     if (r.success) {
       expect(r.data.RATE_LIMIT_PER_HOUR_CHAT).toBe(30);
       expect(r.data.RATE_LIMIT_PER_HOUR_BAZI).toBe(5);
-      expect(r.data.CRON_DAILY_FORTUNE).toBe("30 0 * * *");
+      expect(r.data.CRON_DAILY_FORTUNE).toBe("0 8 * * *");
       expect(r.data.CRON_TZ).toBe("Asia/Shanghai");
       expect(r.data.AI_TIMEOUT_MS).toBe(60000);
       expect(r.data.COOKIE_SAMESITE).toBe("lax");
