@@ -1,0 +1,49 @@
+import { NextResponse } from "next/server";
+import { requireUserId, UnauthenticatedError } from "@/lib/auth/session";
+import { isAdminUser } from "@/lib/auth/admin";
+import { generateDailyVideo, isVideoInFlight } from "@/lib/video/generate";
+import { getDayPillar } from "@/lib/bazi/today";
+
+export const runtime = "nodejs";
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * admin 手动重新生成日运视频（spec daily-video-p2 §4.6）。非白名单 404 掩护。
+ * 202 异步触发——合成 10-20 分钟，同步挂请求会被中转机反代超时砍断；
+ * 结果以 mp_articles.video_path 是否落库为准，前端刷新页面查看。
+ */
+export async function POST(req: Request): Promise<Response> {
+  let userId: string;
+  try {
+    userId = await requireUserId();
+  } catch (e) {
+    if (e instanceof UnauthenticatedError) return new NextResponse("unauthorized", { status: 401 });
+    throw e;
+  }
+  if (!isAdminUser(userId)) return new NextResponse(null, { status: 404 });
+
+  let date = getDayPillar().date;
+  try {
+    const body = (await req.json()) as { date?: unknown };
+    if (body.date !== undefined) {
+      if (typeof body.date !== "string" || !DATE_RE.test(body.date)) {
+        return NextResponse.json({ error: "invalid date" }, { status: 400 });
+      }
+      date = body.date;
+    }
+  } catch {
+    // body 为空/非 JSON → 用今日
+  }
+
+  if (isVideoInFlight()) {
+    return NextResponse.json({ error: "已有生成任务进行中" }, { status: 409 });
+  }
+
+  // fire-and-forget：generateDailyVideo 自身永不 throw，.catch 兜底防御
+  generateDailyVideo(date, { force: true }).catch((e) =>
+    console.error(`[mp-video] regenerate 异步任务异常 date=${date}`, e),
+  );
+  console.info(`[mp-video] regenerate accepted date=${date}`);
+  return NextResponse.json({ accepted: true, date }, { status: 202 });
+}
