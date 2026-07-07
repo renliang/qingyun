@@ -110,6 +110,8 @@ curl -sS https://demo.aifuturex.com/api/healthz
 15. **AI 流式响应无 usage 帧 → tokensUsed=0 误判失败** — OpenAI 协议流式默认不吐 usage，必须 `stream_options.include_usage`（gateway.ts 已配 `includeUsage: true`）。判 AI 失败一律用 `isAiFallback(text)`（lib/ai/client.ts），**绝不要**用 `tokensUsed === 0`——成功响应在无 usage 帧时也是 0。2026-07-07 mp-daily 全量误降级踩坑。
 16. **本地 Mac DNS 污染 ark.cn-beijing.volces.com** — 解析到 Facebook IP（face:b00c）导致本地 dev AI 全走兜底文案。生产不受影响。本地调试 AI 需处理代理/DNS 规则；判断是否此问题：跑 `nslookup ark.cn-beijing.volces.com`。
 17. **cron_runs 的 running 行会残留 + node-cron 是进程内调度** — `logCronRun` 先写 running 再执行任务，容器中途重启时该行永久停留在 running（无回收逻辑），查账时 running 超过 1 小时视同 failed。另：node-cron 调度在进程内，多副本部署 = 每副本各触发一次（现靠 `generateDailyArticle` 幂等兜底，扩副本前需重新评估——分布式锁或外置调度）。
+18. **新公开 API 路由必须同步加 middleware `PUBLIC_PREFIXES`** — middleware 对所有 `/api/*` 无 cookie 一律 401，路由自己做 token 鉴权也拦不住（2026-07-07 `/api/mp-assets/` 上线后钉钉直链全 401 踩坑）。凡"未登录可访问"的路由，上线自查 middleware.ts + middleware.test.ts 加放行断言。
+19. **服务器长时命令（build --no-cache ≈8 分钟）SSH 会话必断 Broken pipe** — 一律服务器侧 `nohup bash -c "docker compose build --no-cache && docker compose up -d && echo DONE" > /tmp/occult-build.log 2>&1 &` 脱会话执行，本地轮询日志抓 DONE，别让构建挂在 SSH 长连接上。
 
 ## 4. 文档导航
 
