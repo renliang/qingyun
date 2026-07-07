@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { createMptClient } from "./mpt-client";
+import { createMptClient, resolveTimeoutMs } from "./mpt-client";
 
 const BASE = "http://mpt:8080";
 let dir: string;
 beforeEach(async () => { dir = await fs.mkdtemp(path.join(os.tmpdir(), "mpt-cli-")); });
-afterEach(async () => { await fs.rm(dir, { recursive: true, force: true }); vi.restoreAllMocks(); });
+afterEach(async () => { await fs.rm(dir, { recursive: true, force: true }); vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 
 function jsonResp(body: unknown): Response {
   return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
@@ -64,6 +64,45 @@ describe("poll", () => {
     const logged = warn.mock.calls.map((args) => args.join(" ")).join("\n");
     expect(logged).toContain("t4");
     expect(logged).toContain("ECONNRESET");
+  });
+});
+
+describe("resolveTimeoutMs（MPT_TIMEOUT_MS 垃圾值防御）", () => {
+  const DEFAULT = 40 * 60_000;
+
+  it("非数字（如 40m）→ 回落默认 40 分钟，不产生 NaN（NaN 会让 poll 永不超时）", () => {
+    vi.stubEnv("MPT_TIMEOUT_MS", "40m");
+    expect(resolveTimeoutMs()).toBe(DEFAULT);
+  });
+
+  it("空串 → 回落默认（Number('')=0 会导致首轮即超时）", () => {
+    vi.stubEnv("MPT_TIMEOUT_MS", "");
+    expect(resolveTimeoutMs()).toBe(DEFAULT);
+  });
+
+  it("未设置 / 0 / 负数 → 回落默认", () => {
+    vi.stubEnv("MPT_TIMEOUT_MS", undefined as unknown as string);
+    delete process.env.MPT_TIMEOUT_MS;
+    expect(resolveTimeoutMs()).toBe(DEFAULT);
+    vi.stubEnv("MPT_TIMEOUT_MS", "0");
+    expect(resolveTimeoutMs()).toBe(DEFAULT);
+    vi.stubEnv("MPT_TIMEOUT_MS", "-5000");
+    expect(resolveTimeoutMs()).toBe(DEFAULT);
+  });
+
+  it("合法正数 → 原样生效", () => {
+    vi.stubEnv("MPT_TIMEOUT_MS", "120000");
+    expect(resolveTimeoutMs()).toBe(120_000);
+  });
+
+  it("行为验证：MPT_TIMEOUT_MS 空串时 poll 不会首轮即判超时", async () => {
+    vi.stubEnv("MPT_TIMEOUT_MS", "");
+    const pending = jsonResp({ data: { state: 4 } });
+    const done = jsonResp({ data: { state: 1, videos: ["http://x/tasks/t6/final-1.mp4"] } });
+    const fetchFn = vi.fn().mockResolvedValueOnce(pending).mockResolvedValueOnce(done);
+    // 不传 timeoutMs → 走 env 解析；修复前 timeout=0 会在第一轮 pending 后直接抛"超时"
+    const c = createMptClient(BASE, { fetchFn, pollIntervalMs: 1 });
+    await expect(c.poll("t6")).resolves.toBeUndefined();
   });
 });
 

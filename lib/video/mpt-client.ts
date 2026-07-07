@@ -26,7 +26,19 @@ export interface MptClient {
 const REQUEST_TIMEOUT_MS = 60_000;
 const DOWNLOAD_TIMEOUT_MS = 10 * 60_000;
 const DEFAULT_POLL_INTERVAL_MS = 30_000;
+const DEFAULT_TIMEOUT_MS = 40 * 60_000;
 const ERROR_BODY_SNIPPET_LEN = 200;
+
+/**
+ * 解析 MPT_TIMEOUT_MS，垃圾值/非正数一律回落默认 40 分钟。
+ * 防御 .env.prod 手滑（CLAUDE.md 坑 #8/#9）：非数字（如 "40m"）Number() 得 NaN，
+ * poll 里 Date.now() >= NaN 恒 false → 任务挂死时轮询永不超时、inFlight 永久卡住；
+ * 空串 Number("") 得 0 → 首轮即判超时。
+ */
+export function resolveTimeoutMs(): number {
+  const raw = Number(process.env.MPT_TIMEOUT_MS);
+  return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_TIMEOUT_MS;
+}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -54,7 +66,7 @@ async function fetchWithTimeout(fetchFn: typeof fetch, url: string, init: Reques
 export function createMptClient(baseUrl: string, opts: MptClientOpts = {}): MptClient {
   const fetchFn = opts.fetchFn ?? fetch;
   const interval = opts.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
-  const timeout = opts.timeoutMs ?? Number(process.env.MPT_TIMEOUT_MS ?? 40 * 60_000);
+  const timeout = opts.timeoutMs ?? resolveTimeoutMs();
 
   return {
     async submit(script, subject, materials) {
