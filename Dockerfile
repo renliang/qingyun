@@ -22,12 +22,13 @@ RUN apk add --no-cache python3 make g++ libc6-compat
 RUN corepack enable && corepack prepare pnpm@10.33.2 --activate
 
 # node-gyp 编译 better-sqlite3 要下 node headers；alpine(musl) 走 unofficial-builds.nodejs.org
-# 国内反复卡死构建（2026-07-08 三次 20min+ hang），且 node-gyp 11 忽略 disturl 配置。
-# 预放 headers + nodedir 指向，彻底跳过 node-gyp 的下载逻辑
-RUN mkdir -p /opt/node-headers \
- && wget -qO- "https://registry.npmmirror.com/-/binary/node-unofficial-builds/v$(node -v | cut -c2-)/node-$(node -v)-headers.tar.gz" \
-    | tar -xz --strip-components=1 -C /opt/node-headers
-ENV npm_config_nodedir=/opt/node-headers
+# 国内反复卡死构建（2026-07-08 三次 20min+ hang），disturl/nodedir env 均不被采用。
+# 终极方案：同版本 node-gyp 用官方离线通道 --tarball 预热 devdir 缓存（~/.cache/node-gyp），
+# better-sqlite3 编译时缓存命中（installVersion 由同版本写入必匹配），从机制上不再发起下载
+RUN wget -qO /tmp/node-headers.tar.gz "https://registry.npmmirror.com/-/binary/node-unofficial-builds/v$(node -v | cut -c2-)/node-$(node -v)-headers.tar.gz" \
+ && npm i -g node-gyp@11.5.0 --registry=https://registry.npmmirror.com \
+ && node-gyp install --tarball=/tmp/node-headers.tar.gz \
+ && rm /tmp/node-headers.tar.gz
 
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm config set registry https://registry.npmmirror.com \
