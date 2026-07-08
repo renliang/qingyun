@@ -14,7 +14,10 @@ e2e
 !README.md
 .env
 .env.local
+.env.prod
 .env.*.local
 .vscode
 .idea
 .DS_Store
+admin-app/node_modules
+admin-app/.next

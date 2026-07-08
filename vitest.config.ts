@@ -13,7 +13,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
-    exclude: ["**/node_modules/**", "**/.next/**", "e2e/**", "**/.claude/**"],
+    exclude: ["**/node_modules/**", "**/.next/**", "e2e/**", "**/.claude/**", "admin-app/**"],
     coverage: {
       provider: "v8",
       include: ["lib/**"],

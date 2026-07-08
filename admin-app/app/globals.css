@@ -1,0 +1,18 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+body {
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #2d2438;
+  background: #faf8f5;
+  font-size: 14px;
+}
+a {
+  color: #7c5cbf;
+  text-decoration: none;
+}
+button {
+  cursor: pointer;
+}
