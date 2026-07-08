@@ -5,9 +5,10 @@ import { clearFailures, isLockedOut, recordFailure } from "@/lib/login-limiter";
 
 export const runtime = "nodejs";
 
-function clientKey(req: Request): string {
-  // 直连 :3200 没有反代注入 XFF 时退化为全局 key（单管理员场景可接受、更严）
-  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+function clientKey(): string {
+  // :3200 直连公网无反代，XFF 完全由攻击者提供、可轮换伪造 —— 不能作为限速 key。
+  // 单管理员部署，全局限速最严也最简。
+  return "global";
 }
 
 export async function POST(req: Request): Promise<Response> {
@@ -19,7 +20,7 @@ export async function POST(req: Request): Promise<Response> {
     return NextResponse.json({ error: "后台未配置" }, { status: 500 });
   }
 
-  const key = clientKey(req);
+  const key = clientKey();
   if (isLockedOut(key)) {
     return NextResponse.json({ error: "尝试过多，请 15 分钟后再试" }, { status: 429 });
   }

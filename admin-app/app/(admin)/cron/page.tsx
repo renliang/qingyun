@@ -1,18 +1,8 @@
 import { getDb } from "@/lib/db";
 import { getCronRuns, utcNowSql, type CronRunRow } from "@/lib/queries";
+import { isStaleRunning } from "./stale";
 
 export const dynamic = "force-dynamic";
-
-/** running 超 1 小时视同 failed（CLAUDE.md 坑 #15：容器重启会残留 running 行） */
-function isStaleRunning(r: CronRunRow, nowSql: string): boolean {
-  return r.status === "running" && r.started_at < nowSql && nowSql.slice(0, 13) > addHour(r.started_at);
-}
-
-/** "YYYY-MM-DD HH:MM:SS" + 1h 的前 13 位（比较用） */
-function addHour(ts: string): string {
-  const d = new Date(`${ts.replace(" ", "T")}Z`);
-  return new Date(d.getTime() + 3600_000).toISOString().slice(0, 13);
-}
 
 function durationMs(r: CronRunRow): string {
   if (!r.finished_at) return "—";

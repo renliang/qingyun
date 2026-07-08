@@ -1,5 +1,6 @@
 // 进程内登录失败限速（spec §4）：同 key 15 分钟窗口最多 5 次失败。
-// 直连 :3200 场景拿不到稳定客户端 IP 时 key 退化为 "unknown"（全局限速，单管理员可接受、且更严）。
+// 路由层 key 恒为 "global"（:3200 直连公网，XFF 可伪造不可作 key；单管理员全局限速最严也最简），
+// Map 因此至多 1 个 entry，无无限增长问题。
 const WINDOW_MS = 15 * 60_000;
 const MAX_FAILURES = 5;
 
