@@ -1,0 +1,155 @@
+import "server-only";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/lib/db/client";
+import { mpArticles, mpPublishes } from "@/lib/db/schema";
+import { notifyPublishResult, type PublishResultLine } from "@/lib/notify/publish-result";
+import { getDayPillar } from "@/lib/bazi/today";
+import { buildVideoMeta } from "./video-meta";
+import { createSauClient, PLATFORM_TYPE, type Platform, type SauClient } from "./sau-client";
+
+/**
+ * 日运视频分发编排（spec auto-publish §4）
+ *
+ * 分发是视频线的下游附属：永不外抛、单平台失败不传染、结果全进钉钉。
+ * SAU_API_BASE_URL 未配置 = 整体关闭（本地 dev 天然跳过）。
+ * 幂等只认 ok（failed/skipped 每次重试都重新尝试）；force 无视 ok 重发。
+ * 幂等短路的平台不进 results：全 ok 重跑 → results 空 → 不推送，
+ * 避免 cron 重启补跑发重复消息。
+ */
+
+/** 发布顺序固定：视频号 → 小红书 → 抖音 → 快手（串行天然错峰） */
+const PLATFORM_ORDER: Platform[] = ["tencent", "xiaohongshu", "douyin", "kuaishou"];
+
+export interface PublishOpts {
+  force?: boolean;
+  client?: SauClient;
+  notify?: (date: string, results: PublishResultLine[]) => Promise<void>;
+}
+
+let inFlight = false;
+
+/** admin 手动触发 409 判定用 */
+export function isPublishInFlight(): boolean {
+  return inFlight;
+}
+
+function enabledPlatforms(): Platform[] {
+  const raw = (process.env.PUBLISH_PLATFORMS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  for (const p of raw) {
+    if (!(p in PLATFORM_TYPE)) console.warn(`[publish] 未知平台名跳过：${p}`);
+  }
+  const known = new Set(raw.filter((p): p is Platform => p in PLATFORM_TYPE));
+  return PLATFORM_ORDER.filter((p) => known.has(p));
+}
+
+export async function publishDailyVideo(
+  date: string,
+  opts: PublishOpts = {},
+): Promise<{ results: PublishResultLine[] }> {
+  const baseUrl = process.env.SAU_API_BASE_URL ?? "";
+  if (!baseUrl && !opts.client) {
+    console.info(`[publish] SAU_API_BASE_URL 未配置，分发关闭 date=${date}`);
+    return { results: [] };
+  }
+  if (inFlight) {
+    console.warn(`[publish] 已有分发任务进行中，跳过 date=${date}`);
+    return { results: [] };
+  }
+  const t0 = Date.now();
+  const notify = opts.notify ?? notifyPublishResult;
+  const results: PublishResultLine[] = [];
+  let attempted = false;
+
+  // inFlight=true 紧贴 try：置位与 finally 复位之间不夹任何可能抛错的语句
+  inFlight = true;
+  try {
+    const db = getDb();
+    const [row] = db.select({ video_path: mpArticles.video_path })
+      .from(mpArticles).where(eq(mpArticles.date, date)).limit(1).all();
+    if (!row?.video_path) {
+      console.warn(`[publish] 视频未生成，放弃分发 date=${date}`);
+      return { results: [] };
+    }
+
+    const platforms = enabledPlatforms();
+    if (platforms.length === 0) {
+      console.info(`[publish] PUBLISH_PLATFORMS 为空，分发关闭 date=${date}`);
+      return { results: [] };
+    }
+    attempted = true;
+
+    const day = getDayPillar(new Date(`${date}T12:00:00+08:00`));
+    const meta = buildVideoMeta(date, `${day.gan}${day.zhi}`);
+    const client = opts.client ?? createSauClient(baseUrl);
+    const fileName = `occult/${date}.mp4`;
+    const existing = db.select().from(mpPublishes).where(eq(mpPublishes.date, date)).all();
+
+    // 账号清单一次拉取（getValidAccounts 逐账号起浏览器验 cookie，慢且重）
+    let accounts: Awaited<ReturnType<SauClient["getValidAccounts"]>> = [];
+    let accountsError = "";
+    try {
+      accounts = await client.getValidAccounts();
+    } catch (e) {
+      accountsError = e instanceof Error ? e.message : String(e);
+      console.error(`[publish] 账号校验失败 date=${date}`, e);
+    }
+
+    for (const platform of platforms) {
+      // 幂等：已 ok 且非 force → 跳过且不进 results（避免重复推送噪音）
+      const prev = existing.find((r) => r.platform === platform);
+      if (prev?.status === "ok" && !opts.force) continue;
+
+      let line: PublishResultLine;
+      if (accountsError) {
+        line = { platform, status: "failed", detail: `SAU 不可用：${accountsError.slice(0, 200)}` };
+      } else {
+        const account = accounts.find((a) => a.type === PLATFORM_TYPE[platform]);
+        if (!account) {
+          line = { platform, status: "skipped", detail: "未登录（SAU 无该平台账号）" };
+        } else if (account.status !== 1) {
+          line = { platform, status: "skipped", detail: "cookie 过期" };
+        } else {
+          try {
+            await client.postVideo({
+              platform, fileName, title: meta.title, tags: meta.tags,
+              accountFile: account.filePath,
+            });
+            line = { platform, status: "ok", detail: "" };
+            console.info(`[publish] ok platform=${platform} date=${date}`);
+          } catch (e) {
+            const msg = e instanceof Error ? e.message : String(e);
+            line = { platform, status: "failed", detail: msg.slice(0, 200) };
+            console.error(`[publish] failed platform=${platform} date=${date}`, e);
+          }
+        }
+      }
+
+      db.insert(mpPublishes).values({
+        date, platform, status: line.status, detail: line.detail, published_at: Date.now(),
+      }).onConflictDoUpdate({
+        target: [mpPublishes.date, mpPublishes.platform],
+        set: { status: line.status, detail: line.detail, published_at: Date.now() },
+      }).run();
+      results.push(line);
+    }
+
+    console.info(
+      `[publish] done date=${date} ms=${Date.now() - t0} results=${results.map((r) => `${r.platform}:${r.status}`).join(",")}`,
+    );
+    return { results };
+  } catch (e) {
+    // 永不外抛：已完成的平台结果照常返回并推送
+    console.error(`[publish] 分发异常 date=${date} ms=${Date.now() - t0}`, e);
+    return { results };
+  } finally {
+    inFlight = false;
+    // 真正尝试过且有新结果才推送（幂等全跳过 / 功能关闭 / in-flight 均不推送）
+    if (attempted && results.length > 0) {
+      try {
+        await notify(date, results);
+      } catch (e) {
+        console.error(`[publish] 推送异常 date=${date}`, e);
+      }
+    }
+  }
+}

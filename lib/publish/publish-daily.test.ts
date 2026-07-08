@@ -1,0 +1,158 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/lib/db/client";
+import { mpArticles, mpPublishes } from "@/lib/db/schema";
+import { publishDailyVideo, isPublishInFlight } from "./publish-daily";
+import type { SauClient } from "./sau-client";
+
+const TEST_DATE = "1999-04-04"; // 历史日期，避免与真实跑批数据冲突
+const db = getDb();
+
+function seedVideo() {
+  db.delete(mpArticles).where(eq(mpArticles.date, TEST_DATE)).run();
+  db.insert(mpArticles).values({
+    date: TEST_DATE, content_html: "<p>x</p>", ai_text: "事业稳。",
+    card_image_path: "", video_path: `data/videos/${TEST_DATE}.mp4`,
+  }).run();
+}
+
+function fakeClient(overrides: Partial<SauClient> = {}): SauClient {
+  return {
+    getValidAccounts: vi.fn().mockResolvedValue([
+      { id: 1, type: 2, filePath: "tencent_uid.json", userName: "问山", status: 1 },
+      { id: 2, type: 1, filePath: "xhs_uid.json", userName: "问山", status: 1 },
+    ]),
+    postVideo: vi.fn().mockResolvedValue(undefined),
+    ...overrides,
+  };
+}
+
+beforeEach(() => {
+  vi.stubEnv("SAU_API_BASE_URL", "http://sau:5409");
+  vi.stubEnv("PUBLISH_PLATFORMS", "tencent,xiaohongshu");
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  db.delete(mpPublishes).where(eq(mpPublishes.date, TEST_DATE)).run();
+  db.delete(mpArticles).where(eq(mpArticles.date, TEST_DATE)).run();
+});
+
+describe("publishDailyVideo", () => {
+  it("SAU_API_BASE_URL 未配置 → 整体关闭，不落库不推送", async () => {
+    vi.stubEnv("SAU_API_BASE_URL", "");
+    seedVideo();
+    const notify = vi.fn();
+    const r = await publishDailyVideo(TEST_DATE, { notify });
+    expect(r.results).toEqual([]);
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it("video_path 空 → 放弃，不调 SAU 不推送", async () => {
+    db.delete(mpArticles).where(eq(mpArticles.date, TEST_DATE)).run();
+    db.insert(mpArticles).values({
+      date: TEST_DATE, content_html: "<p>x</p>", ai_text: "x", card_image_path: "",
+    }).run();
+    const client = fakeClient();
+    const notify = vi.fn();
+    const r = await publishDailyVideo(TEST_DATE, { client, notify });
+    expect(r.results).toEqual([]);
+    expect(client.postVideo).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it("成功链路：两平台 ok 落库 + postVideo 参数正确 + 推送", async () => {
+    seedVideo();
+    const client = fakeClient();
+    const notify = vi.fn().mockResolvedValue(undefined);
+    const r = await publishDailyVideo(TEST_DATE, { client, notify });
+    expect(r.results.map((x) => x.status)).toEqual(["ok", "ok"]);
+    const rows = db.select().from(mpPublishes).where(eq(mpPublishes.date, TEST_DATE)).all();
+    expect(rows).toHaveLength(2);
+    expect(vi.mocked(client.postVideo).mock.calls[0][0]).toMatchObject({
+      platform: "tencent",
+      fileName: `occult/${TEST_DATE}.mp4`,
+      accountFile: "tencent_uid.json",
+    });
+    expect(vi.mocked(client.postVideo).mock.calls[0][0].title).toMatch(/^今日运势｜4月4日 .+日$/);
+    expect(notify).toHaveBeenCalledOnce();
+  });
+
+  it("幂等：已 ok 平台跳过（不重发），force 重发", async () => {
+    seedVideo();
+    db.insert(mpPublishes).values({
+      date: TEST_DATE, platform: "tencent", status: "ok", detail: "", published_at: 1,
+    }).run();
+    const client = fakeClient();
+    await publishDailyVideo(TEST_DATE, { client, notify: vi.fn() });
+    expect(client.postVideo).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(client.postVideo).mock.calls[0][0].platform).toBe("xiaohongshu");
+
+    vi.mocked(client.postVideo).mockClear();
+    await publishDailyVideo(TEST_DATE, { client, notify: vi.fn(), force: true });
+    expect(client.postVideo).toHaveBeenCalledTimes(2);
+  });
+
+  it("单平台失败不传染：tencent 抛错 → failed 落库，xiaohongshu 照发", async () => {
+    seedVideo();
+    const client = fakeClient({
+      postVideo: vi.fn()
+        .mockRejectedValueOnce(new Error("SAU /postVideo 失败 http=500 msg=发布失败: 元素找不到"))
+        .mockResolvedValueOnce(undefined),
+    });
+    const r = await publishDailyVideo(TEST_DATE, { client, notify: vi.fn() });
+    expect(r.results).toEqual([
+      expect.objectContaining({ platform: "tencent", status: "failed" }),
+      expect.objectContaining({ platform: "xiaohongshu", status: "ok" }),
+    ]);
+    expect(r.results[0].detail).toContain("元素找不到");
+  });
+
+  it("cookie 失效（status=0）→ skipped detail 含 cookie 过期，不调 postVideo", async () => {
+    seedVideo();
+    const client = fakeClient({
+      getValidAccounts: vi.fn().mockResolvedValue([
+        { id: 1, type: 2, filePath: "tencent_uid.json", userName: "问山", status: 0 },
+        { id: 2, type: 1, filePath: "xhs_uid.json", userName: "问山", status: 1 },
+      ]),
+    });
+    const r = await publishDailyVideo(TEST_DATE, { client, notify: vi.fn() });
+    expect(r.results[0]).toMatchObject({ platform: "tencent", status: "skipped" });
+    expect(r.results[0].detail).toContain("cookie 过期");
+    expect(client.postVideo).toHaveBeenCalledTimes(1);
+  });
+
+  it("平台无账号 → skipped 未登录；未知平台名跳过并 warn", async () => {
+    seedVideo();
+    vi.stubEnv("PUBLISH_PLATFORMS", "tencent,weibo");
+    const client = fakeClient({
+      getValidAccounts: vi.fn().mockResolvedValue([]),
+    });
+    const r = await publishDailyVideo(TEST_DATE, { client, notify: vi.fn() });
+    expect(r.results).toHaveLength(1);
+    expect(r.results[0]).toMatchObject({ platform: "tencent", status: "skipped" });
+    expect(r.results[0].detail).toContain("未登录");
+  });
+
+  it("getValidAccounts 整体失败 → 全平台 failed，不外抛", async () => {
+    seedVideo();
+    const client = fakeClient({
+      getValidAccounts: vi.fn().mockRejectedValue(new Error("SAU 挂了")),
+    });
+    const r = await publishDailyVideo(TEST_DATE, { client, notify: vi.fn() });
+    expect(r.results.every((x) => x.status === "failed")).toBe(true);
+  });
+
+  it("in-flight：并发第二次直接空结果", async () => {
+    seedVideo();
+    let release!: () => void;
+    const gate = new Promise<void>((res) => { release = res; });
+    const client = fakeClient({ postVideo: vi.fn().mockImplementation(() => gate) });
+    const p1 = publishDailyVideo(TEST_DATE, { client, notify: vi.fn() });
+    await vi.waitFor(() => expect(isPublishInFlight()).toBe(true));
+    const r2 = await publishDailyVideo(TEST_DATE, { client, notify: vi.fn() });
+    expect(r2.results).toEqual([]);
+    release();
+    await p1;
+    expect(isPublishInFlight()).toBe(false);
+  });
+});
