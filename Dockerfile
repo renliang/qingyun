@@ -21,9 +21,13 @@ RUN apk add --no-cache python3 make g++ libc6-compat
 # pnpm via corepack（用淘宝 npm 镜像加速 pnpm 自身下载）
 RUN corepack enable && corepack prepare pnpm@10.33.2 --activate
 
-# node-gyp 编译 better-sqlite3 要下 node headers；alpine(musl) 走 unofficial-builds.nodejs.org，
-# 国内反复卡死构建（2026-07-08 两次 30min+ hang），换 npmmirror 镜像
-ENV npm_config_disturl=https://registry.npmmirror.com/-/binary/node-unofficial-builds
+# node-gyp 编译 better-sqlite3 要下 node headers；alpine(musl) 走 unofficial-builds.nodejs.org
+# 国内反复卡死构建（2026-07-08 三次 20min+ hang），且 node-gyp 11 忽略 disturl 配置。
+# 预放 headers + nodedir 指向，彻底跳过 node-gyp 的下载逻辑
+RUN mkdir -p /opt/node-headers \
+ && wget -qO- "https://registry.npmmirror.com/-/binary/node-unofficial-builds/v$(node -v | cut -c2-)/node-$(node -v)-headers.tar.gz" \
+    | tar -xz --strip-components=1 -C /opt/node-headers
+ENV npm_config_nodedir=/opt/node-headers
 
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm config set registry https://registry.npmmirror.com \
