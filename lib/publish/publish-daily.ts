@@ -2,7 +2,11 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { mpArticles, mpPublishes } from "@/lib/db/schema";
-import { notifyPublishResult, type PublishResultLine } from "@/lib/notify/publish-result";
+import {
+  COOKIE_EXPIRED_DETAIL,
+  notifyPublishResult,
+  type PublishResultLine,
+} from "@/lib/notify/publish-result";
 import { getDayPillar } from "@/lib/bazi/today";
 import { buildVideoMeta } from "./video-meta";
 import { createSauClient, PLATFORM_TYPE, type Platform, type SauClient } from "./sau-client";
@@ -107,7 +111,7 @@ export async function publishDailyVideo(
         if (!account) {
           line = { platform, status: "skipped", detail: "未登录（SAU 无该平台账号）" };
         } else if (account.status !== 1) {
-          line = { platform, status: "skipped", detail: "cookie 过期" };
+          line = { platform, status: "skipped", detail: COOKIE_EXPIRED_DETAIL };
         } else {
           try {
             await client.postVideo({

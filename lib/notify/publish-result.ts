@@ -20,6 +20,9 @@ export interface PublishResultLine {
 const RENEW_HINT =
   "cookie 续期：`ssh -L 5409:127.0.0.1:5409 ubuntu@140.143.168.131` 后开 http://127.0.0.1:5409 扫码";
 
+/** cookie 过期 detail 字面量——publish-daily.ts 的 skipped 分支共用此常量，避免措辞漂移导致续期指引静默失效 */
+export const COOKIE_EXPIRED_DETAIL = "cookie 过期";
+
 export function buildPublishResultMarkdown(
   date: string,
   results: PublishResultLine[],
@@ -30,7 +33,12 @@ export function buildPublishResultMarkdown(
     const label = PLATFORM_LABEL[r.platform];
     lines.push(`${mark[r.status]} ${label}${r.detail ? `：${r.detail}` : ""}`);
   }
-  if (results.some((r) => r.detail.includes("cookie"))) lines.push(RENEW_HINT);
+  if (
+    results.some(
+      (r) => r.detail === COOKIE_EXPIRED_DETAIL || r.detail.startsWith(COOKIE_EXPIRED_DETAIL),
+    )
+  )
+    lines.push(RENEW_HINT);
   return { title: `问山分发结果 ${date}`, text: lines.join("\n\n") };
 }
 
