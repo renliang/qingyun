@@ -6,6 +6,7 @@ import {
   getDailyMessageCounts,
   getDashboardStats,
   getIntentCounts,
+  getPublishes,
   getRecentArticles,
   utcNowSql,
 } from "./queries";
@@ -22,7 +23,7 @@ beforeEach(() => {
     CREATE TABLE rate_limit_events (id TEXT PRIMARY KEY, intent TEXT, created_at TEXT);
     CREATE TABLE cron_runs (id TEXT PRIMARY KEY, task_name TEXT, started_at TEXT, finished_at TEXT, status TEXT, affected_rows INTEGER, error TEXT);
     CREATE TABLE mp_articles (date TEXT PRIMARY KEY, content_html TEXT, ai_text TEXT, degraded INTEGER, card_image_path TEXT, xhs_text TEXT, xhs_image_path TEXT, video_path TEXT, created_at TEXT);
-    CREATE TABLE mp_publishes (id TEXT PRIMARY KEY, date TEXT, platform TEXT, status TEXT, detail TEXT, published_at TEXT);
+    CREATE TABLE mp_publishes (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT, platform TEXT, status TEXT, detail TEXT, published_at INTEGER);
   `);
 });
 afterEach(() => db.close());
@@ -83,14 +84,16 @@ describe("getIntentCounts", () => {
 });
 
 describe("getRecentArticles / getCronRuns", () => {
-  it("文章按日期倒序限量", () => {
+  it("文章按日期倒序限量，带 video_path", () => {
     db.exec(`
-      INSERT INTO mp_articles VALUES ('2026-07-05','<p>a</p>','a',0,'data/mp/2026-07-05.png','xa','data/mp/2026-07-05-xhs.png',NULL,'2026-07-05 00:30:00');
-      INSERT INTO mp_articles VALUES ('2026-07-06','<p>b</p>','b',1,'','','',NULL,'2026-07-06 00:30:00');
+      INSERT INTO mp_articles VALUES ('2026-07-05','<p>a</p>','a',0,'data/mp/2026-07-05.png','xa','data/mp/2026-07-05-xhs.png','data/videos/2026-07-05.mp4','2026-07-05 00:30:00');
+      INSERT INTO mp_articles VALUES ('2026-07-06','<p>b</p>','b',1,'','','','','2026-07-06 00:30:00');
     `);
     const rows = getRecentArticles(db, 7);
     expect(rows.map((r) => r.date)).toEqual(["2026-07-06", "2026-07-05"]);
     expect(rows[0].degraded).toBe(1);
+    expect(rows[0].video_path).toBe("");
+    expect(rows[1].video_path).toBe("data/videos/2026-07-05.mp4");
   });
 
   it("cron 按开始时间倒序限量", () => {
@@ -101,6 +104,28 @@ describe("getRecentArticles / getCronRuns", () => {
     const rows = getCronRuns(db, 50);
     expect(rows[0].id).toBe("c1");
     expect(rows[1].status).toBe("running");
+  });
+});
+
+describe("getPublishes", () => {
+  it("只取当日行，按 platform 排序", () => {
+    db.exec(`
+      INSERT INTO mp_publishes (date, platform, status, detail, published_at)
+      VALUES
+        ('2026-07-08','xiaohongshu','ok','',1783834000000),
+        ('2026-07-08','douyin','failed','cookie 过期',1783834001000),
+        ('2026-07-08','tencent','ok','',1783834002000),
+        ('2026-07-07','kuaishou','ok','',1783747600000);
+    `);
+    expect(getPublishes(db, "2026-07-08")).toEqual([
+      { platform: "douyin", status: "failed", detail: "cookie 过期", published_at: 1783834001000 },
+      { platform: "tencent", status: "ok", detail: "", published_at: 1783834002000 },
+      { platform: "xiaohongshu", status: "ok", detail: "", published_at: 1783834000000 },
+    ]);
+  });
+
+  it("无记录 → 空数组", () => {
+    expect(getPublishes(db, "2026-07-08")).toEqual([]);
   });
 });
 

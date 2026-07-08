@@ -17,6 +17,18 @@ export interface ArticleRow {
   card_image_path: string;
   xhs_text: string;
   xhs_image_path: string;
+  /** 空串 = 未生成/失败 */
+  video_path: string;
+}
+
+export interface PublishRow {
+  /** tencent / xiaohongshu / douyin / kuaishou */
+  platform: string;
+  /** ok / failed / skipped */
+  status: string;
+  detail: string;
+  /** epoch ms */
+  published_at: number;
 }
 
 export interface CronRunRow {
@@ -107,10 +119,20 @@ export function getIntentCounts(
 export function getRecentArticles(db: Database, limit = 7): ArticleRow[] {
   return db
     .prepare(
-      `SELECT date, content_html, degraded, card_image_path, xhs_text, xhs_image_path
+      `SELECT date, content_html, degraded, card_image_path, xhs_text, xhs_image_path, video_path
        FROM mp_articles ORDER BY date DESC LIMIT ?`,
     )
     .all(limit) as ArticleRow[];
+}
+
+/** 某日分发结果（mp_publishes，(date,platform) 唯一），按 platform 排序 */
+export function getPublishes(db: Database, date: string): PublishRow[] {
+  return db
+    .prepare(
+      `SELECT platform, status, detail, published_at
+       FROM mp_publishes WHERE date = ? ORDER BY platform`,
+    )
+    .all(date) as PublishRow[];
 }
 
 export function getCronRuns(db: Database, limit = 50): CronRunRow[] {
