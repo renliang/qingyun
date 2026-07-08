@@ -1,23 +1,21 @@
 import { getDb } from "@/lib/db";
 import { getCronRuns, utcNowSql, type CronRunRow } from "@/lib/queries";
+import { parseUtcMs } from "@/lib/time";
 import { isStaleRunning } from "./stale";
 
 export const dynamic = "force-dynamic";
 
 function durationMs(r: CronRunRow): string {
   if (!r.finished_at) return "—";
-  const ms =
-    new Date(`${r.finished_at.replace(" ", "T")}Z`).getTime() -
-    new Date(`${r.started_at.replace(" ", "T")}Z`).getTime();
-  return `${ms} ms`;
+  const ms = parseUtcMs(r.finished_at) - parseUtcMs(r.started_at);
+  return Number.isNaN(ms) ? "—" : `${ms} ms`;
 }
 
-/** UTC 串转北京时间显示 */
+/** UTC 串转北京时间显示；解析失败时原样展示不炸页 */
 function beijing(ts: string): string {
-  return new Date(new Date(`${ts.replace(" ", "T")}Z`).getTime() + 8 * 3600_000)
-    .toISOString()
-    .slice(0, 19)
-    .replace("T", " ");
+  const ms = parseUtcMs(ts);
+  if (Number.isNaN(ms)) return ts;
+  return new Date(ms + 8 * 3600_000).toISOString().slice(0, 19).replace("T", " ");
 }
 
 export default function CronPage() {
