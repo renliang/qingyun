@@ -23,10 +23,12 @@ describe("submit", () => {
     expect(url).toBe(`${BASE}/api/v1/videos`);
     const p = JSON.parse(init!.body as string);
     expect(p).toMatchObject({
-      video_subject: "今日运势 壬午日", video_script: "稿子", video_aspect: "9:16",
+      video_subject: "今日运势 壬午日", video_script: "稿子", video_aspect: "16:9",
       video_concat_mode: "random", video_clip_duration: 4, video_source: "local",
       voice_name: "zh-CN-YunxiNeural-Male", voice_rate: 1.0, bgm_type: "random", bgm_volume: 0.2,
-      subtitle_enabled: true, subtitle_position: "bottom", font_size: 60, n_threads: 2, video_count: 1,
+      subtitle_enabled: true, subtitle_position: "bottom", font_size: 56, n_threads: 2, video_count: 1,
+      text_fore_color: "#FFFFFF", text_background_color: false,
+      stroke_color: "#000000", stroke_width: 1.5,
     });
     expect(p.video_materials).toEqual([{ provider: "local", url: "/MoneyPrinterTurbo/storage/local_videos/a.mp4", duration: 0 }]);
   });

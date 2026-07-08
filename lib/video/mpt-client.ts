@@ -73,7 +73,7 @@ export function createMptClient(baseUrl: string, opts: MptClientOpts = {}): MptC
       const payload = {
         video_subject: subject,
         video_script: script,
-        video_aspect: "9:16",
+        video_aspect: "16:9", // 2026-07-08 用户拍板：横屏（参考主流美食/文化号形态）
         video_concat_mode: "random",
         video_clip_duration: 4,
         video_source: "local",
@@ -84,7 +84,12 @@ export function createMptClient(baseUrl: string, opts: MptClientOpts = {}): MptC
         bgm_volume: 0.2,
         subtitle_enabled: true,
         subtitle_position: "bottom",
-        font_size: 60,
+        // 白字+黑描边、无背景块（2026-07-08 用户要求去掉黑底）
+        text_fore_color: "#FFFFFF",
+        text_background_color: false,
+        stroke_color: "#000000",
+        stroke_width: 1.5,
+        font_size: 56,
         n_threads: 2,
         video_count: 1,
       };
