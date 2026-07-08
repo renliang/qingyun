@@ -33,10 +33,15 @@ export async function register(): Promise<void> {
   // mp-daily-video：文章后半小时合成视频 + 钉钉推送（spec daily-video-p2）。
   // 刻意无启动补跑：白天重启补跑一条要占 CPU 20 分钟挤压 C 端，漏了用 admin 手动重试。
   if (!listRegistered().some((j) => j.name === "mp-daily-video")) {
+    const { publishDailyVideo } = await import("@/lib/publish/publish-daily");
     registerJob({
       name: "mp-daily-video",
       expr: process.env.CRON_DAILY_VIDEO ?? "30 8 * * *",
-      task: async () => { await generateDailyVideo(getDayPillar().date); },
+      task: async () => {
+        const date = getDayPillar().date;
+        await generateDailyVideo(date);
+        await publishDailyVideo(date); // 分发（spec auto-publish §4）；未配 SAU env 时空转
+      },
     });
   }
   startCron();
