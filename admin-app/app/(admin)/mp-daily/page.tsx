@@ -1,23 +1,55 @@
 import { getDb } from "@/lib/db";
-import { beijingToday, getRecentArticles, type ArticleRow } from "@/lib/queries";
+import {
+  beijingToday,
+  getPublishes,
+  getRecentArticles,
+  type ArticleRow,
+  type PublishRow,
+} from "@/lib/queries";
+import { assetToken } from "@/lib/asset-token";
 import { CopyArticleButton } from "./_components/CopyArticleButton";
 import { CopyTextButton } from "./_components/CopyTextButton";
 import { RegenerateButton } from "./_components/RegenerateButton";
+import { VideoRegenerateButton } from "./_components/VideoRegenerateButton";
+import { PublishRetryButton } from "./_components/PublishRetryButton";
 
 export const dynamic = "force-dynamic";
+
+const PLATFORM_NAMES: Record<string, string> = {
+  tencent: "视频号",
+  xiaohongshu: "小红书",
+  douyin: "抖音",
+  kuaishou: "快手",
+};
+
+const STATUS_ICONS: Record<string, string> = { ok: "✓", failed: "✗" };
 
 /** 公众号日运交付页（迁移自主应用 app/admin/mp-daily，spec admin-app §5.2） */
 export default function MpDailyPage() {
   let rows: ArticleRow[] = [];
+  let publishes: PublishRow[] = [];
   let dbError = false;
   try {
-    rows = getRecentArticles(getDb(), 7);
+    const db = getDb();
+    rows = getRecentArticles(db, 7);
+    if (rows[0]) publishes = getPublishes(db, rows[0].date);
   } catch (e) {
     console.error("[admin-mp-daily] 数据读取失败", e);
     dbError = true;
   }
   const today = rows[0];
   const todayDate = beijingToday();
+
+  // 素材直连主应用公开路由（浏览器可达地址，非容器互联名）
+  const publicBase = process.env.PUBLIC_BASE_URL ?? "http://140.143.168.131:3100";
+  let videoUrl = "";
+  if (today?.video_path) {
+    try {
+      videoUrl = `${publicBase}/api/mp-assets/${today.date}?v=video&token=${assetToken(today.date)}`;
+    } catch (e) {
+      console.error("[admin-mp-daily] 素材 token 签发失败", e);
+    }
+  }
 
   if (dbError) {
     return (
@@ -98,6 +130,44 @@ export default function MpDailyPage() {
           <pre style={{ whiteSpace: "pre-wrap", border: "1px solid #eee", borderRadius: 8, padding: 8, fontSize: 13, background: "#fff" }}>{today.xhs_text}</pre>
         </section>
       ) : null}
+
+      <section style={{ marginTop: 24 }}>
+        <h2 style={{ fontSize: 15 }}>日运视频</h2>
+        {videoUrl && today ? (
+          <div>
+            <video controls preload="metadata" src={videoUrl} style={{ maxWidth: 320, display: "block", marginBottom: 8 }} />
+            <a href={videoUrl} download={`${today.date}.mp4`} style={{ marginRight: 12 }}>
+              下载视频
+            </a>
+            <VideoRegenerateButton date={today.date} />
+          </div>
+        ) : today?.video_path ? (
+          <p style={{ color: "#c0392b", fontSize: 13 }}>
+            素材 token 签发失败（SESSION_SECRET 未配置）。<VideoRegenerateButton date={today.date} />
+          </p>
+        ) : (
+          <p style={{ color: "#8a7a9a", fontSize: 13 }}>
+            今日视频未生成。<VideoRegenerateButton date={today?.date} />
+          </p>
+        )}
+      </section>
+
+      <section style={{ marginTop: 24 }}>
+        <h2 style={{ fontSize: 15 }}>分发</h2>
+        {publishes.length ? (
+          <ul style={{ fontSize: 13, paddingLeft: 18, listStyle: "none", margin: "4px 0 8px" }}>
+            {publishes.map((p) => (
+              <li key={p.platform}>
+                {STATUS_ICONS[p.status] ?? "–"} {PLATFORM_NAMES[p.platform] ?? p.platform}
+                {p.detail ? `：${p.detail}` : ""}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p style={{ color: "#8a7a9a", fontSize: 13 }}>今日未分发</p>
+        )}
+        <PublishRetryButton date={today?.date} />
+      </section>
 
       {rows.length > 1 ? (
         <section style={{ marginTop: 24 }}>
