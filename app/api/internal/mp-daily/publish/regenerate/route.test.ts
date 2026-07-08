@@ -69,4 +69,14 @@ describe("POST /api/internal/mp-daily/publish/regenerate", () => {
     expect(opts).toEqual({ force: true });
     await new Promise((r) => setTimeout(r, 0));
   });
+
+  it("force:false → 幂等触发（已 ok 渠道跳过）；非布尔 force → 400", async () => {
+    const res = await POST(req("test-token-0123456789", { date: "2026-07-08", force: false }));
+    expect(res.status).toBe(202);
+    expect(publishDailyVideo).toHaveBeenCalledWith("2026-07-08", { force: false });
+
+    publishDailyVideo.mockClear();
+    expect((await POST(req("test-token-0123456789", { force: "yes" }))).status).toBe(400);
+    expect(publishDailyVideo).not.toHaveBeenCalled();
+  });
 });

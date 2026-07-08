@@ -27,8 +27,17 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   let date = getDayPillar().date;
+  // force 默认 true（admin「重发」按钮语义 = 无视幂等强制重发）；
+  // 显式传 false = 幂等触发，已 ok 渠道跳过（人工验证新渠道时用，防重复发布）
+  let force = true;
   try {
-    const body = (await req.json()) as { date?: unknown };
+    const body = (await req.json()) as { date?: unknown; force?: unknown };
+    if (body.force !== undefined) {
+      if (typeof body.force !== "boolean") {
+        return NextResponse.json({ error: "invalid force" }, { status: 400 });
+      }
+      force = body.force;
+    }
     if (body.date !== undefined) {
       if (typeof body.date !== "string" || !DATE_RE.test(body.date)) {
         return NextResponse.json({ error: "invalid date" }, { status: 400 });
@@ -51,9 +60,9 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   // fire-and-forget：publishDailyVideo 自身永不 throw，.catch 兜底防御
-  publishDailyVideo(date, { force: true }).catch((e) =>
+  publishDailyVideo(date, { force }).catch((e) =>
     console.error(`[publish] internal regenerate 异步任务异常 date=${date}`, e),
   );
-  console.info(`[publish] internal regenerate accepted date=${date}`);
+  console.info(`[publish] internal regenerate accepted date=${date} force=${force}`);
   return NextResponse.json({ accepted: true, date }, { status: 202 });
 }
