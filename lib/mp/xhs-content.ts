@@ -38,3 +38,25 @@ export function buildXhsNote(c: ArticleContent): XhsNote {
     toPlainText() { return `${title}\n\n${body}\n\n${TAGS}`; },
   };
 }
+
+/**
+ * toPlainText 的逆操作（自动发布用）：mp_articles.xhs_text → 结构化。
+ * 契约：首个空行前是 title；末段若以 # 开头是 tags；中间是 body（body 内可含空行）。
+ * 解析不出 title 返回 null（调用方 skip，不猜）。
+ */
+export function parseXhsPlainText(
+  text: string,
+): { title: string; body: string; tags: string[] } | null {
+  const trimmed = text.trim();
+  if (!trimmed) return null;
+  const segments = trimmed.split("\n\n");
+  const title = (segments[0] ?? "").trim();
+  if (!title || segments.length < 2) return null;
+  const last = (segments[segments.length - 1] ?? "").trim();
+  const hasTags = last.startsWith("#");
+  const bodySegments = hasTags ? segments.slice(1, -1) : segments.slice(1);
+  const tags = hasTags
+    ? last.split(/\s+/).map((t) => t.replace(/^#/, "")).filter(Boolean)
+    : [];
+  return { title, body: bodySegments.join("\n\n").trim(), tags };
+}

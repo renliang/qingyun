@@ -9,6 +9,8 @@ import "server-only";
  */
 
 export type Platform = "tencent" | "xiaohongshu" | "douyin" | "kuaishou";
+/** 分发渠道 = 视频平台 + 小红书图文（复用 xiaohongshu 的登录 cookie） */
+export type Channel = Platform | "xiaohongshu_note";
 
 /** 与 SAU sau_backend.py postVideo 的 match/case 对齐：1=xhs 2=视频号 3=抖音 4=快手 */
 export const PLATFORM_TYPE: Record<Platform, number> = {
@@ -16,6 +18,12 @@ export const PLATFORM_TYPE: Record<Platform, number> = {
   tencent: 2,
   douyin: 3,
   kuaishou: 4,
+};
+
+/** 渠道 → SAU 账号 type（图文走小红书账号） */
+export const CHANNEL_ACCOUNT_TYPE: Record<Channel, number> = {
+  ...PLATFORM_TYPE,
+  xiaohongshu_note: PLATFORM_TYPE.xiaohongshu,
 };
 
 export interface SauAccount {
@@ -36,9 +44,20 @@ export interface PostVideoInput {
   accountFile: string;
 }
 
+export interface PostXhsNoteInput {
+  /** 相对 SAU videoFile/ 的图片路径，如 occult-mp/2026-07-08-xhs.png */
+  fileNames: string[];
+  title: string;
+  desc: string;
+  tags: string[];
+  /** 账号 cookie 文件名（SauAccount.filePath） */
+  accountFile: string;
+}
+
 export interface SauClient {
   getValidAccounts(): Promise<SauAccount[]>;
   postVideo(input: PostVideoInput): Promise<void>;
+  postXhsNote(input: PostXhsNoteInput): Promise<void>;
 }
 
 export interface SauClientOpts {
@@ -114,6 +133,20 @@ export function createSauClient(baseUrl: string, opts: SauClientOpts = {}): SauC
           tags: input.tags,
           category: 0,
           enableTimer: false,
+        }),
+      }, uploadTimeout);
+    },
+
+    async postXhsNote(input) {
+      await requestJson<null>(fetchFn, `${baseUrl}/postNote`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          fileList: input.fileNames,
+          accountList: [input.accountFile],
+          title: input.title,
+          desc: input.desc,
+          tags: input.tags,
         }),
       }, uploadTimeout);
     },

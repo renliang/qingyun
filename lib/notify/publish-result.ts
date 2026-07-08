@@ -1,18 +1,19 @@
 import "server-only";
-import type { Platform } from "@/lib/publish/sau-client";
+import type { Channel } from "@/lib/publish/sau-client";
 import { sendMarkdown } from "./dingtalk";
 
 /** 分发结果钉钉消息（spec auto-publish §8）——独立于素材消息，成败都发，吞一切错 */
 
-export const PLATFORM_LABEL: Record<Platform, string> = {
+export const PLATFORM_LABEL: Record<Channel, string> = {
   tencent: "视频号",
   xiaohongshu: "小红书",
+  xiaohongshu_note: "小红书图文",
   douyin: "抖音",
   kuaishou: "快手",
 };
 
 export interface PublishResultLine {
-  platform: Platform;
+  platform: Channel;
   status: "ok" | "failed" | "skipped";
   detail: string;
 }

@@ -8,11 +8,13 @@ import type { SauClient } from "./sau-client";
 const TEST_DATE = "1999-04-04"; // 历史日期，避免与真实跑批数据冲突
 const db = getDb();
 
-function seedVideo() {
+const XHS_TEXT = "4.4运势 | 己卯日🔮\n\n今日己卯，宜静养\n\n补气血。\n\n#今日运势 #每日黄历";
+
+function seedVideo(extra: Partial<typeof mpArticles.$inferInsert> = {}) {
   db.delete(mpArticles).where(eq(mpArticles.date, TEST_DATE)).run();
   db.insert(mpArticles).values({
     date: TEST_DATE, content_html: "<p>x</p>", ai_text: "事业稳。",
-    card_image_path: "", video_path: `data/videos/${TEST_DATE}.mp4`,
+    card_image_path: "", video_path: `data/videos/${TEST_DATE}.mp4`, ...extra,
   }).run();
 }
 
@@ -23,6 +25,7 @@ function fakeClient(overrides: Partial<SauClient> = {}): SauClient {
       { id: 2, type: 1, filePath: "xhs_uid.json", userName: "问山", status: 1 },
     ]),
     postVideo: vi.fn().mockResolvedValue(undefined),
+    postXhsNote: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   };
 }
@@ -154,5 +157,44 @@ describe("publishDailyVideo", () => {
     release();
     await p1;
     expect(isPublishInFlight()).toBe(false);
+  });
+
+  it("小红书图文：postXhsNote 参数正确（图路径/标题/正文/tags），复用 xhs 账号", async () => {
+    vi.stubEnv("PUBLISH_PLATFORMS", "xiaohongshu_note");
+    seedVideo({ xhs_text: XHS_TEXT, xhs_image_path: `data/mp/${TEST_DATE}-xhs.png` });
+    const client = fakeClient();
+    const r = await publishDailyVideo(TEST_DATE, { client, notify: vi.fn() });
+    expect(r.results).toEqual([{ platform: "xiaohongshu_note", status: "ok", detail: "" }]);
+    expect(client.postVideo).not.toHaveBeenCalled();
+    expect(vi.mocked(client.postXhsNote).mock.calls[0][0]).toEqual({
+      fileNames: [`occult-mp/${TEST_DATE}-xhs.png`],
+      title: "4.4运势 | 己卯日🔮",
+      desc: "今日己卯，宜静养\n\n补气血。",
+      tags: ["今日运势", "每日黄历"],
+      accountFile: "xhs_uid.json",
+    });
+  });
+
+  it("小红书图文：素材缺失（无图或文案空）→ skipped，不调 SAU", async () => {
+    vi.stubEnv("PUBLISH_PLATFORMS", "xiaohongshu_note");
+    seedVideo({ xhs_text: XHS_TEXT, xhs_image_path: "" });
+    const client = fakeClient();
+    const r = await publishDailyVideo(TEST_DATE, { client, notify: vi.fn() });
+    expect(r.results[0]).toMatchObject({ platform: "xiaohongshu_note", status: "skipped" });
+    expect(client.postXhsNote).not.toHaveBeenCalled();
+  });
+
+  it("图文与视频并存：xiaohongshu,xiaohongshu_note 各发各的，独立记账", async () => {
+    vi.stubEnv("PUBLISH_PLATFORMS", "xiaohongshu,xiaohongshu_note");
+    seedVideo({ xhs_text: XHS_TEXT, xhs_image_path: `data/mp/${TEST_DATE}-xhs.png` });
+    const client = fakeClient();
+    const r = await publishDailyVideo(TEST_DATE, { client, notify: vi.fn() });
+    expect(r.results.map((x) => `${x.platform}:${x.status}`)).toEqual([
+      "xiaohongshu:ok", "xiaohongshu_note:ok",
+    ]);
+    expect(client.postVideo).toHaveBeenCalledTimes(1);
+    expect(client.postXhsNote).toHaveBeenCalledTimes(1);
+    const rows = db.select().from(mpPublishes).where(eq(mpPublishes.date, TEST_DATE)).all();
+    expect(rows.map((x) => x.platform).sort()).toEqual(["xiaohongshu", "xiaohongshu_note"]);
   });
 });

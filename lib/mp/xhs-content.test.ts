@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildXhsNote } from "./xhs-content";
+import { buildXhsNote, parseXhsPlainText } from "./xhs-content";
 import type { ArticleContent } from "./article-content";
 
 const content: ArticleContent = {
@@ -34,5 +34,26 @@ describe("buildXhsNote", () => {
     const t = buildXhsNote(content).toPlainText();
     expect(t.startsWith(note.title)).toBe(true);
     expect(t).toContain("#今日运势");
+  });
+});
+
+describe("parseXhsPlainText", () => {
+  it("toPlainText 往返：title/body/tags 还原", () => {
+    const note = buildXhsNote(content);
+    const parsed = parseXhsPlainText(note.toPlainText());
+    expect(parsed).not.toBeNull();
+    expect(parsed!.title).toBe(note.title);
+    expect(parsed!.body).toBe(note.body.trim());
+    expect(parsed!.tags).toEqual(["今日运势", "每日黄历", "玄学日常", "幸运色"]);
+  });
+
+  it("末段非 # 开头 → 无 tags，并入 body", () => {
+    const parsed = parseXhsPlainText("标题\n\n正文一\n\n正文二");
+    expect(parsed).toEqual({ title: "标题", body: "正文一\n\n正文二", tags: [] });
+  });
+
+  it("空串/仅标题 → null（不猜）", () => {
+    expect(parseXhsPlainText("")).toBeNull();
+    expect(parseXhsPlainText("只有一行")).toBeNull();
   });
 });

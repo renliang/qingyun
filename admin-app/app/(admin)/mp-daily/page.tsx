@@ -18,6 +18,7 @@ export const dynamic = "force-dynamic";
 const PLATFORM_NAMES: Record<string, string> = {
   tencent: "视频号",
   xiaohongshu: "小红书",
+  xiaohongshu_note: "小红书图文",
   douyin: "抖音",
   kuaishou: "快手",
 };

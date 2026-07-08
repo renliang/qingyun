@@ -8,8 +8,9 @@ import {
   type PublishResultLine,
 } from "@/lib/notify/publish-result";
 import { getDayPillar } from "@/lib/bazi/today";
+import { parseXhsPlainText } from "@/lib/mp/xhs-content";
 import { buildVideoMeta } from "./video-meta";
-import { createSauClient, PLATFORM_TYPE, type Platform, type SauClient } from "./sau-client";
+import { CHANNEL_ACCOUNT_TYPE, createSauClient, type Channel, type SauClient } from "./sau-client";
 
 /**
  * 日运视频分发编排（spec auto-publish §4）
@@ -21,8 +22,8 @@ import { createSauClient, PLATFORM_TYPE, type Platform, type SauClient } from ".
  * 避免 cron 重启补跑发重复消息。
  */
 
-/** 发布顺序固定：视频号 → 小红书 → 抖音 → 快手（串行天然错峰） */
-const PLATFORM_ORDER: Platform[] = ["tencent", "xiaohongshu", "douyin", "kuaishou"];
+/** 发布顺序固定：视频号 → 小红书视频 → 小红书图文 → 抖音 → 快手（串行天然错峰） */
+const CHANNEL_ORDER: Channel[] = ["tencent", "xiaohongshu", "xiaohongshu_note", "douyin", "kuaishou"];
 
 export interface PublishOpts {
   force?: boolean;
@@ -37,13 +38,13 @@ export function isPublishInFlight(): boolean {
   return inFlight;
 }
 
-function enabledPlatforms(): Platform[] {
+function enabledChannels(): Channel[] {
   const raw = (process.env.PUBLISH_PLATFORMS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   for (const p of raw) {
-    if (!(p in PLATFORM_TYPE)) console.warn(`[publish] 未知平台名跳过：${p}`);
+    if (!(p in CHANNEL_ACCOUNT_TYPE)) console.warn(`[publish] 未知平台名跳过：${p}`);
   }
-  const known = new Set(raw.filter((p): p is Platform => p in PLATFORM_TYPE));
-  return PLATFORM_ORDER.filter((p) => known.has(p));
+  const known = new Set(raw.filter((p): p is Channel => p in CHANNEL_ACCOUNT_TYPE));
+  return CHANNEL_ORDER.filter((p) => known.has(p));
 }
 
 export async function publishDailyVideo(
@@ -68,14 +69,18 @@ export async function publishDailyVideo(
   inFlight = true;
   try {
     const db = getDb();
-    const [row] = db.select({ video_path: mpArticles.video_path })
+    const [row] = db.select({
+      video_path: mpArticles.video_path,
+      xhs_text: mpArticles.xhs_text,
+      xhs_image_path: mpArticles.xhs_image_path,
+    })
       .from(mpArticles).where(eq(mpArticles.date, date)).limit(1).all();
     if (!row?.video_path) {
       console.warn(`[publish] 视频未生成，放弃分发 date=${date}`);
       return { results: [] };
     }
 
-    const platforms = enabledPlatforms();
+    const platforms = enabledChannels();
     if (platforms.length === 0) {
       console.info(`[publish] PUBLISH_PLATFORMS 为空，分发关闭 date=${date}`);
       return { results: [] };
@@ -104,20 +109,31 @@ export async function publishDailyVideo(
       if (prev?.status === "ok" && !opts.force) continue;
 
       let line: PublishResultLine;
+      const note = platform === "xiaohongshu_note" ? parseXhsPlainText(row.xhs_text) : null;
       if (accountsError) {
         line = { platform, status: "failed", detail: `SAU 不可用：${accountsError.slice(0, 200)}` };
+      } else if (platform === "xiaohongshu_note" && (!row.xhs_image_path || !note)) {
+        line = { platform, status: "skipped", detail: "图文素材缺失（图或文案未生成）" };
       } else {
-        const account = accounts.find((a) => a.type === PLATFORM_TYPE[platform]);
+        const account = accounts.find((a) => a.type === CHANNEL_ACCOUNT_TYPE[platform]);
         if (!account) {
           line = { platform, status: "skipped", detail: "未登录（SAU 无该平台账号）" };
         } else if (account.status !== 1) {
           line = { platform, status: "skipped", detail: COOKIE_EXPIRED_DETAIL };
         } else {
           try {
-            await client.postVideo({
-              platform, fileName, title: meta.title, tags: meta.tags,
-              accountFile: account.filePath,
-            });
+            if (platform === "xiaohongshu_note" && note) {
+              await client.postXhsNote({
+                fileNames: [`occult-mp/${date}-xhs.png`],
+                title: note.title, desc: note.body, tags: note.tags,
+                accountFile: account.filePath,
+              });
+            } else if (platform !== "xiaohongshu_note") {
+              await client.postVideo({
+                platform, fileName, title: meta.title, tags: meta.tags,
+                accountFile: account.filePath,
+              });
+            }
             line = { platform, status: "ok", detail: "" };
             console.info(`[publish] ok platform=${platform} date=${date}`);
           } catch (e) {
