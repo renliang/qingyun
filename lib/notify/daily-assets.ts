@@ -35,7 +35,6 @@ export function buildDailyAssetsMarkdown(row: AssetRow): { title: string; text: 
   if (row.card_image_path) lines.push(`![卡片](${asset("card")})`);
   if (row.video_path) lines.push(`- [下载视频 mp4](${asset("video")})`);
   if (row.xhs_image_path) lines.push(`- [下载小红书竖图](${asset("xhs")})`);
-  lines.push(`- [管理后台](${base}/admin/mp-daily)`);
 
   return { title: `问山日运素材 ${row.date}`, text: lines.join("\n\n") };
 }

@@ -17,7 +17,7 @@ const base = {
 };
 
 describe("buildDailyAssetsMarkdown", () => {
-  it("全量素材：嵌卡片图 + 视频/竖图 token 链接 + 后台链接", () => {
+  it("全量素材：嵌卡片图 + 视频/竖图 token 链接", () => {
     vi.stubEnv("SESSION_SECRET", "s");
     vi.stubEnv("PUBLIC_BASE_URL", "https://demo.aifuturex.com");
     const { title, text } = buildDailyAssetsMarkdown(base);
@@ -26,7 +26,7 @@ describe("buildDailyAssetsMarkdown", () => {
     expect(text).toMatch(/!\[.*\]\(https:\/\/demo\.aifuturex\.com\/api\/mp-assets\/2026-07-08\?v=card&token=[0-9a-f]{32}\)/);
     expect(text).toContain("?v=video&token=");
     expect(text).toContain("?v=xhs&token=");
-    expect(text).toContain("/admin/mp-daily");
+    expect(text).not.toContain("/admin/mp-daily"); // 主应用 admin 页已删（能力迁 admin-app :3200）
   });
   it("视频缺失：无视频行，带未生成提示", () => {
     vi.stubEnv("SESSION_SECRET", "s");
