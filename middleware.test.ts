@@ -109,6 +109,12 @@ describe("middleware", () => {
     expect(r.headers.get("x-middleware-next")).toBe("1");
   });
 
+  it("内部 API /api/internal/ 未登录放行（x-internal-token 鉴权在路由内，坑 #18）", () => {
+    const r = middleware(req("/api/internal/mp-daily/regenerate"));
+    expect(r.headers.get("x-middleware-next")).toBe("1");
+    expect(r.status).not.toBe(401);
+  });
+
   it("域名 host 不重定向（历史入口仍可用）", () => {
     const r = middleware(reqAtHost("demo.aifuturex.com", "/s/7"));
     expect(r.headers.get("x-middleware-next")).toBe("1");

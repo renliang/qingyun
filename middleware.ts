@@ -27,6 +27,9 @@ const PUBLIC_PREFIXES = [
   "/api/divination/slip-image/",
   // 日运素材（卡片图/竖图/视频）— HMAC token 鉴权在路由内做，钉钉群直链要求未登录可打开
   "/api/mp-assets/",
+  // 内部 API（admin-app 容器间调用）— x-internal-token 鉴权在路由内做（缺失/不匹配 404 掩护），
+  // 无 session cookie，middleware 的 401 会误杀（坑 #18）
+  "/api/internal/",
 ];
 
 function isPublic(path: string): boolean {
