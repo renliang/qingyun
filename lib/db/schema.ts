@@ -325,6 +325,26 @@ export const mpArticles = sqliteTable("mp_articles", {
   created_at: tsNow("created_at"),
 });
 
+// ---------- 17. mp_publishes（日运视频分发结果，spec 2026-07-07-auto-publish-design §5）----------
+/** 日运视频分发结果；(date, platform) 唯一，重试 upsert 覆盖 */
+export const mpPublishes = sqliteTable(
+  "mp_publishes",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    /** yyyy-mm-dd */
+    date: text("date").notNull(),
+    /** tencent / xiaohongshu / douyin / kuaishou */
+    platform: text("platform").notNull(),
+    /** ok / failed / skipped；幂等只认 ok */
+    status: text("status").notNull(),
+    /** 错误摘要 / cookie 过期 / 平台返回 */
+    detail: text("detail").notNull().default(""),
+    /** 落库时间 epoch ms */
+    published_at: integer("published_at").notNull(),
+  },
+  (t) => [uniqueIndex("idx_mp_publishes_date_platform").on(t.date, t.platform)],
+);
+
 // ---------- 类型 export（drizzle $inferSelect / $inferInsert） ----------
 export type User = typeof users.$inferSelect;
 export type UserInsert = typeof users.$inferInsert;
@@ -373,4 +393,7 @@ export type RateLimitEventInsert = typeof rateLimitEvents.$inferInsert;
 
 export type MpArticle = typeof mpArticles.$inferSelect;
 export type MpArticleInsert = typeof mpArticles.$inferInsert;
+
+export type MpPublish = typeof mpPublishes.$inferSelect;
+export type MpPublishInsert = typeof mpPublishes.$inferInsert;
 

@@ -1,11 +1,11 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { eq } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 
 vi.mock("server-only", () => ({}));
 
 import { getDb } from "./client";
-import { mpArticles } from "./schema";
+import { mpArticles, mpPublishes } from "./schema";
 import * as s from "./schema";
 
 /**
@@ -194,5 +194,64 @@ describe("mp_articles", () => {
     const [row2] = db.select().from(mpArticles).where(eq(mpArticles.date, TEST_DATE)).all();
     expect(row2.video_path).toBe(`data/videos/${TEST_DATE}.mp4`);
     db.delete(mpArticles).where(eq(mpArticles.date, TEST_DATE)).run();
+  });
+});
+
+describe("mp_publishes", () => {
+  // 用远古日期防撞车（同上 mp_articles 注释）
+  const TEST_DATE = "1999-03-03";
+
+  afterEach(() => {
+    const db = getDb();
+    db.delete(mpPublishes).where(eq(mpPublishes.date, TEST_DATE)).run();
+  });
+
+  it("插入读回 + (date, platform) 唯一冲突 upsert 覆盖", () => {
+    const db = getDb();
+    db.insert(mpPublishes)
+      .values({
+        date: TEST_DATE,
+        platform: "tencent",
+        status: "failed",
+        detail: "boom",
+        published_at: 1,
+      })
+      .run();
+    db.insert(mpPublishes)
+      .values({
+        date: TEST_DATE,
+        platform: "tencent",
+        status: "ok",
+        detail: "",
+        published_at: 2,
+      })
+      .onConflictDoUpdate({
+        target: [mpPublishes.date, mpPublishes.platform],
+        set: { status: "ok", detail: "", published_at: 2 },
+      })
+      .run();
+    const rows = db.select().from(mpPublishes).where(eq(mpPublishes.date, TEST_DATE)).all();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].status).toBe("ok");
+    expect(rows[0].published_at).toBe(2);
+  });
+
+  it("同日不同平台可并存", () => {
+    const db = getDb();
+    db.insert(mpPublishes)
+      .values([
+        { date: TEST_DATE, platform: "tencent", status: "ok", detail: "", published_at: 1 },
+        {
+          date: TEST_DATE,
+          platform: "xiaohongshu",
+          status: "skipped",
+          detail: "cookie 过期",
+          published_at: 1,
+        },
+      ])
+      .run();
+    expect(
+      db.select().from(mpPublishes).where(eq(mpPublishes.date, TEST_DATE)).all(),
+    ).toHaveLength(2);
   });
 });
