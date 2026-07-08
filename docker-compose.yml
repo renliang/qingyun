@@ -28,3 +28,32 @@ services:
       timeout: 5s
       retries: 3
       start_period: 30s
+
+  qingyun-admin:
+    build:
+      context: .
+      dockerfile: admin-app/Dockerfile
+    container_name: qingyun-admin
+    restart: unless-stopped
+    # 2C8G 同机跑 qingyun + MPT + admin，限资源防挤压 C 端
+    mem_limit: 512m
+    cpus: 0.5
+    ports:
+      # 独立后台直连 IP 访问（spec admin-app §8）；Lighthouse 防火墙需放通 3200
+      - "3200:3000"
+    volumes:
+      # 只读数据源：主应用 SQLite + 卡片图（代码层 readonly 打开；文件系统 rw 因 WAL -shm）
+      - ./data:/app/data
+    env_file:
+      - .env.prod
+    environment:
+      - DB_PATH=/app/data/qingyun.db
+      - MP_IMAGE_DIR=/app/data/mp
+      - MAIN_APP_ORIGIN=http://qingyun:3000
+      - NODE_ENV=production
+      - PORT=3000
+      - HOSTNAME=0.0.0.0
+      - TZ=Asia/Shanghai
+      - NEXT_TELEMETRY_DISABLED=1
+    depends_on:
+      - qingyun
