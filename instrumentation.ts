@@ -30,17 +30,20 @@ export async function register(): Promise<void> {
       task: async () => { await generateDailyArticle(getDayPillar().date); },
     });
   }
-  // mp-daily-video：文章后半小时合成视频 + 钉钉推送（spec daily-video-p2）。
+  // mp-daily-video：08:30 图文分发（+0-30min 抖动）；视频生成默认关（DAILY_VIDEO_CRON=1 开启日更，
+  // 周更走 admin 手动触发）。job 名保留 mp-daily-video 以维持 cron_runs 查账连续性。
   // 刻意无启动补跑：白天重启补跑一条要占 CPU 20 分钟挤压 C 端，漏了用 admin 手动重试。
   if (!listRegistered().some((j) => j.name === "mp-daily-video")) {
     const { publishDailyVideo } = await import("@/lib/publish/publish-daily");
+    const { runDailyVideoAndPublish } = await import("@/lib/publish/daily-task");
     registerJob({
       name: "mp-daily-video",
       expr: process.env.CRON_DAILY_VIDEO ?? "30 8 * * *",
       task: async () => {
-        const date = getDayPillar().date;
-        await generateDailyVideo(date);
-        await publishDailyVideo(date); // 分发（spec auto-publish §4）；未配 SAU env 时空转
+        await runDailyVideoAndPublish(getDayPillar().date, {
+          video: generateDailyVideo,
+          publish: publishDailyVideo,
+        });
       },
     });
   }
