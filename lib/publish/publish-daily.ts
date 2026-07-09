@@ -20,6 +20,7 @@ import { CHANNEL_ACCOUNT_TYPE, createSauClient, type Channel, type SauClient } f
  * 幂等只认 ok（failed/skipped 每次重试都重新尝试）；force 无视 ok 重发。
  * 幂等短路的平台不进 results：全 ok 重跑 → results 空 → 不推送，
  * 避免 cron 重启补跑发重复消息。
+ * 图文渠道（xiaohongshu_note）不依赖视频存在；视频渠道在 video_path 空时静默跳过。
  */
 
 /** 发布顺序固定：视频号 → 小红书视频 → 小红书图文 → 抖音 → 快手（串行天然错峰） */
@@ -73,10 +74,11 @@ export async function publishDailyVideo(
       video_path: mpArticles.video_path,
       xhs_text: mpArticles.xhs_text,
       xhs_image_path: mpArticles.xhs_image_path,
+      xhs_image_count: mpArticles.xhs_image_count,
     })
       .from(mpArticles).where(eq(mpArticles.date, date)).limit(1).all();
-    if (!row?.video_path) {
-      console.warn(`[publish] 视频未生成，放弃分发 date=${date}`);
+    if (!row) {
+      console.warn(`[publish] 文章行缺失，放弃分发 date=${date}`);
       return { results: [] };
     }
 
@@ -108,6 +110,13 @@ export async function publishDailyVideo(
       const prev = existing.find((r) => r.platform === platform);
       if (prev?.status === "ok" && !opts.force) continue;
 
+      // 视频渠道在无视频的日子静默短路（图文日更、视频周更是常态，spec xhs-growth-pivot §2④）：
+      // 不进 results 不推送，避免每天一条「视频未生成」噪音；查账以 mp_publishes 无该行为准。
+      if (platform !== "xiaohongshu_note" && !row.video_path) {
+        console.info(`[publish] 视频未生成，跳过视频渠道 platform=${platform} date=${date}`);
+        continue;
+      }
+
       let line: PublishResultLine;
       const note = platform === "xiaohongshu_note" ? parseXhsPlainText(row.xhs_text) : null;
       if (accountsError) {
@@ -123,8 +132,15 @@ export async function publishDailyVideo(
         } else {
           try {
             if (platform === "xiaohongshu_note" && note) {
+              const noteFiles = row.xhs_image_count >= 3
+                ? [
+                    `occult-mp/${date}-xhs.png`,
+                    `occult-mp/${date}-xhs-2.png`,
+                    `occult-mp/${date}-xhs-3.png`,
+                  ]
+                : [`occult-mp/${date}-xhs.png`];
               await client.postXhsNote({
-                fileNames: [`occult-mp/${date}-xhs.png`],
+                fileNames: noteFiles,
                 title: note.title, desc: note.body, tags: note.tags,
                 accountFile: account.filePath,
               });

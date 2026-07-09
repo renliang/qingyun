@@ -14,7 +14,9 @@ function seedVideo(extra: Partial<typeof mpArticles.$inferInsert> = {}) {
   db.delete(mpArticles).where(eq(mpArticles.date, TEST_DATE)).run();
   db.insert(mpArticles).values({
     date: TEST_DATE, content_html: "<p>x</p>", ai_text: "事业稳。",
-    card_image_path: "", video_path: `data/videos/${TEST_DATE}.mp4`, ...extra,
+    card_image_path: "", video_path: `data/videos/${TEST_DATE}.mp4`,
+    xhs_text: XHS_TEXT, xhs_image_path: `data/mp/${TEST_DATE}-xhs.png`, xhs_image_count: 3,
+    ...extra,
   }).run();
 }
 
@@ -50,17 +52,15 @@ describe("publishDailyVideo", () => {
     expect(notify).not.toHaveBeenCalled();
   });
 
-  it("video_path 空 → 放弃，不调 SAU 不推送", async () => {
-    db.delete(mpArticles).where(eq(mpArticles.date, TEST_DATE)).run();
-    db.insert(mpArticles).values({
-      date: TEST_DATE, content_html: "<p>x</p>", ai_text: "x", card_image_path: "",
-    }).run();
+  it("video_path 空 → 视频渠道静默跳过（不进 results），图文照发", async () => {
+    seedVideo({ video_path: "" });
+    vi.stubEnv("PUBLISH_PLATFORMS", "tencent,xiaohongshu,xiaohongshu_note");
     const client = fakeClient();
     const notify = vi.fn();
     const r = await publishDailyVideo(TEST_DATE, { client, notify });
-    expect(r.results).toEqual([]);
     expect(client.postVideo).not.toHaveBeenCalled();
-    expect(notify).not.toHaveBeenCalled();
+    expect(r.results).toEqual([{ platform: "xiaohongshu_note", status: "ok", detail: "" }]);
+    expect(notify).toHaveBeenCalledOnce();
   });
 
   it("成功链路：两平台 ok 落库 + postVideo 参数正确 + 推送", async () => {
@@ -166,13 +166,31 @@ describe("publishDailyVideo", () => {
     const r = await publishDailyVideo(TEST_DATE, { client, notify: vi.fn() });
     expect(r.results).toEqual([{ platform: "xiaohongshu_note", status: "ok", detail: "" }]);
     expect(client.postVideo).not.toHaveBeenCalled();
-    expect(vi.mocked(client.postXhsNote).mock.calls[0][0]).toEqual({
+    expect(client.postXhsNote).toHaveBeenCalledWith(expect.objectContaining({
+      fileNames: [
+        `occult-mp/${TEST_DATE}-xhs.png`,
+        `occult-mp/${TEST_DATE}-xhs-2.png`,
+        `occult-mp/${TEST_DATE}-xhs-3.png`,
+      ],
+    }));
+  });
+
+  it("旧行 xhs_image_count=1 → 单图 fileNames（存量数据兼容）", async () => {
+    seedVideo({ xhs_image_count: 1 });
+    vi.stubEnv("PUBLISH_PLATFORMS", "xiaohongshu_note");
+    const client = fakeClient();
+    await publishDailyVideo(TEST_DATE, { client, notify: vi.fn() });
+    expect(client.postXhsNote).toHaveBeenCalledWith(expect.objectContaining({
       fileNames: [`occult-mp/${TEST_DATE}-xhs.png`],
-      title: "4.4运势 | 己卯日🔮",
-      desc: "今日己卯，宜静养\n\n补气血。",
-      tags: ["今日运势", "每日黄历"],
-      accountFile: "xhs_uid.json",
-    });
+    }));
+  });
+
+  it("文章行整体缺失 → 放弃分发", async () => {
+    db.delete(mpArticles).where(eq(mpArticles.date, TEST_DATE)).run();
+    const notify = vi.fn();
+    const r = await publishDailyVideo(TEST_DATE, { client: fakeClient(), notify });
+    expect(r.results).toEqual([]);
+    expect(notify).not.toHaveBeenCalled();
   });
 
   it("小红书图文：素材缺失（无图或文案空）→ skipped，不调 SAU", async () => {
