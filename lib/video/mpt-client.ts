@@ -73,7 +73,7 @@ export function createMptClient(baseUrl: string, opts: MptClientOpts = {}): MptC
       const payload = {
         video_subject: subject,
         video_script: script,
-        video_aspect: "16:9", // 2026-07-08 用户拍板：横屏（参考主流美食/文化号形态）
+        video_aspect: "9:16", // 2026-07-09 转回竖屏：小红书/视频号 feed 竖屏优先（spec xhs-growth-pivot §1③）
         video_concat_mode: "random",
         video_clip_duration: 4,
         video_source: "local",
