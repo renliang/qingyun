@@ -50,11 +50,14 @@ pnpm db:migrate    # drizzle-kit + better-sqlite3
 | 容量 | 52s 竖屏 1080×1920 合成约 **11 分钟**（cpus:1.5），峰值内存 ~1G；storage/ 归 root（容器写入），宿主机操作用 sudo |
 | 组网 | 2026-07-07 起 `api` 容器加入 `occult_default` 外部网络（compose 里 `networks: [default, occult]`），主应用容器内用 `http://moneyprinterturbo-api:8080` 直达；主应用 compose 挂 `~/MoneyPrinterTurbo/storage/local_videos:/app/mpt-materials:ro` |
 
-### 日运视频线（P2，2026-07-07 上线）
+### 日运视频线（P2，2026-07-07 上线；2026-07-09 小红书增长转向后调整为图文为主）
 
-- cron：文章 `mp-daily-article` 08:00、视频 `mp-daily-video` 08:30（Asia/Shanghai；env `CRON_DAILY_FORTUNE`/`CRON_DAILY_VIDEO` 可覆盖）。视频**刻意无启动补跑**，漏了去 `/admin/mp-daily` 点「重新生成视频」（202 异步，约 15 分钟）。
+- cron：文章 `mp-daily-article` 08:00、`mp-daily-video` 08:30（Asia/Shanghai；env `CRON_DAILY_FORTUNE`/`CRON_DAILY_VIDEO` 可覆盖）现在是「图文分发 + 0-30min 随机抖动」编排壳（`lib/publish/daily-task.ts`，随机抖动消除同秒发布的机器特征）。视频生成**默认关**，需显式设 `DAILY_VIDEO_CRON=1` 才每天自动合成；不开时视频走周更，去 `/admin/mp-daily` 点「重新生成视频」手动触发（202 异步，约 15 分钟，竖屏 9:16）。视频**刻意无启动补跑**，这条依旧成立。
 - env：`MPT_API_BASE_URL=http://moneyprinterturbo-api:8080`（不配置=视频线整体关闭）；`DINGTALK_WEBHOOK`/`DINGTALK_SECRET`（**暂空** —— coin 的钉钉凭据只存在于已下线的 101 香港机，需重新创建群机器人后填入并 `docker compose up -d` 重启，无需重建镜像）。
 - 查账：cron_runs 对视频失败恒记 ok（编排永不外抛），**以 `mp_articles.video_path` 或钉钉消息 ✓/✗ 为准**。
+- 小红书素材口径：图文 = 三图集（`data/mp/{date}-xhs.png` 封面 / `-xhs-2.png` 详情 / `-xhs-3.png` 尾图，`mp_articles.xhs_image_count=3`）+ 互动帖素材（`{date}-interactive.png` + `mp_articles.xhs_interactive_text`，admin 复制文案手动发布，不走自动分发）。视频渠道（tencent/xiaohongshu/douyin/kuaishou）在当天无视频（`video_path` 为空）时静默跳过、不进钉钉；图文渠道 `xiaohongshu_note` 每天照发。查账以 `mp_publishes` 无该渠道行为准，不是失败。
+- 评论回复工坊：admin `/admin/mp-daily` 页「评论回复工坊」区块，内部走主应用 `/api/internal/xhs-reply`（`x-internal-token` 头鉴权，与 `INTERNAL_API_TOKEN` 比对）。**工坊报 404 = 先查 `INTERNAL_API_TOKEN` 配置**，未配/缺失/不匹配一律 404 掩护（不是路由缺失，同 internal/mp-daily 系列约定）。
+- 风控口径（spec xhs-growth-pivot §3）：小红书素材水印只放品牌名「问山」，不带 IP/域名；文案禁词「测算/付费/加微信/私聊」，改用「解读/参考/娱乐视角」；导流只放主页简介 + 图片角落水印，正文与评论区永不放联系方式。
 - 素材直链：`/api/mp-assets/{date}?v=card|xhs|video&token=…`（HMAC token，SESSION_SECRET 签发，公开路由）。
 
 ### 一行 SSH
