@@ -8,8 +8,9 @@ import { chat } from "@/lib/ai/client";
 import { getDayPillar } from "@/lib/bazi/today";
 import { buildArticleContent, buildAiPrompt, getAlmanac, type AiFn } from "./article-content";
 import { renderArticleHtml } from "./article-html";
-import { renderMpCardToBuffer, renderXhsCardToBuffer } from "./card-image";
-import { buildXhsNote } from "./xhs-content";
+import { renderMpCardToBuffer } from "./card-image";
+import { renderXhsImageSet, renderInteractiveCover } from "./xhs-images";
+import { buildXhsNote, buildXhsInteractiveNote } from "./xhs-content";
 
 /**
  * 公众号日运文章生成编排（spec mp-daily §2）
@@ -25,8 +26,10 @@ export interface GenerateOpts {
   ai?: AiFn;
   /** 测试注入；生产缺省用 renderMpCardToBuffer */
   renderCard?: typeof renderMpCardToBuffer;
-  /** 测试注入；生产缺省用 renderXhsCardToBuffer */
-  renderXhsCard?: typeof renderXhsCardToBuffer;
+  /** 测试注入；生产缺省用 renderXhsImageSet */
+  renderXhsImages?: typeof renderXhsImageSet;
+  /** 测试注入；生产缺省用 renderInteractiveCover */
+  renderInteractiveCover?: typeof renderInteractiveCover;
 }
 
 export interface GenerateResult {
@@ -88,29 +91,48 @@ export async function generateDailyArticle(date: string, opts: GenerateOpts = {}
     console.error(`[mp-daily] 卡片图生成失败 date=${date}，文章照常落库`, e);
   }
 
-  // 小红书素材（spec §9）：文案纯函数必成；竖图失败不阻塞
+  // 小红书素材（spec xhs-growth-pivot §2①）：文案纯函数必成；
+  // 三图 all-or-nothing —— 任一失败整组放弃（count=0），发布侧据 count 决定 fileNames，
+  // 绝不让 SAU 拿到残缺图集（缺文件会整次 postNote 失败）。
   const xhsText = buildXhsNote(content).toPlainText();
   let xhsPath = "";
+  let xhsCount = 0;
   try {
-    const renderXhs = opts.renderXhsCard ?? renderXhsCardToBuffer;
-    const xbuf = await renderXhs(cardBase);
-    const xrel = `data/mp/${date}-xhs.png`;
-    await fs.writeFile(path.join(process.cwd(), xrel), xbuf);
-    xhsPath = xrel;
+    const renderSet = opts.renderXhsImages ?? renderXhsImageSet;
+    const set = await renderSet(cardBase);
+    await fs.writeFile(path.join(process.cwd(), `data/mp/${date}-xhs.png`), set.cover);
+    await fs.writeFile(path.join(process.cwd(), `data/mp/${date}-xhs-2.png`), set.detail);
+    await fs.writeFile(path.join(process.cwd(), `data/mp/${date}-xhs-3.png`), set.tail);
+    xhsPath = `data/mp/${date}-xhs.png`;
+    xhsCount = 3;
   } catch (e) {
-    console.error(`[mp-daily] 小红书竖图生成失败 date=${date}，不阻塞`, e);
+    console.error(`[mp-daily] 小红书三图生成失败 date=${date}，不阻塞`, e);
+  }
+
+  // 互动帖素材（spec xhs-growth-pivot §1①）：文案必成；封面图失败不阻塞
+  //（admin 仍可复制文案手发，图 404 即提示）
+  const interactive = buildXhsInteractiveNote({ date, ganzhi: content.ganzhi });
+  const interactiveText = interactive.toPlainText();
+  try {
+    const renderCover = opts.renderInteractiveCover ?? renderInteractiveCover;
+    const ibuf = await renderCover({ date, kind: interactive.kind });
+    await fs.writeFile(path.join(process.cwd(), `data/mp/${date}-interactive.png`), ibuf);
+  } catch (e) {
+    console.error(`[mp-daily] 互动帖封面生成失败 date=${date}，文案照常落库`, e);
   }
 
   db.insert(mpArticles).values({
     date, content_html: html, ai_text: content.aiText,
     degraded: content.degraded, card_image_path: cardPath,
     xhs_text: xhsText, xhs_image_path: xhsPath,
+    xhs_image_count: xhsCount, xhs_interactive_text: interactiveText,
   }).onConflictDoUpdate({
     target: mpArticles.date,
     set: {
       content_html: html, ai_text: content.aiText,
       degraded: content.degraded, card_image_path: cardPath,
       xhs_text: xhsText, xhs_image_path: xhsPath,
+      xhs_image_count: xhsCount, xhs_interactive_text: interactiveText,
     },
   }).run();
 

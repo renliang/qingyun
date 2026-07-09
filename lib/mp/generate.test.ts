@@ -10,8 +10,9 @@ const TEST_DATE = "2031-01-15"; // 用遥远日期避免与真实跑批数据冲
 
 afterEach(() => {
   getDb().delete(mpArticles).where(eq(mpArticles.date, TEST_DATE)).run();
-  fs.rmSync(path.join(process.cwd(), `data/mp/${TEST_DATE}.png`), { force: true });
-  fs.rmSync(path.join(process.cwd(), `data/mp/${TEST_DATE}-xhs.png`), { force: true });
+  for (const suffix of [".png", "-xhs.png", "-xhs-2.png", "-xhs-3.png", "-interactive.png"]) {
+    fs.rmSync(path.join(process.cwd(), `data/mp/${TEST_DATE}${suffix}`), { force: true });
+  }
   vi.restoreAllMocks();
 });
 
@@ -61,17 +62,32 @@ describe("generateDailyArticle", () => {
     const [row] = getDb().select().from(mpArticles).where(eq(mpArticles.date, TEST_DATE)).all();
     expect(row.xhs_text).toContain("#今日运势");
     expect(row.xhs_image_path).toBe(`data/mp/${TEST_DATE}-xhs.png`);
+    expect(row.xhs_image_count).toBe(3);
+    expect(row.xhs_interactive_text).toContain("玩法");
+    for (const suffix of ["-xhs.png", "-xhs-2.png", "-xhs-3.png"]) {
+      expect(fs.existsSync(path.join(process.cwd(), `data/mp/${TEST_DATE}${suffix}`))).toBe(true);
+    }
   });
 
   it("小红书素材生成失败 → 不阻塞文章，字段空串", async () => {
     const r = await generateDailyArticle(TEST_DATE, {
       ai: okAi,
-      renderXhsCard: async () => { throw new Error("boom"); },
+      renderXhsImages: async () => { throw new Error("boom"); },
     });
     expect(r.created).toBe(true);
     const [row] = getDb().select().from(mpArticles).where(eq(mpArticles.date, TEST_DATE)).all();
     expect(row.xhs_image_path).toBe("");
     expect(row.xhs_text).not.toBe(""); // 文案是纯函数不会失败，只有图会
+    expect(row.xhs_image_count).toBe(0);
+  });
+
+  it("互动帖封面失败不阻塞：文案照常落库", async () => {
+    await generateDailyArticle(TEST_DATE, {
+      ai: okAi,
+      renderInteractiveCover: async () => { throw new Error("boom"); },
+    });
+    const [row] = getDb().select().from(mpArticles).where(eq(mpArticles.date, TEST_DATE)).all();
+    expect(row.xhs_interactive_text).not.toBe("");
   });
 });
 
