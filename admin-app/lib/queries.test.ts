@@ -22,7 +22,7 @@ beforeEach(() => {
     CREATE TABLE messages (id TEXT PRIMARY KEY, role TEXT, created_at TEXT);
     CREATE TABLE rate_limit_events (id TEXT PRIMARY KEY, intent TEXT, created_at TEXT);
     CREATE TABLE cron_runs (id TEXT PRIMARY KEY, task_name TEXT, started_at TEXT, finished_at TEXT, status TEXT, affected_rows INTEGER, error TEXT);
-    CREATE TABLE mp_articles (date TEXT PRIMARY KEY, content_html TEXT, ai_text TEXT, degraded INTEGER, card_image_path TEXT, xhs_text TEXT, xhs_image_path TEXT, video_path TEXT, created_at TEXT);
+    CREATE TABLE mp_articles (date TEXT PRIMARY KEY, content_html TEXT, ai_text TEXT, degraded INTEGER, card_image_path TEXT, xhs_text TEXT, xhs_image_path TEXT, video_path TEXT, created_at TEXT, xhs_image_count INTEGER, xhs_interactive_text TEXT);
     CREATE TABLE mp_publishes (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT, platform TEXT, status TEXT, detail TEXT, published_at INTEGER);
   `);
 });
@@ -86,14 +86,16 @@ describe("getIntentCounts", () => {
 describe("getRecentArticles / getCronRuns", () => {
   it("文章按日期倒序限量，带 video_path", () => {
     db.exec(`
-      INSERT INTO mp_articles VALUES ('2026-07-05','<p>a</p>','a',0,'data/mp/2026-07-05.png','xa','data/mp/2026-07-05-xhs.png','data/videos/2026-07-05.mp4','2026-07-05 00:30:00');
-      INSERT INTO mp_articles VALUES ('2026-07-06','<p>b</p>','b',1,'','','','','2026-07-06 00:30:00');
+      INSERT INTO mp_articles VALUES ('2026-07-05','<p>a</p>','a',0,'data/mp/2026-07-05.png','xa','data/mp/2026-07-05-xhs.png','data/videos/2026-07-05.mp4','2026-07-05 00:30:00',3,'互动帖文案');
+      INSERT INTO mp_articles VALUES ('2026-07-06','<p>b</p>','b',1,'','','','','2026-07-06 00:30:00',0,'');
     `);
     const rows = getRecentArticles(db, 7);
     expect(rows.map((r) => r.date)).toEqual(["2026-07-06", "2026-07-05"]);
     expect(rows[0].degraded).toBe(1);
     expect(rows[0].video_path).toBe("");
     expect(rows[1].video_path).toBe("data/videos/2026-07-05.mp4");
+    expect(rows[1].xhs_image_count).toBe(3);
+    expect(rows[1].xhs_interactive_text).toBe("互动帖文案");
   });
 
   it("cron 按开始时间倒序限量", () => {
