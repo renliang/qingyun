@@ -4,17 +4,17 @@ export interface MainApiResult {
   body: unknown;
 }
 
-async function postInternal(path: string, date?: string): Promise<MainApiResult> {
+async function postInternal(path: string, body: Record<string, unknown> = {}): Promise<MainApiResult> {
   const origin = process.env.MAIN_APP_ORIGIN ?? "http://qingyun:3000";
   const token = process.env.INTERNAL_API_TOKEN ?? "";
   try {
     const r = await fetch(`${origin}${path}`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-internal-token": token },
-      body: JSON.stringify(date ? { date } : {}),
+      body: JSON.stringify(body),
     });
-    const body: unknown = await r.json().catch(() => null);
-    return { status: r.status, body };
+    const resBody: unknown = await r.json().catch(() => null);
+    return { status: r.status, body: resBody };
   } catch (e) {
     console.error(`[admin-main-api] ${path} 调用失败`, e);
     return { status: 502, body: { error: "主应用不可达" } };
@@ -22,15 +22,20 @@ async function postInternal(path: string, date?: string): Promise<MainApiResult>
 }
 
 export async function regenerateArticle(date?: string): Promise<MainApiResult> {
-  return postInternal("/api/internal/mp-daily/regenerate", date);
+  return postInternal("/api/internal/mp-daily/regenerate", date ? { date } : {});
 }
 
 /** 触发日运视频重生成（主应用 202 异步，spec daily-video-p2 §4.6） */
 export async function regenerateVideo(date?: string): Promise<MainApiResult> {
-  return postInternal("/api/internal/mp-daily/video/regenerate", date);
+  return postInternal("/api/internal/mp-daily/video/regenerate", date ? { date } : {});
 }
 
 /** 触发日运视频重新分发（主应用 202 异步，spec auto-publish §4） */
 export async function regeneratePublish(date?: string): Promise<MainApiResult> {
-  return postInternal("/api/internal/mp-daily/publish/regenerate", date);
+  return postInternal("/api/internal/mp-daily/publish/regenerate", date ? { date } : {});
+}
+
+/** 评论回复工坊（spec xhs-growth-pivot §2③）：body 由主应用路由 zod 校验，这里原样转发 */
+export async function xhsReply(body: Record<string, unknown>): Promise<MainApiResult> {
+  return postInternal("/api/internal/xhs-reply", body);
 }

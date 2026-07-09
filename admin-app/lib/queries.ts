@@ -19,6 +19,8 @@ export interface ArticleRow {
   xhs_image_path: string;
   /** 空串 = 未生成/失败 */
   video_path: string;
+  xhs_image_count: number;
+  xhs_interactive_text: string;
 }
 
 export interface PublishRow {
@@ -119,7 +121,8 @@ export function getIntentCounts(
 export function getRecentArticles(db: Database, limit = 7): ArticleRow[] {
   return db
     .prepare(
-      `SELECT date, content_html, degraded, card_image_path, xhs_text, xhs_image_path, video_path
+      `SELECT date, content_html, degraded, card_image_path, xhs_text, xhs_image_path, video_path,
+              xhs_image_count, xhs_interactive_text
        FROM mp_articles ORDER BY date DESC LIMIT ?`,
     )
     .all(limit) as ArticleRow[];

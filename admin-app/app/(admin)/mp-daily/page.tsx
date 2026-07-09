@@ -12,6 +12,7 @@ import { CopyTextButton } from "./_components/CopyTextButton";
 import { RegenerateButton } from "./_components/RegenerateButton";
 import { VideoRegenerateButton } from "./_components/VideoRegenerateButton";
 import { PublishRetryButton } from "./_components/PublishRetryButton";
+import { ReplyWorkshop } from "./_components/ReplyWorkshop";
 
 export const dynamic = "force-dynamic";
 
@@ -128,9 +129,33 @@ export default function MpDailyPage() {
           ) : (
             <p style={{ color: "#8a7a9a", fontSize: 13 }}>竖图生成失败，可点重新生成重试。</p>
           )}
+          {today.xhs_image_count >= 3 ? (
+            <p style={{ fontSize: 13 }}>
+              三图集：
+              <a href={`/api/mp-daily/card/${today.date}?v=xhs`} target="_blank">封面</a>｜
+              <a href={`/api/mp-daily/card/${today.date}?v=xhs2`} target="_blank">详情</a>｜
+              <a href={`/api/mp-daily/card/${today.date}?v=xhs3`} target="_blank">尾图</a>
+            </p>
+          ) : null}
           <pre style={{ whiteSpace: "pre-wrap", border: "1px solid #eee", borderRadius: 8, padding: 8, fontSize: 13, background: "#fff" }}>{today.xhs_text}</pre>
         </section>
       ) : null}
+
+      {today?.xhs_interactive_text ? (
+        <section style={{ marginTop: 24 }}>
+          <h2 style={{ fontSize: 16 }}>小红书 · 今日互动帖（手动发布）</h2>
+          <pre style={{ whiteSpace: "pre-wrap", background: "#f7f4ee", padding: 8 }}>
+            {today.xhs_interactive_text}
+          </pre>
+          <CopyTextButton text={today.xhs_interactive_text} />
+          {/* 封面图可能生成失败：404 时浏览器裂图即提示，文案仍可无图手发 */}
+          <p>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/api/mp-daily/card/${today.date}?v=interactive`} alt="互动帖封面" width={200} />
+          </p>
+        </section>
+      ) : null}
+      <ReplyWorkshop />
 
       <section style={{ marginTop: 24 }}>
         <h2 style={{ fontSize: 15 }}>日运视频</h2>
