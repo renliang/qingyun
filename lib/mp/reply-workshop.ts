@@ -27,7 +27,8 @@ const REPLY_RULES = [
 ].join("\n");
 
 export function buildWorkshopPrompt(input: WorkshopInput, ganzhi: string): string {
-  const comment = (input.comment ?? "").slice(0, COMMENT_MAX_LEN);
+  // 先清洗 </comment> 再截断：防止恶意评论用闭合标签逃出数据块（prompt 注入）
+  const comment = (input.comment ?? "").replaceAll("</comment>", "").slice(0, COMMENT_MAX_LEN);
   if (input.kind === "slip") {
     const slip = getSlip(input.slipNumber);
     return [

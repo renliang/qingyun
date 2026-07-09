@@ -8,7 +8,6 @@ import {
   buildWorkshopPrompt,
   generateWorkshopReplies,
   type WorkshopInput,
-  type Zodiac,
 } from "@/lib/mp/reply-workshop";
 
 export const runtime = "nodejs";
@@ -29,7 +28,7 @@ const schema = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("zodiac"),
-    zodiac: z.enum(ZODIACS as unknown as [Zodiac, ...Zodiac[]]),
+    zodiac: z.enum(ZODIACS),
     comment: z.string().max(300).optional(),
   }),
 ]);
