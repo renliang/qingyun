@@ -106,6 +106,11 @@ export async function generateDailyArticle(date: string, opts: GenerateOpts = {}
     xhsPath = `data/mp/${date}-xhs.png`;
     xhsCount = 3;
   } catch (e) {
+    // 清理可能的半截图集：catch 覆盖渲染失败与写盘中途失败两种情形，
+    // 磁盘状态与 count=0 落库语义保持一致（真 all-or-nothing）
+    for (const suffix of ["-xhs.png", "-xhs-2.png", "-xhs-3.png"]) {
+      await fs.rm(path.join(process.cwd(), `data/mp/${date}${suffix}`), { force: true }).catch(() => {});
+    }
     console.error(`[mp-daily] 小红书三图生成失败 date=${date}，不阻塞`, e);
   }
 

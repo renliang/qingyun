@@ -81,6 +81,19 @@ describe("generateDailyArticle", () => {
     expect(row.xhs_image_count).toBe(0);
   });
 
+  it("三图失败后清理半截图集：磁盘与 count=0 语义一致", async () => {
+    // 预放一个假文件模拟「写盘中途失败」的残留（清理逻辑对渲染失败与写盘失败是同一个 catch）
+    fs.mkdirSync(path.join(process.cwd(), "data/mp"), { recursive: true });
+    fs.writeFileSync(path.join(process.cwd(), `data/mp/${TEST_DATE}-xhs.png`), "stale");
+    await generateDailyArticle(TEST_DATE, {
+      ai: okAi,
+      renderXhsImages: async () => { throw new Error("boom"); },
+    });
+    for (const suffix of ["-xhs.png", "-xhs-2.png", "-xhs-3.png"]) {
+      expect(fs.existsSync(path.join(process.cwd(), `data/mp/${TEST_DATE}${suffix}`))).toBe(false);
+    }
+  });
+
   it("互动帖封面失败不阻塞：文案照常落库", async () => {
     await generateDailyArticle(TEST_DATE, {
       ai: okAi,
