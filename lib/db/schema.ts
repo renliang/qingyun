@@ -318,8 +318,12 @@ export const mpArticles = sqliteTable("mp_articles", {
   card_image_path: text("card_image_path").notNull(),
   /** 小红书笔记文案（title+body+tags 拼好的纯文本）；空串 = 未生成/失败（spec §9） */
   xhs_text: text("xhs_text").notNull().default(""),
-  /** 小红书竖图 data/mp/{date}-xhs.png；空串 = 未生成/失败 */
+  /** 小红书竖图封面（三图集第 1 张）data/mp/{date}-xhs.png；空串 = 未生成/失败 */
   xhs_image_path: text("xhs_image_path").notNull().default(""),
+  /** 竖图张数：3 = 三图集齐全（-xhs.png/-xhs-2.png/-xhs-3.png）；1 = 旧单图；0 = 无图（spec xhs-growth-pivot §2①） */
+  xhs_image_count: integer("xhs_image_count").notNull().default(1),
+  /** 小红书互动帖文案（抽签/生肖轮换，spec xhs-growth-pivot §1①）；空串 = 未生成 */
+  xhs_interactive_text: text("xhs_interactive_text").notNull().default(""),
   /** 日运视频 data/videos/{date}.mp4；空串 = 未生成/失败（spec daily-video-p2 §3） */
   video_path: text("video_path").notNull().default(""),
   created_at: tsNow("created_at"),
