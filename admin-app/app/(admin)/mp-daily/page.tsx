@@ -42,7 +42,7 @@ export default function MpDailyPage() {
   const todayDate = beijingToday();
 
   // 素材直连主应用公开路由（浏览器可达地址，非容器互联名）
-  const publicBase = process.env.PUBLIC_BASE_URL ?? "http://140.143.168.131:3100";
+  const publicBase = process.env.PUBLIC_BASE_URL ?? "https://www.wenshanai.com";
   let videoUrl = "";
   if (today?.video_path) {
     try {
@@ -67,7 +67,7 @@ export default function MpDailyPage() {
       <ol style={{ fontSize: 13, color: "#8a7a9a", paddingLeft: 18, margin: "4px 0 16px" }}>
         <li>点「复制全文」→ 公众号后台新建图文 → 粘贴</li>
         <li>下载卡片图，编辑器里上传为首图/封面</li>
-        <li>「阅读原文」填 https://demo.aifuturex.com?src=mp → 群发</li>
+        <li>「阅读原文」填 https://www.wenshanai.com?src=mp → 群发</li>
       </ol>
 
       {today && today.date !== todayDate ? (

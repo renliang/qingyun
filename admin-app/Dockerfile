@@ -6,6 +6,8 @@ FROM node:20-alpine AS deps
 WORKDIR /app
 RUN sed -i 's|dl-cdn.alpinelinux.org|mirrors.tencent.com|g' /etc/apk/repositories
 RUN apk add --no-cache python3 make g++ libc6-compat
+# COREPACK_NPM_REGISTRY 必设：corepack 默认直连 registry.npmjs.org 下载 pnpm 本体，国内机随机被墙
+ENV COREPACK_NPM_REGISTRY=https://registry.npmmirror.com
 RUN corepack enable && corepack prepare pnpm@10.33.2 --activate
 COPY admin-app/package.json admin-app/pnpm-lock.yaml ./
 RUN pnpm config set registry https://registry.npmmirror.com \
@@ -15,6 +17,7 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 RUN sed -i 's|dl-cdn.alpinelinux.org|mirrors.tencent.com|g' /etc/apk/repositories
 RUN apk add --no-cache python3 make g++ libc6-compat
+ENV COREPACK_NPM_REGISTRY=https://registry.npmmirror.com
 RUN corepack enable && corepack prepare pnpm@10.33.2 --activate
 COPY --from=deps /app/node_modules ./node_modules
 COPY admin-app/ .

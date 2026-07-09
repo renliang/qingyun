@@ -43,7 +43,8 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: "/icon.svg",
-    apple: "/icon.svg",
+    // Safari 不吃 SVG apple-touch-icon，180px PNG 由 scratchpad gen-icons 脚本同款设计生成
+    apple: "/apple-icon.png",
   },
 };
 

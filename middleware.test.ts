@@ -92,14 +92,26 @@ describe("middleware", () => {
     expect(r.headers.get("x-middleware-next")).toBe("1");
   });
 
-  // ===== 域名收口已撤（2026-07-07 域名失效，IP:3100 为主入口）=====
+  // ===== 域名收口：旧 IP / 旧域名 host 301 到 www.wenshanai.com（spec A3，2026-07-09 恢复）=====
 
-  it("IP host（140.143.168.131:3100）不重定向，正常放行", () => {
+  it("IP host（140.143.168.131:3100）不收口（域名备案拦截期唯一可用入口）", () => {
     const r = middleware(reqAtHost("140.143.168.131:3100", "/s/7?d=career"));
     expect(r.headers.get("x-middleware-next")).toBe("1");
   });
 
-  it("IP host 的 /api/healthz 正常放行", () => {
+  it("旧域名 demo.aifuturex.com → 301 到新域名同路径", () => {
+    const r = middleware(reqAtHost("demo.aifuturex.com", "/s/7"));
+    expect(r.status).toBe(301);
+    expect(r.headers.get("location")).toBe("https://www.wenshanai.com/s/7");
+  });
+
+  it("裸域 wenshanai.com → 301 归一到 www", () => {
+    const r = middleware(reqAtHost("wenshanai.com", "/"));
+    expect(r.status).toBe(301);
+    expect(r.headers.get("location")).toBe("https://www.wenshanai.com/");
+  });
+
+  it("IP host 的 /api/healthz 豁免 301（探活语义）", () => {
     const r = middleware(reqAtHost("140.143.168.131:3100", "/api/healthz"));
     expect(r.headers.get("x-middleware-next")).toBe("1");
   });
@@ -115,8 +127,8 @@ describe("middleware", () => {
     expect(r.status).not.toBe(401);
   });
 
-  it("域名 host 不重定向（历史入口仍可用）", () => {
-    const r = middleware(reqAtHost("demo.aifuturex.com", "/s/7"));
+  it("canonical host www.wenshanai.com 不重定向", () => {
+    const r = middleware(reqAtHost("www.wenshanai.com", "/s/7"));
     expect(r.headers.get("x-middleware-next")).toBe("1");
   });
 

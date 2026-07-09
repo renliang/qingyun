@@ -18,7 +18,9 @@ RUN sed -i 's|dl-cdn.alpinelinux.org|mirrors.tencent.com|g' /etc/apk/repositorie
 # better-sqlite3 native 编译需要 python + build-base
 RUN apk add --no-cache python3 make g++ libc6-compat
 
-# pnpm via corepack（用淘宝 npm 镜像加速 pnpm 自身下载）
+# pnpm via corepack —— COREPACK_NPM_REGISTRY 必设，corepack 默认直连
+# registry.npmjs.org 下载 pnpm 本体，国内机随机被墙（2026-07-09 构建失败踩坑）
+ENV COREPACK_NPM_REGISTRY=https://registry.npmmirror.com
 RUN corepack enable && corepack prepare pnpm@10.33.2 --activate
 
 # node-gyp 编译 better-sqlite3 要下 node headers；alpine(musl) 走 unofficial-builds.nodejs.org
@@ -42,6 +44,7 @@ WORKDIR /app
 
 RUN sed -i 's|dl-cdn.alpinelinux.org|mirrors.tencent.com|g' /etc/apk/repositories
 RUN apk add --no-cache python3 make g++ libc6-compat
+ENV COREPACK_NPM_REGISTRY=https://registry.npmmirror.com
 RUN corepack enable && corepack prepare pnpm@10.33.2 --activate
 
 COPY --from=deps /app/node_modules ./node_modules

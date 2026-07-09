@@ -30,7 +30,7 @@ pnpm db:migrate    # drizzle-kit + better-sqlite3
 | Container | `qingyun-ai`（`docker compose ... ps`），镜像 `occult-qingyun:latest` |
 | 端口 | `0.0.0.0:3100:3000`（主机 3100→容器 3000；本机无其他业务） |
 | 数据卷 | `~/occult/data:/app/data`（uid=1001；这台机 uid=1001 恰好是系统自带 `lighthouse` 用户，`ls` 显示 lighthouse 属主即正确） |
-| 公网 | **http://140.143.168.131:3100（主入口，2026-07-07 起）**。域名 demo.aifuturex.com 失效（中转反代链不可用），middleware 域名收口 301 已撤（恢复参考 git 历史 spec A3）；`.env.prod` 已设 `PUBLIC_BASE_URL=http://140.143.168.131:3100` + `COOKIE_SECURE=false`（http 下 cookie 必须非 secure，坑 #2） |
+| 公网 | **https://www.wenshanai.com（主入口，2026-07-09 起）**。本机 nginx 直接终结 TLS（`/etc/nginx/sites-available/wenshanai`，TrustAsia 证书 2027-01-23 到期），反代 127.0.0.1:3100。middleware 域名收口 301 已恢复（IP:3100 / 裸域 / demo.aifuturex.com → www.wenshanai.com）；`.env.prod`：`PUBLIC_BASE_URL=https://www.wenshanai.com`，`COOKIE_SECURE` 已删（prod 默认 secure=true）。⚠️ 域名未备案，服务器在北京，80/443 有被拦风险 |
 
 ⚠️ Lighthouse 防火墙需放通入站 TCP **3100**（控制台「防火墙」页，非 CVM 安全组）。
 
@@ -85,14 +85,15 @@ curl -sS http://127.0.0.1:3100/api/healthz
 ### 验证 API（外部）
 
 ```bash
-curl -sS https://demo.aifuturex.com/api/healthz
+curl -sS https://www.wenshanai.com/api/healthz
 # IP 兜底（应 301 到域名）：curl -sSI http://140.143.168.131:3100/ | head -2
+# 裸域归一：curl -sSI https://wenshanai.com/ | head -2  # 期望 301 → www
 ```
 
 ## 3. 已知坑 / 反复踩
 
 1. **`conversationId: null` 必须用 `.nullish()` 不是 `.optional()`** — 4 个 route schema：`/api/chat`、`/api/divination/{qianwen,bazi,meihua}`。ChatWindow 首次会话显式传 `null`，`.optional()` 只接 string|undefined 会 400。dream 路由是手解析 typeof 的不受影响。
-2. **Cookie secure flag** 走 `lib/auth/cookie-flags.ts` 的 `shouldSecureCookie()`。2026-07 域名收口后 `.env.prod` 已删 `COOKIE_SECURE=false`（prod 默认 secure=true）。**IP 直连 http 下 cookie 种不上是预期行为**，用户访问一律走 https://demo.aifuturex.com。
+2. **Cookie secure flag** 走 `lib/auth/cookie-flags.ts` 的 `shouldSecureCookie()`。2026-07-09 换 wenshanai.com 后 `.env.prod` 已删 `COOKIE_SECURE=false`（prod 默认 secure=true）。**IP 直连 http 下 cookie 种不上是预期行为**（且 middleware 会把 IP host 301 到域名），用户访问一律走 https://www.wenshanai.com。
 3. **腾讯云防火墙/安全组 :3100** 必须放通入站 TCP `0.0.0.0/0 → 3100`。现机是 Lighthouse，走控制台「防火墙」页（不是 CVM 安全组）。出现"内部 healthz 200，外部 timeout 000"就是防火墙没生效（不是 docker / iptables 的问题）。
 4. **AI 网关** 用 `lib/ai/gateway.ts` 抽象，env 优先级 `AI_GATEWAY_* > DEEPSEEK_* > 默认`。线上是火山方舟 ARK：
    - `AI_GATEWAY_BASE_URL=https://ark.cn-beijing.volces.com/api/v3`
