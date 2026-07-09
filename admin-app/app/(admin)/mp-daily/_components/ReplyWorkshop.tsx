@@ -26,6 +26,7 @@ export function ReplyWorkshop() {
     setBusy(true);
     setError("");
     setReplies([]);
+    setDegraded(false);
     try {
       const body =
         kind === "slip"
@@ -36,9 +37,12 @@ export function ReplyWorkshop() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       });
-      const data = (await r.json().catch(() => null)) as { replies?: string[]; degraded?: boolean } | null;
+      const data = (await r.json().catch(() => null)) as
+        | { replies?: string[]; degraded?: boolean; error?: string }
+        | null;
       if (!r.ok || !data?.replies?.length) {
-        setError(`生成失败：HTTP ${r.status}`);
+        // 优先透出上游 body 的 error 文案（如「主应用不可达」），比裸状态码可读
+        setError(typeof data?.error === "string" ? data.error : `生成失败：HTTP ${r.status}`);
         return;
       }
       setReplies(data.replies);
@@ -52,7 +56,7 @@ export function ReplyWorkshop() {
 
   return (
     <section style={{ marginTop: 24 }}>
-      <h2 style={{ fontSize: 16 }}>评论回复工坊</h2>
+      <h2 style={{ fontSize: 15 }}>评论回复工坊</h2>
       <p style={{ color: "#888", fontSize: 13 }}>
         评论区的签号/生肖 → 2 条候选回复，复制后建议手动改几个字再贴（避免模板痕迹）。
       </p>

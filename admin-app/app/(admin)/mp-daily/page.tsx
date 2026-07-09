@@ -143,7 +143,7 @@ export default function MpDailyPage() {
 
       {today?.xhs_interactive_text ? (
         <section style={{ marginTop: 24 }}>
-          <h2 style={{ fontSize: 16 }}>小红书 · 今日互动帖（手动发布）</h2>
+          <h2 style={{ fontSize: 15 }}>小红书 · 今日互动帖（手动发布）</h2>
           <pre style={{ whiteSpace: "pre-wrap", background: "#f7f4ee", padding: 8 }}>
             {today.xhs_interactive_text}
           </pre>
