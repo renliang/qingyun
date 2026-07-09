@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildXhsNote, parseXhsPlainText } from "./xhs-content";
+import { buildXhsNote, parseXhsPlainText, buildXhsInteractiveNote } from "./xhs-content";
 import type { ArticleContent } from "./article-content";
 
 const content: ArticleContent = {
@@ -55,5 +55,45 @@ describe("parseXhsPlainText", () => {
   it("空串/仅标题 → null（不猜）", () => {
     expect(parseXhsPlainText("")).toBeNull();
     expect(parseXhsPlainText("只有一行")).toBeNull();
+  });
+});
+
+describe("buildXhsNote 互动钩子（spec xhs-growth-pivot §2②）", () => {
+  it("尾句是扣 1 抽签钩子，不再是幸运色聊天", () => {
+    const note = buildXhsNote(content);
+    expect(note.body).toContain("扣 1");
+    expect(note.body).not.toContain("你今天的幸运色对了吗");
+  });
+});
+
+describe("buildXhsInteractiveNote", () => {
+  it("日号偶数 → 抽签帖；奇数 → 生肖帖（确定性轮换）", () => {
+    const even = buildXhsInteractiveNote({ date: "2026-07-10", ganzhi: "庚辰" });
+    const odd = buildXhsInteractiveNote({ date: "2026-07-09", ganzhi: "己卯" });
+    expect(even.kind).toBe("slip");
+    expect(odd.kind).toBe("zodiac");
+    expect(even.body).toContain("1-100");
+    expect(odd.body).toContain("生肖");
+  });
+  it("标题 ≤20 字、toPlainText 可被 parseXhsPlainText 还原", () => {
+    const note = buildXhsInteractiveNote({ date: "2026-07-10", ganzhi: "庚辰" });
+    expect(note.title.length).toBeLessThanOrEqual(20);
+    const parsed = parseXhsPlainText(note.toPlainText());
+    expect(parsed!.title).toBe(note.title);
+  });
+});
+
+describe("风控禁词（spec xhs-growth-pivot §3）", () => {
+  const FORBIDDEN = ["测算", "付费", "加微信", "私聊"];
+  it("日运帖与互动帖全文不含禁词/IP", () => {
+    const texts = [
+      buildXhsNote(content).toPlainText(),
+      buildXhsInteractiveNote({ date: "2026-07-10", ganzhi: "庚辰" }).toPlainText(),
+      buildXhsInteractiveNote({ date: "2026-07-09", ganzhi: "己卯" }).toPlainText(),
+    ];
+    for (const t of texts) {
+      for (const w of FORBIDDEN) expect(t).not.toContain(w);
+      expect(t).not.toMatch(/\d+\.\d+\.\d+\.\d+/);
+    }
   });
 });
