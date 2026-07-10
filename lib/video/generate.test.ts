@@ -80,9 +80,9 @@ describe("generateDailyVideo", () => {
     expect(r.created).toBe(true);
     const abs = path.join(process.cwd(), `data/videos/${TEST_DATE}.mp4`);
     expect(await fs.readFile(abs, "utf8")).toBe("MP4+COVER");
-    // 封面源指向当天小红书封面图
+    // 封面源指向当天卡片图（2026-07-10 用户定：卡片图而非小红书封面图）
     expect(fakePrepend).toHaveBeenCalledWith(expect.objectContaining({
-      coverPath: path.join(process.cwd(), `data/mp/${TEST_DATE}-xhs.png`),
+      coverPath: path.join(process.cwd(), `data/mp/${TEST_DATE}.png`),
     }));
     await expect(fs.access(`${abs}.tmp`)).rejects.toThrow();
     await expect(fs.access(`${abs}.cover.tmp`)).rejects.toThrow();

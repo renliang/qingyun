@@ -20,15 +20,17 @@ export interface VideoScriptInput {
   attributes: Pick<Attributes, "color" | "direction" | "hour" | "number">;
 }
 
-const ENDING = "我是问山，每天一分钟，看清今天的运势。我们明天见。";
+// 2026-07-10 用户需求：结尾加点赞关注 CTA；互动只走合规玩法（幸运色穿搭/小目标打卡，
+// 不做「回签文」式一对一占卜互动——见 spec xhs-growth-pivot §3 整改口径）
+const ENDING = "觉得有用的话，点个赞，关注问山。每天一分钟，看清今天的运势。我们明天见。";
 
-/** P1 样片人工稿（2026-07-06 辛巳日），few-shot 用 */
+/** P1 样片人工稿（2026-07-06 辛巳日），few-shot 用；互动句+CTA 结尾与 prompt 要求保持一致 */
 const SAMPLE_SCRIPT =
   "7月6号，辛巳日，农历五月廿二。今天的关键词，是稳。事业上，适合把手头的事按部就班往前推。" +
   "重要的决定别急着拍板，多放一晚，答案会更清楚。财运方面，今天宜盘点、宜记录。大额支出先放一放，" +
   "捂住口袋，就是进账。感情里，少一点猜测，多一句直接的沟通。把话说开，比什么都强。" +
   "今日幸运色，象牙白。幸运数字，六。幸运方位，东南。傍晚五点到七点，是一天里的顺风时段，" +
-  "重要的事，不妨放在这个时间办。" + ENDING;
+  "重要的事，不妨放在这个时间办。今天穿象牙白出门的，评论区告诉我，看看有多少人接住了这份好运气。" + ENDING;
 
 function dateSpoken(date: string): string {
   const [, m, d] = date.split("-").map(Number);
@@ -38,7 +40,7 @@ function dateSpoken(date: string): string {
 export function buildScriptPrompt(input: VideoScriptInput): string {
   const a = input.attributes;
   return [
-    `把下面的书面日运解读，改写成一段 220-260 字的短视频口播稿。`,
+    `把下面的书面日运解读，改写成一段 240-290 字的短视频口播稿。`,
     `今天是 ${dateSpoken(input.date)}，${input.ganzhi}日，农历${input.lunarMonthDay}。`,
     `幸运色：${a.color.name}；幸运数字：${a.number}；幸运方位：${a.direction}；吉时：${a.hour.branch}时（${a.hour.range}）。`,
     `\n【书面原文】\n${input.aiText}\n`,
@@ -46,7 +48,9 @@ export function buildScriptPrompt(input: VideoScriptInput): string {
     `【范例结束。范例中的日期/干支/幸运色数字方位/关键词「稳」均为示例，与今天无关；`,
     `关键词必须从上面【书面原文】的实际内容中提炼，禁止照抄范例。】\n`,
     `\n要求：口语短句、温和克制、给可执行建议；结构 = 日期干支农历开场 → 「今天的关键词，是X」`,
-    `→ 事业/财运/感情各 1-2 句 → 幸运色/数字/方位 → 吉时提示 → 固定结尾「${ENDING}」。`,
+    `→ 事业/财运/感情各 1-2 句 → 幸运色/数字/方位 → 吉时提示 → 互动句 1 句 → 固定结尾「${ENDING}」。`,
+    `互动句：邀请观众在评论区参与，只能围绕「今天的幸运色穿搭」或「今天想完成的一件小事」二选一，`,
+    `口吻自然（参照范例倒数第二句），禁止「扣1」「回签」「测算」等任何一对一解读或服务承诺。`,
     `不要保证吉凶、不要迷信断言、不要提「AI」或「模型」、不要标题和开场白，直接输出口播稿正文。`,
   ].join("");
 }
@@ -60,6 +64,7 @@ export function fallbackScript(input: VideoScriptInput): string {
     `感情里，少猜多问，把话说开，比什么都强。`,
     `今日幸运色，${a.color.name}。幸运数字，${a.number}。幸运方位，${a.direction}。`,
     `${a.hour.branch}时，${a.hour.range}，是一天里的顺风时段，重要的事不妨放在这个时间办。`,
+    `今天穿${a.color.name}出门的，评论区告诉我，看看有多少人接住了这份好运气。`,
     ENDING,
   ].join("");
 }
