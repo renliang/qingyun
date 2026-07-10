@@ -52,8 +52,8 @@ pnpm db:migrate    # drizzle-kit + better-sqlite3
 
 ### 日运视频线（P2，2026-07-07 上线；2026-07-09 小红书增长转向后调整为图文为主）
 
-- cron：文章 `mp-daily-article` 08:00、`mp-daily-video` 08:30（Asia/Shanghai；env `CRON_DAILY_FORTUNE`/`CRON_DAILY_VIDEO` 可覆盖）现在是「图文分发 + 0-30min 随机抖动」编排壳（`lib/publish/daily-task.ts`，随机抖动消除同秒发布的机器特征）。视频生成**默认关**，需显式设 `DAILY_VIDEO_CRON=1` 才每天自动合成；不开时视频走周更，去 `/admin/mp-daily` 点「重新生成视频」手动触发（202 异步，约 15 分钟，竖屏 9:16）。视频**刻意无启动补跑**，这条依旧成立。
-- env：`MPT_API_BASE_URL=http://moneyprinterturbo-api:8080`（不配置=视频线整体关闭）；`DINGTALK_WEBHOOK`/`DINGTALK_SECRET`（**暂空** —— coin 的钉钉凭据只存在于已下线的 101 香港机，需重新创建群机器人后填入并 `docker compose up -d` 重启，无需重建镜像）。
+- cron：文章 `mp-daily-article` 08:00、`mp-daily-video` 08:30（Asia/Shanghai；env `CRON_DAILY_FORTUNE`/`CRON_DAILY_VIDEO` 可覆盖）现在是「图文分发 + 0-30min 随机抖动」编排壳（`lib/publish/daily-task.ts`，随机抖动消除同秒发布的机器特征）。视频生成**默认关**，需显式设 `DAILY_VIDEO_CRON=1` 才每天自动合成（**线上已开=1，2026-07-10 起小红书视频回归日发**）；不开时视频走周更，去 `/admin/mp-daily` 点「重新生成视频」手动触发（202 异步，约 15 分钟，竖屏 9:16）。视频**刻意无启动补跑**，这条依旧成立。字幕位置 `custom` 距顶 70%（2026-07-10 修：bottom 贴底被快手/小红书底部 UI 盖住，见 `lib/video/mpt-client.ts`）。
+- env：`MPT_API_BASE_URL=http://moneyprinterturbo-api:8080`（不配置=视频线整体关闭）；`DINGTALK_WEBHOOK`/`DINGTALK_SECRET` **已配置**（2026-07-10 新建群机器人，凭据只在服务器 `.env.prod`）；`PUBLISH_PLATFORMS=tencent,kuaishou,xiaohongshu,xiaohongshu_note`（⚠️ `xiaohongshu_note` 是图文渠道，**必须在列表里**，丢了图文就停发——2026-07-10 曾被误删导致图文断发风险）。
 - 查账：cron_runs 对视频失败恒记 ok（编排永不外抛），**以 `mp_articles.video_path` 或钉钉消息 ✓/✗ 为准**。
 - 小红书素材口径：图文 = 三图集（`data/mp/{date}-xhs.png` 封面 / `-xhs-2.png` 详情 / `-xhs-3.png` 尾图，`mp_articles.xhs_image_count=3`）+ 互动帖素材（`{date}-interactive.png` + `mp_articles.xhs_interactive_text`，admin 复制文案手动发布，不走自动分发）。视频渠道（tencent/xiaohongshu/douyin/kuaishou）在当天无视频（`video_path` 为空）时静默跳过、不进钉钉；图文渠道 `xiaohongshu_note` 每天照发。查账以 `mp_publishes` 无该渠道行为准，不是失败。
 - 评论回复工坊：admin `/admin/mp-daily` 页「评论回复工坊」区块，内部走主应用 `/api/internal/xhs-reply`（`x-internal-token` 头鉴权，与 `INTERNAL_API_TOKEN` 比对）。**工坊报 404 = 先查 `INTERNAL_API_TOKEN` 配置**，未配/缺失/不匹配一律 404 掩护（不是路由缺失，同 internal/mp-daily 系列约定）。
@@ -115,7 +115,8 @@ curl -sS https://www.wenshanai.com/api/healthz
 16. **本地 Mac DNS 污染 ark.cn-beijing.volces.com** — 解析到 Facebook IP（face:b00c）导致本地 dev AI 全走兜底文案。生产不受影响。本地调试 AI 需处理代理/DNS 规则；判断是否此问题：跑 `nslookup ark.cn-beijing.volces.com`。
 17. **cron_runs 的 running 行会残留 + node-cron 是进程内调度** — `logCronRun` 先写 running 再执行任务，容器中途重启时该行永久停留在 running（无回收逻辑），查账时 running 超过 1 小时视同 failed。另：node-cron 调度在进程内，多副本部署 = 每副本各触发一次（现靠 `generateDailyArticle` 幂等兜底，扩副本前需重新评估——分布式锁或外置调度）。
 18. **新公开 API 路由必须同步加 middleware `PUBLIC_PREFIXES`** — middleware 对所有 `/api/*` 无 cookie 一律 401，路由自己做 token 鉴权也拦不住（2026-07-07 `/api/mp-assets/` 上线后钉钉直链全 401 踩坑）。凡"未登录可访问"的路由，上线自查 middleware.ts + middleware.test.ts 加放行断言。
-19. **服务器长时命令（build --no-cache ≈8 分钟）SSH 会话必断 Broken pipe** — 一律服务器侧 `nohup bash -c "docker compose build --no-cache && docker compose up -d && echo DONE" > /tmp/occult-build.log 2>&1 &` 脱会话执行，本地轮询日志抓 DONE，别让构建挂在 SSH 长连接上。
+19. **`--no-cache` 构建缓存会撑爆磁盘** — 79G 盘，每次 --no-cache 全量构建产生 ~5-8G 缓存层且永不复用，2026-07-10 堆到 51G 把盘打满 100%：admin/主应用 SQLite 全报 `SQLITE_IOERR_SHMSIZE`（WAL 共享内存写不进），正在跑的构建静默憋死（nohup 日志无 ERROR 无 DONE，进程消失）。**每次 --no-cache 构建成功后顺手 `docker builder prune -af`**；排查「数据读取失败/disk I/O error」先 `df -h`。
+20. **服务器长时命令（build --no-cache ≈8 分钟）SSH 会话必断 Broken pipe** — 一律服务器侧 `nohup bash -c "docker compose build --no-cache && docker compose up -d && echo DONE" > /tmp/occult-build.log 2>&1 &` 脱会话执行，本地轮询日志抓 DONE，别让构建挂在 SSH 长连接上。
 
 ## 4. 文档导航
 
