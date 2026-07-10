@@ -48,6 +48,10 @@ describe("buildPrependArgs", () => {
     expect(joined).toContain("anullsrc=channel_layout=stereo:sample_rate=44100");
     expect(joined).toContain("concat=n=2:v=1:a=1");
   });
+  it("显式 -f mp4（outPath 是 *.cover.tmp 无后缀，2026-07-10 生产踩坑回归）", () => {
+    expect(joined).toContain("-f mp4");
+    expect(args[args.length - 1]).toBe("/o.mp4");
+  });
   it("单声道 → mono", () => {
     const mono = buildPrependArgs({
       coverPath: "/c.png", videoPath: "/v.mp4", outPath: "/o.mp4",

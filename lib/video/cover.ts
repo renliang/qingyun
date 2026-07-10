@@ -78,6 +78,8 @@ export function buildPrependArgs(opts: {
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
     "-c:a", "aac", "-b:a", "128k",
     "-movflags", "+faststart",
+    // outPath 是 *.cover.tmp（无 .mp4 后缀），ffmpeg 推断不出封装格式，必须显式 -f
+    "-f", "mp4",
     opts.outPath,
   ];
 }
