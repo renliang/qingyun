@@ -14,6 +14,7 @@ import { notifyDailyAssets } from "@/lib/notify/daily-assets";
 import { buildVideoScript, buildScriptPrompt, type VideoScriptInput } from "./script";
 import { listMaterials } from "./materials";
 import { createMptClient, type MptClient } from "./mpt-client";
+import { prependCover } from "./cover";
 
 /**
  * 日运视频编排（spec daily-video-p2 §4.4）
@@ -35,6 +36,8 @@ export interface VideoGenerateOpts {
   notify?: (date: string) => Promise<void>;
   /** 测试注入文章补跑；生产缺省 ensureTodayArticle */
   ensureArticle?: (opts?: { date?: string }) => Promise<void>;
+  /** 测试注入封面片头合成；生产缺省 prependCover */
+  prependCover?: typeof prependCover;
 }
 
 let inFlight = false;
@@ -101,7 +104,20 @@ export async function generateDailyVideo(date: string, opts: VideoGenerateOpts =
 
     await fs.mkdir(path.dirname(abs), { recursive: true });
     await mpt.download(taskId, tmp);
-    await fs.rename(tmp, abs); // 同目录 rename 原子，失败不碰正式路径
+
+    // 封面片头（2026-07-10）：小红书封面图烧进首帧，快手/视频号取首帧当封面。
+    // prependCover 契约永不 throw；.catch 防注入函数违约——封面失败只回落原片，不毁生成。
+    const coverPng = path.join(process.cwd(), `data/mp/${date}-xhs.png`);
+    const covered = `${abs}.cover.tmp`;
+    const hasCover = await (opts.prependCover ?? prependCover)({
+      videoPath: tmp, coverPath: coverPng, outPath: covered,
+    }).catch((e) => { console.error(`[mp-video] prependCover 违约抛错 date=${date}`, e); return false; });
+    if (hasCover) {
+      await fs.rename(covered, abs); // 同目录 rename 原子，失败不碰正式路径
+      await fs.rm(tmp, { force: true }).catch(() => {});
+    } else {
+      await fs.rename(tmp, abs);
+    }
 
     db.update(mpArticles).set({ video_path: rel }).where(eq(mpArticles.date, date)).run();
     console.info(`[mp-video] done date=${date} ms=${Date.now() - t0}`);
@@ -109,6 +125,7 @@ export async function generateDailyVideo(date: string, opts: VideoGenerateOpts =
   } catch (e) {
     console.error(`[mp-video] 生成失败 date=${date} ms=${Date.now() - t0}`, e);
     await fs.rm(tmp, { force: true }).catch(() => {}); // 清理半截 tmp 残留
+    await fs.rm(`${abs}.cover.tmp`, { force: true }).catch(() => {});
     return { created: false };
   } finally {
     inFlight = false;

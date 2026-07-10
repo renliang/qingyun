@@ -61,7 +61,8 @@ WORKDIR /app
 
 RUN sed -i 's|dl-cdn.alpinelinux.org|mirrors.tencent.com|g' /etc/apk/repositories
 # better-sqlite3 运行时需要 libc6-compat（musl ↔ glibc 桥接）
-RUN apk add --no-cache libc6-compat tini
+# ffmpeg：视频封面片头合成（lib/video/cover.ts，2026-07-10）
+RUN apk add --no-cache libc6-compat tini ffmpeg
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1

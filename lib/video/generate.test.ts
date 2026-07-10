@@ -41,6 +41,7 @@ afterEach(async () => {
   db.delete(mpArticles).where(eq(mpArticles.date, TEST_DATE)).run();
   await fs.rm(path.join(process.cwd(), `data/videos/${TEST_DATE}.mp4`), { force: true });
   await fs.rm(path.join(process.cwd(), `data/videos/${TEST_DATE}.mp4.tmp`), { force: true });
+  await fs.rm(path.join(process.cwd(), `data/videos/${TEST_DATE}.mp4.cover.tmp`), { force: true });
 });
 
 describe("generateDailyVideo", () => {
@@ -63,6 +64,54 @@ describe("generateDailyVideo", () => {
     expect(notify).toHaveBeenCalledWith(TEST_DATE);
     // 干支断言：以 getDayPillar 实际输出为准，实现后跑一次取值再固化
     expect(mpt.submit).toHaveBeenCalledWith("口播稿正文，我是问山。", expect.stringMatching(/^今日运势 .{2}日$/), ["/MoneyPrinterTurbo/storage/local_videos/a.mp4"]);
+  });
+
+  it("封面片头成功 → 正式路径是带片头版本，tmp 清理干净（2026-07-10 封面逻辑）", async () => {
+    seedArticle();
+    const notify = vi.fn().mockResolvedValue(undefined);
+    const mpt = fakeMpt();
+    const fakePrepend = vi.fn().mockImplementation(async (o: { outPath: string }) => {
+      await fs.writeFile(o.outPath, "MP4+COVER");
+      return true;
+    });
+    const r = await generateDailyVideo(TEST_DATE, {
+      ai: okAi, mpt, materials: okMaterials, notify, ensureArticle: noopEnsure, prependCover: fakePrepend,
+    });
+    expect(r.created).toBe(true);
+    const abs = path.join(process.cwd(), `data/videos/${TEST_DATE}.mp4`);
+    expect(await fs.readFile(abs, "utf8")).toBe("MP4+COVER");
+    // 封面源指向当天小红书封面图
+    expect(fakePrepend).toHaveBeenCalledWith(expect.objectContaining({
+      coverPath: path.join(process.cwd(), `data/mp/${TEST_DATE}-xhs.png`),
+    }));
+    await expect(fs.access(`${abs}.tmp`)).rejects.toThrow();
+    await expect(fs.access(`${abs}.cover.tmp`)).rejects.toThrow();
+  });
+
+  it("封面片头失败（false）→ 回落原片，生成照常成功", async () => {
+    seedArticle();
+    const notify = vi.fn().mockResolvedValue(undefined);
+    const mpt = fakeMpt();
+    const r = await generateDailyVideo(TEST_DATE, {
+      ai: okAi, mpt, materials: okMaterials, notify, ensureArticle: noopEnsure,
+      prependCover: vi.fn().mockResolvedValue(false),
+    });
+    expect(r.created).toBe(true);
+    const abs = path.join(process.cwd(), `data/videos/${TEST_DATE}.mp4`);
+    expect(await fs.readFile(abs, "utf8")).toBe("MP4");
+  });
+
+  it("prependCover 违约抛错 → 同样回落原片不毁生成", async () => {
+    seedArticle();
+    const notify = vi.fn().mockResolvedValue(undefined);
+    const mpt = fakeMpt();
+    const r = await generateDailyVideo(TEST_DATE, {
+      ai: okAi, mpt, materials: okMaterials, notify, ensureArticle: noopEnsure,
+      prependCover: vi.fn().mockRejectedValue(new Error("boom")),
+    });
+    expect(r.created).toBe(true);
+    const abs = path.join(process.cwd(), `data/videos/${TEST_DATE}.mp4`);
+    expect(await fs.readFile(abs, "utf8")).toBe("MP4");
   });
 
   it("幂等：video_path 非空且非 force → 短路，不调 MPT 也不推送", async () => {
