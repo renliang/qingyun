@@ -26,7 +26,7 @@ describe("submit", () => {
       video_subject: "今日运势 壬午日", video_script: "稿子", video_aspect: "9:16",
       video_concat_mode: "random", video_clip_duration: 4, video_source: "local",
       voice_name: "zh-CN-YunxiNeural-Male", voice_rate: 1.0, bgm_type: "random", bgm_volume: 0.2,
-      subtitle_enabled: true, subtitle_position: "bottom", font_size: 56, n_threads: 2, video_count: 1,
+      subtitle_enabled: true, subtitle_position: "custom", custom_position: 70, font_size: 56, n_threads: 2, video_count: 1,
       text_fore_color: "#FFFFFF", text_background_color: false,
       stroke_color: "#000000", stroke_width: 1.5,
     });

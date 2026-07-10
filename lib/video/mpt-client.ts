@@ -83,7 +83,10 @@ export function createMptClient(baseUrl: string, opts: MptClientOpts = {}): MptC
         bgm_type: "random",
         bgm_volume: 0.2,
         subtitle_enabled: true,
-        subtitle_position: "bottom",
+        // 2026-07-10 用户反馈：bottom 贴底被快手/小红书的文案 UI 层盖住；
+        // custom=距顶 70% 是竖屏平台安全区（MPT: y=(H-字幕高)*70%）
+        subtitle_position: "custom",
+        custom_position: 70,
         // 白字+黑描边、无背景块（2026-07-08 用户要求去掉黑底）
         text_fore_color: "#FFFFFF",
         text_background_color: false,
