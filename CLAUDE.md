@@ -57,7 +57,7 @@ pnpm db:migrate    # drizzle-kit + better-sqlite3
 - 查账：cron_runs 对视频失败恒记 ok（编排永不外抛），**以 `mp_articles.video_path` 或钉钉消息 ✓/✗ 为准**。
 - 小红书素材口径：图文 = 三图集（`data/mp/{date}-xhs.png` 封面 / `-xhs-2.png` 详情 / `-xhs-3.png` 尾图，`mp_articles.xhs_image_count=3`）+ 互动帖素材（`{date}-interactive.png` + `mp_articles.xhs_interactive_text`，admin 复制文案手动发布，不走自动分发）。视频渠道（tencent/xiaohongshu/douyin/kuaishou）在当天无视频（`video_path` 为空）时静默跳过、不进钉钉；图文渠道 `xiaohongshu_note` 每天照发。查账以 `mp_publishes` 无该渠道行为准，不是失败。
 - 评论回复工坊：admin `/admin/mp-daily` 页「评论回复工坊」区块，内部走主应用 `/api/internal/xhs-reply`（`x-internal-token` 头鉴权，与 `INTERNAL_API_TOKEN` 比对）。**工坊报 404 = 先查 `INTERNAL_API_TOKEN` 配置**，未配/缺失/不匹配一律 404 掩护（不是路由缺失，同 internal/mp-daily 系列约定）。
-- 风控口径（spec xhs-growth-pivot §3）：小红书素材水印只放品牌名「问山」，不带 IP/域名；文案禁词「测算/付费/加微信/私聊」，改用「解读/参考/娱乐视角」；导流只放主页简介 + 图片角落水印，正文与评论区永不放联系方式。
+- 风控口径（spec xhs-growth-pivot §3；**2026-07-10 因「封建迷信」违规修订**）：小红书素材水印只放品牌名「问山」，不带 IP/域名；文案禁词「测算/付费/加微信/私聊」+ 题材禁词「开光/祭祀/祈福/求嗣/抽签/签文/算命」（宜忌直出前必过 `lib/mp/almanac-filter.ts`）；**禁一对一占卜服务式互动**（回签文/回生肖宜忌已废止，互动栏目=小目标打卡/幸运色穿搭，评论回复不做命理解读）；导流只放主页简介 + 图片角落水印，正文与评论区永不放联系方式。
 - 素材直链：`/api/mp-assets/{date}?v=card|xhs|video&token=…`（HMAC token，SESSION_SECRET 签发，公开路由）。
 
 ### 一行 SSH

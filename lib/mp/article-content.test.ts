@@ -48,9 +48,17 @@ describe("buildArticleContent", () => {
     expect(c.degraded).toBe(true);
   });
 
-  it("buildAiPrompt 含干支与宜忌上下文", () => {
-    const p = buildAiPrompt({ date: "2026-07-07", ganzhi: "甲子", yi: ["祭祀"], ji: ["动土"] });
+  it("buildAiPrompt 含干支与宜忌上下文，祭祀类敏感词被过滤（2026-07-10 整改）", () => {
+    const p = buildAiPrompt({ date: "2026-07-07", ganzhi: "甲子", yi: ["祭祀", "出行"], ji: ["动土"] });
     expect(p).toContain("甲子");
-    expect(p).toContain("祭祀");
+    expect(p).toContain("出行");
+    expect(p).toContain("动土");
+    expect(p).not.toContain("黄历宜：祭祀");
+  });
+
+  it("buildAiPrompt 带语气约束：商量口吻、不复述宗教祭祀词", () => {
+    const p = buildAiPrompt({ date: "2026-07-07", ganzhi: "甲子", yi: ["出行"], ji: ["动土"] });
+    expect(p).toContain("商量口吻");
+    expect(p).toContain("宗教祭祀");
   });
 });

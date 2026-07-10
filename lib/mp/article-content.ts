@@ -3,6 +3,7 @@ import lunar from "lunar-javascript";
 import { getDayPillar } from "@/lib/bazi/today";
 import { computeAttributes, type Attributes } from "@/lib/fortune/attributes";
 import { isAiFallback } from "@/lib/ai/client";
+import { sanitizeAlmanacWords } from "./almanac-filter";
 
 const { Solar } = lunar;
 
@@ -47,10 +48,16 @@ export function getAlmanac(date: string): { yi: string[]; ji: string[] } {
 }
 
 export function buildAiPrompt(args: { date: string; ganzhi: string; yi: string[]; ji: string[] }): string {
+  // 宜忌先过滤宗教/祭祀/丧葬类词条（2026-07-10 小红书「封建迷信」违规整改）：
+  // 不给模型看，它就不会在正文里复述
+  const yi = sanitizeAlmanacWords(args.yi);
+  const ji = sanitizeAlmanacWords(args.ji);
   return [
-    `今天是 ${args.date}，${args.ganzhi}日。黄历宜：${args.yi.join("、") || "无"}；忌：${args.ji.join("、") || "无"}。`,
+    `今天是 ${args.date}，${args.ganzhi}日。黄历宜：${yi.join("、") || "无"}；忌：${ji.join("、") || "无"}。`,
     "请为公众号读者写一段 300-500 字的今日通用运势解读，分「事业」「财运」「感情」三个小段，",
     "口吻温和克制、给可执行的小建议，不要保证吉凶、不要迷信断言、不要提「AI」或「模型」。",
+    "不要出现「开光」「祭祀」「祈福」「求嗣」等宗教祭祀词；",
+    "对投资、婚恋等现实决策只用「不妨」「可以试试」的商量口吻，不下指令、不做吉凶预测。",
     "直接输出正文，不要标题、不要开场白。",
   ].join("");
 }

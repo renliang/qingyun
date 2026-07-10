@@ -116,11 +116,13 @@ export async function generateDailyArticle(date: string, opts: GenerateOpts = {}
 
   // 互动帖素材（spec xhs-growth-pivot §1①）：文案必成；封面图失败不阻塞
   //（admin 仍可复制文案手发，图 404 即提示）
-  const interactive = buildXhsInteractiveNote({ date, ganzhi: content.ganzhi });
+  const interactive = buildXhsInteractiveNote({
+    date, ganzhi: content.ganzhi, colorName: content.attributes.color.name,
+  });
   const interactiveText = interactive.toPlainText();
   try {
     const renderCover = opts.renderInteractiveCover ?? renderInteractiveCover;
-    const ibuf = await renderCover({ date, kind: interactive.kind });
+    const ibuf = await renderCover({ date, kind: interactive.kind, colorName: content.attributes.color.name });
     await fs.writeFile(path.join(process.cwd(), `data/mp/${date}-interactive.png`), ibuf);
   } catch (e) {
     console.error(`[mp-daily] 互动帖封面生成失败 date=${date}，文案照常落库`, e);

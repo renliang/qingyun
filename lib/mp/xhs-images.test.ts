@@ -24,11 +24,14 @@ describe("renderXhsImageSet", () => {
   });
 });
 
-describe("renderInteractiveCover", () => {
-  it("抽签/生肖两种封面均 >20KB PNG", async () => {
-    const slip = await renderInteractiveCover({ date: "2026-07-10", kind: "slip" });
-    const zodiac = await renderInteractiveCover({ date: "2026-07-09", kind: "zodiac" });
-    expect(slip.length).toBeGreaterThan(20_000);
-    expect(zodiac.length).toBeGreaterThan(20_000);
+describe("renderInteractiveCover（2026-07-10 玩法整改：打卡/幸运色）", () => {
+  it("打卡/幸运色两种封面均 >20KB PNG", async () => {
+    const checkin = await renderInteractiveCover({ date: "2026-07-10", kind: "checkin" });
+    const color = await renderInteractiveCover({ date: "2026-07-09", kind: "color", colorName: "新柳绿" });
+    expect(checkin.length).toBeGreaterThan(20_000);
+    expect(color.length).toBeGreaterThan(20_000);
+    for (const buf of [checkin, color]) {
+      expect(buf.subarray(0, 4)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+    }
   });
 });

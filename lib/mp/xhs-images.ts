@@ -132,27 +132,30 @@ function renderDetail(input: XhsImageSetInput): Buffer {
 
   ctx.font = `40px ${FONT_FALLBACK_STACK}`;
   ctx.fillStyle = ACCENT;
-  ctx.fillText("宜忌详解在正文 ｜ 评论区扣 1 抽签", W / 2, 1440);
+  ctx.fillText("宜忌详解在正文 ｜ 仅供参考 开心最重要", W / 2, 1440);
   drawBrand(ctx);
   return Buffer.from(canvas.toBuffer("image/png"));
 }
 
+/** 尾图（2026-07-10 玩法整改）：占卜服务式「扣 1 抽签」废止，改小目标打卡引导 */
 function renderTail(): Buffer {
   const { canvas, ctx } = baseCanvas();
   ctx.fillStyle = INK;
   ctx.font = `130px ${FONT_FALLBACK_STACK}`;
-  ctx.fillText("评论区扣 1", W / 2, 620);
-  ctx.fillText("抽你的今日签", W / 2, 820);
+  ctx.fillText("今日小目标", W / 2, 620);
+  ctx.fillText("评论区打卡", W / 2, 820);
   ctx.fillStyle = ACCENT;
   ctx.font = `52px ${FONT_FALLBACK_STACK}`;
-  ctx.fillText("我会挑评论回签文和解读", W / 2, 1020);
+  ctx.fillText("写下今天想做好的一件小事", W / 2, 1020);
   drawBrand(ctx);
   return Buffer.from(canvas.toBuffer("image/png"));
 }
 
 export interface InteractiveCoverInput {
   date: string;
-  kind: "slip" | "zodiac";
+  kind: "checkin" | "color";
+  /** color 帖封面展示当日幸运色名；缺省回退通用文案 */
+  colorName?: string;
 }
 
 export async function renderInteractiveCover(input: InteractiveCoverInput): Promise<Buffer> {
@@ -164,15 +167,16 @@ export async function renderInteractiveCover(input: InteractiveCoverInput): Prom
   ctx.fillText(`${m} 月 ${d} 日`, W / 2, 300);
   ctx.fillStyle = INK;
   ctx.font = `150px ${FONT_FALLBACK_STACK}`;
-  if (input.kind === "slip") {
-    ctx.fillText("今日抽一签", W / 2, 640);
+  if (input.kind === "checkin") {
+    ctx.fillText("今日小目标", W / 2, 640);
     ctx.font = `62px ${FONT_FALLBACK_STACK}`;
-    ctx.fillText("评论区扣 1-100 的数字", W / 2, 900);
-    ctx.fillText("对应一支签，我回你解读", W / 2, 1010);
+    ctx.fillText("评论区立下一件想做好的小事", W / 2, 900);
+    ctx.fillText("晚上回来打卡，互相见证", W / 2, 1010);
   } else {
-    ctx.fillText("留下你的生肖", W / 2, 640);
+    ctx.fillText("幸运色穿搭", W / 2, 640);
     ctx.font = `62px ${FONT_FALLBACK_STACK}`;
-    ctx.fillText("看你本周的宜与忌", W / 2, 900);
+    ctx.fillText(input.colorName ? `今日幸运色「${input.colorName}」` : "今日幸运色见正文", W / 2, 900);
+    ctx.fillText("评论区晒你的同色系穿搭", W / 2, 1010);
   }
   drawBrand(ctx);
   return Buffer.from(canvas.toBuffer("image/png"));
