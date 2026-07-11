@@ -215,4 +215,34 @@ describe("publishDailyVideo", () => {
     const rows = db.select().from(mpPublishes).where(eq(mpPublishes.date, TEST_DATE)).all();
     expect(rows.map((x) => x.platform).sort()).toEqual(["xiaohongshu", "xiaohongshu_note"]);
   });
+
+  it("幂等隔离：同日同平台的 xz ok 行（content='xz'）不影响日运线发布", async () => {
+    // xz 榜是「明日」内容，D-1 晚发布落 (date=D, kuaishou, ok, content='xz')；
+    // 次日日运线 publishDailyVideo(D) 不得被它误短路（existing 查询按 content='daily' 过滤）
+    seedVideo();
+    vi.stubEnv("PUBLISH_PLATFORMS", "kuaishou");
+    db.insert(mpPublishes).values({
+      date: TEST_DATE, platform: "kuaishou", status: "ok", detail: "", published_at: 1,
+      content: "xz",
+    }).run();
+    const client = fakeClient({
+      getValidAccounts: vi.fn().mockResolvedValue([
+        { id: 1, type: 4, filePath: "ks_uid.json", userName: "问山", status: 1 },
+      ]),
+    });
+    const r = await publishDailyVideo(TEST_DATE, { client, notify: vi.fn() });
+
+    expect(client.postVideo).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(client.postVideo).mock.calls[0][0].platform).toBe("kuaishou");
+    expect(r.results).toEqual([{ platform: "kuaishou", status: "ok", detail: "" }]);
+    // xz 行原样保留（未被 daily 落库覆盖），daily 另起一行
+    const rows = db.select().from(mpPublishes).where(eq(mpPublishes.date, TEST_DATE)).all();
+    expect(rows).toHaveLength(2);
+    expect(rows.find((x) => x.content === "xz")).toMatchObject({
+      platform: "kuaishou", status: "ok", published_at: 1,
+    });
+    expect(rows.find((x) => x.content === "daily")).toMatchObject({
+      platform: "kuaishou", status: "ok",
+    });
+  });
 });

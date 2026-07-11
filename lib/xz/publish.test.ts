@@ -2,8 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { mpPublishes, xzDaily } from "@/lib/db/schema";
-import { publishXzVideo, isXzPublishInFlight } from "./publish";
+import { sendMarkdown } from "@/lib/notify/dingtalk";
+import { publishXzVideo, isXzPublishInFlight, notifyXzPublishResult } from "./publish";
 import type { SauClient } from "@/lib/publish/sau-client";
+
+// mock 发送端而非 notify 注入点：notifyXzPublishResult 的测试要验证实收 markdown 措辞
+vi.mock("@/lib/notify/dingtalk", () => ({
+  sendMarkdown: vi.fn().mockResolvedValue(true),
+}));
 
 const TEST_DATE = "1999-05-05"; // 历史日期且与 publish-daily.test.ts（1999-04-04）错开，防并行跑测互踩账本
 const db = getDb();
@@ -160,6 +166,45 @@ describe("publishXzVideo", () => {
     expect(notify).not.toHaveBeenCalled();
   });
 
+  it("getValidAccounts 整体失败 → 双平台 failed，不外抛", async () => {
+    seedXz();
+    const client = fakeClient({
+      getValidAccounts: vi.fn().mockRejectedValue(new Error("SAU 挂了")),
+    });
+    const r = await publishXzVideo(TEST_DATE, { client, notify: vi.fn() });
+    expect(r.results.map((x) => `${x.platform}:${x.status}`)).toEqual([
+      "kuaishou:failed", "xiaohongshu:failed",
+    ]);
+    expect(r.results.every((x) => x.detail.includes("SAU 不可用"))).toBe(true);
+    expect(client.postVideo).not.toHaveBeenCalled();
+  });
+
+  it("SAU 无账号 → 双平台 skipped 未登录，不调 postVideo", async () => {
+    seedXz();
+    const client = fakeClient({ getValidAccounts: vi.fn().mockResolvedValue([]) });
+    const r = await publishXzVideo(TEST_DATE, { client, notify: vi.fn() });
+    expect(r.results.map((x) => `${x.platform}:${x.status}`)).toEqual([
+      "kuaishou:skipped", "xiaohongshu:skipped",
+    ]);
+    expect(r.results.every((x) => x.detail.includes("未登录"))).toBe(true);
+    expect(client.postVideo).not.toHaveBeenCalled();
+  });
+
+  it("cookie 失效（status=0）→ skipped detail 含 cookie 过期，另一平台照发", async () => {
+    seedXz();
+    const client = fakeClient({
+      getValidAccounts: vi.fn().mockResolvedValue([
+        { id: 1, type: 4, filePath: "ks_uid.json", userName: "问山", status: 0 },
+        { id: 2, type: 1, filePath: "xhs_uid.json", userName: "问山", status: 1 },
+      ]),
+    });
+    const r = await publishXzVideo(TEST_DATE, { client, notify: vi.fn() });
+    expect(r.results[0]).toMatchObject({ platform: "kuaishou", status: "skipped" });
+    expect(r.results[0].detail).toContain("cookie 过期");
+    expect(r.results[1]).toMatchObject({ platform: "xiaohongshu", status: "ok" });
+    expect(client.postVideo).toHaveBeenCalledTimes(1);
+  });
+
   it("in-flight：并发第二次直接空结果（守卫独立不与其他线共享）", async () => {
     seedXz();
     let release!: () => void;
@@ -172,5 +217,29 @@ describe("publishXzVideo", () => {
     release();
     await p1;
     expect(isXzPublishInFlight()).toBe(false);
+  });
+});
+
+describe("notifyXzPublishResult", () => {
+  it("实收 markdown 标题/正文带「问山星座榜分发结果」前缀（上游 buildPublishResultMarkdown 改措辞时此测试先红）", async () => {
+    vi.mocked(sendMarkdown).mockClear().mockResolvedValue(true);
+    await notifyXzPublishResult(TEST_DATE, [
+      { platform: "kuaishou", status: "ok", detail: "" },
+      { platform: "xiaohongshu", status: "failed", detail: "元素找不到" },
+    ]);
+    expect(sendMarkdown).toHaveBeenCalledOnce();
+    const [title, text] = vi.mocked(sendMarkdown).mock.calls[0];
+    expect(title).toBe(`问山星座榜分发结果 ${TEST_DATE}`);
+    expect(text).toContain(`### 问山星座榜分发结果 ${TEST_DATE}`);
+    // 替换必须真的发生：残留原标题 = 上游措辞已漂移、前缀替换静默失效
+    expect(text).not.toContain("### 问山分发结果");
+    expect(text).toContain("✗ 小红书：元素找不到");
+  });
+
+  it("sendMarkdown 抛错不外抛（吞一切错，口径同日运线 notifyPublishResult）", async () => {
+    vi.mocked(sendMarkdown).mockClear().mockRejectedValue(new Error("钉钉挂了"));
+    await expect(
+      notifyXzPublishResult(TEST_DATE, [{ platform: "kuaishou", status: "ok", detail: "" }]),
+    ).resolves.toBeUndefined();
   });
 });

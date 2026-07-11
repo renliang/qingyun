@@ -20,8 +20,8 @@ import {
  *
  * 骨架照抄 lib/publish/publish-daily.ts 收敛版（各线复制实现、独立演化、勿抽公共模块），差异点：
  * - 渠道固定 kuaishou + xiaohongshu，不吃 PUBLISH_PLATFORMS（那是日运线的开关）；
- * - 账本行恒带 content='xz'。⚠️ 幂等查询也必须按 content 过滤——日运线的 existing 查询
- *   没按 content 过滤（历史遗留），照抄会被同日同平台的 daily ok 行误短路；
+ * - 账本行恒带 content='xz'。⚠️ 幂等查询必须按 content 过滤，否则会被同日同平台的
+ *   daily ok 行误短路（日运线侧已对称加 content='daily' 过滤，两线各查各的账）；
  * - 无视频（xz_daily 行缺失或 video_path 空）= 整体静默跳过不进账本，
  *   查账以 mp_publishes 无 content='xz' 行为准，不是失败。
  * 口径同日运线：永不外抛、单平台失败不传染、幂等只认 ok、force 无视 ok 重发、
@@ -50,9 +50,10 @@ export function buildXzVideoTitle(date: string): string {
 /**
  * xz 专属钉钉推送：复用日运线 markdown 构造（保留 cookie 续期指引），仅把标题改成星座榜前缀。
  * notifyPublishResult 签名不支持前缀定制，故按依赖注入口径在本线包装，不动日运线文件；
- * 字符串替换绑定 buildPublishResultMarkdown 的「问山分发结果」字面量（那边改措辞这边要跟）。
+ * 字符串替换绑定 buildPublishResultMarkdown 的「问山分发结果」字面量——导出供测试锁死实收标题，
+ * 上游措辞漂移时测试先红，避免前缀替换静默失效。
  */
-async function notifyXzPublishResult(date: string, results: PublishResultLine[]): Promise<void> {
+export async function notifyXzPublishResult(date: string, results: PublishResultLine[]): Promise<void> {
   try {
     const { title, text } = buildPublishResultMarkdown(date, results);
     const ok = await sendMarkdown(

@@ -1,5 +1,5 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { mpArticles, mpPublishes } from "@/lib/db/schema";
 import {
@@ -93,7 +93,11 @@ export async function publishDailyVideo(
     const meta = buildVideoMeta(date, `${day.gan}${day.zhi}`);
     const client = opts.client ?? createSauClient(baseUrl);
     const fileName = `occult/${date}.mp4`;
-    const existing = db.select().from(mpPublishes).where(eq(mpPublishes.date, date)).all();
+    // 幂等查询必须限定 content='daily'：xz 榜是「明日」内容，D-1 晚发布会写入同 date 的
+    // (kuaishou/xiaohongshu, ok, content='xz') 行，漏过滤会误短路次日日运线这两个平台
+    const existing = db.select().from(mpPublishes)
+      .where(and(eq(mpPublishes.date, date), eq(mpPublishes.content, "daily")))
+      .all();
 
     // 账号清单一次拉取（getValidAccounts 逐账号起浏览器验 cookie，慢且重）
     let accounts: Awaited<ReturnType<SauClient["getValidAccounts"]>> = [];
