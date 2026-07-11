@@ -8,6 +8,16 @@ describe("xzDailyBoard", () => {
     expect(a.signs.map((s) => s.sign).sort()).toEqual([...SIGNS].sort());
     expect(a.signs.map((s) => s.rank)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
     expect(a.top3).toEqual(a.signs.slice(0, 3).map((s) => s.sign));
+    const colorNames = ["象牙白", "新柳绿", "雾烟蓝", "胭脂粉", "杏沙黄"];
+    for (const s of a.signs) {
+      expect(colorNames).toContain(s.color.name);
+      expect(s.number).toBeGreaterThanOrEqual(1);
+      expect(s.number).toBeLessThanOrEqual(9);
+    }
+  });
+  it("非法日期 fail-fast", () => {
+    expect(() => xzDailyBoard("2026-2-30x")).toThrow(/invalid date/);
+    expect(() => xzDailyBoard("2026-7-1")).toThrow(/invalid date/);
   });
   it("指数区间：TOP3 90-99，其余 60-89，降序", () => {
     const b = xzDailyBoard("2026-07-12");
