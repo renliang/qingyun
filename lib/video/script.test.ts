@@ -14,18 +14,18 @@ const input: VideoScriptInput = {
 describe("buildScriptPrompt", () => {
   it("含日期/干支/农历/原文/固定结尾要求", () => {
     const p = buildScriptPrompt(input);
-    for (const kw of ["7月8", "壬午", "五月廿三", "稳步推进", "点个赞，关注问山", "240", "290", "禁止照抄", "互动句", "评论区"]) {
+    for (const kw of ["7月8", "壬午", "五月廿三", "稳步推进", "点赞钩子", "关注问山，每天早上八点", "240", "290", "禁止照抄", "互动句", "评论区"]) {
       expect(p).toContain(kw);
     }
     // 整改口径回归：互动句禁止一对一解读式引导
-    expect(p).toContain("禁止「扣1」");
+    expect(p).toContain("禁止「回签」「测算」");
   });
 });
 
 describe("fallbackScript", () => {
   it("确定性拼稿：含干支/幸运项/固定结尾，长度 120-300 字", () => {
     const s = fallbackScript(input);
-    for (const kw of ["壬午", "朱红", "7", "正南", "今天穿朱红出门的，评论区告诉我", "点个赞，关注问山。每天一分钟，看清今天的运势。我们明天见。"]) {
+    for (const kw of ["壬午", "朱红", "7", "正南", "先点个赞，把这份稳稳的好运接住", "评论区扣个7", "关注问山，每天早上八点，提前看好你这一天。我们明天见。"]) {
       expect(s).toContain(kw);
     }
     expect(s.length).toBeGreaterThan(120);
