@@ -17,8 +17,22 @@ export interface MptClientOpts {
   timeoutMs?: number;
 }
 
+/**
+ * submit() 可选覆盖项（星座线用，日运线不传 = 行为不变）。
+ * bgm_type 上游（MPT app/models/schema.py:94）是无枚举校验的 Optional[str]，
+ * get_bgm_file()（app/services/video.py:499-522）只判断 `if not bgm_type` 是否为空，
+ * 非空即透传给下面的 `if bgm_file: ... return resolved_bgm_file` 分支——
+ * 因此 "custom" 不是上游强制字面量，只是本客户端选用的自解释值，
+ * 语义等价于"非 random"，配合 bgm_file 一起传即可命中自定义 BGM 分支。
+ */
+export interface MptSubmitOpts {
+  voiceName?: string;
+  bgmFile?: string;
+  bgmVolume?: number;
+}
+
 export interface MptClient {
-  submit(script: string, subject: string, materials: string[]): Promise<string>;
+  submit(script: string, subject: string, materials: string[], opts?: MptSubmitOpts): Promise<string>;
   poll(taskId: string): Promise<void>;
   download(taskId: string, destAbsPath: string): Promise<void>;
 }
@@ -69,7 +83,7 @@ export function createMptClient(baseUrl: string, opts: MptClientOpts = {}): MptC
   const timeout = opts.timeoutMs ?? resolveTimeoutMs();
 
   return {
-    async submit(script, subject, materials) {
+    async submit(script, subject, materials, opts = {}) {
       const payload = {
         video_subject: subject,
         video_script: script,
@@ -78,10 +92,11 @@ export function createMptClient(baseUrl: string, opts: MptClientOpts = {}): MptC
         video_clip_duration: 4,
         video_source: "local",
         video_materials: materials.map((url) => ({ provider: "local", url, duration: 0 })),
-        voice_name: "zh-CN-YunxiNeural-Male",
+        voice_name: opts.voiceName ?? "zh-CN-YunxiNeural-Male",
         voice_rate: 1.0,
-        bgm_type: "random",
-        bgm_volume: 0.2,
+        bgm_type: opts.bgmFile ? "custom" : "random",
+        ...(opts.bgmFile ? { bgm_file: opts.bgmFile } : {}),
+        bgm_volume: opts.bgmVolume ?? 0.2,
         subtitle_enabled: true,
         // 2026-07-10 用户反馈：bottom 贴底被快手/小红书的文案 UI 层盖住；
         // custom=距顶 70% 是竖屏平台安全区（MPT: y=(H-字幕高)*70%）

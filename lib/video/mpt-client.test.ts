@@ -36,6 +36,21 @@ describe("submit", () => {
     const fetchFn = vi.fn().mockResolvedValue(new Response("boom", { status: 500 }));
     await expect(createMptClient(BASE, { fetchFn }).submit("s", "sub", [])).rejects.toThrow();
   });
+
+  it("opts 覆盖 voice/bgm；缺省行为与日运线完全一致", async () => {
+    const fetchFn = vi.fn().mockResolvedValue(jsonResp({ status: 200, data: { task_id: "t2" } }));
+    const c = createMptClient(BASE, { fetchFn });
+    await c.submit("稿", "明日星座榜", ["/MoneyPrinterTurbo/storage/local_videos/xingzuo-01.jpg"], {
+      voiceName: "volcano:zh_male_wennuanahu_uranus_bigtts",
+      bgmFile: "/MoneyPrinterTurbo/storage/bgm-xingzuo/star-01.mp3",
+      bgmVolume: 0.25,
+    });
+    const p = JSON.parse(vi.mocked(fetchFn).mock.calls[0][1]!.body as string);
+    expect(p.voice_name).toBe("volcano:zh_male_wennuanahu_uranus_bigtts");
+    expect(p.bgm_type).toBe("custom");
+    expect(p.bgm_file).toBe("/MoneyPrinterTurbo/storage/bgm-xingzuo/star-01.mp3");
+    expect(p.bgm_volume).toBe(0.25);
+  });
 });
 
 describe("poll", () => {
