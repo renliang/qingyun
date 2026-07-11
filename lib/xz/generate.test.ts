@@ -61,6 +61,10 @@ describe("pickBgm", () => {
       expect(f).toMatch(/^\/MoneyPrinterTurbo\/resource\/songs\/xingzuo\/star-0[123]\.mp3$/);
     }
   });
+
+  it("非法日期 → throw（导出函数可能绕开 xzDailyBoard 校验直接调）", () => {
+    expect(() => pickBgm("not-a-date")).toThrow(/invalid date/);
+  });
 });
 
 describe("generateXzVideo", () => {
@@ -115,6 +119,28 @@ describe("generateXzVideo", () => {
     expect(r.created).toBe(true);
     const abs = path.join(process.cwd(), `data/videos/${TEST_DATE}-xz.mp4`);
     expect(await fs.readFile(abs, "utf8")).toBe("MP4");
+  });
+
+  it("prependCover 违约抛错 → 同样回落原片不毁生成", async () => {
+    const notify = vi.fn().mockResolvedValue(undefined);
+    const mpt = fakeMpt();
+    const r = await generateXzVideo(TEST_DATE, {
+      ai: okAi, mpt, materials: mixedMaterials, notify,
+      prependCover: vi.fn().mockRejectedValue(new Error("boom")),
+    });
+    expect(r.created).toBe(true);
+    const abs = path.join(process.cwd(), `data/videos/${TEST_DATE}-xz.mp4`);
+    expect(await fs.readFile(abs, "utf8")).toBe("MP4");
+  });
+
+  it("notify 违约抛错 → 不外抛、正常收尾复位 in-flight", async () => {
+    const mpt = fakeMpt();
+    const notify = vi.fn().mockRejectedValue(new Error("dingtalk down"));
+    await expect(generateXzVideo(TEST_DATE, {
+      ai: okAi, mpt, materials: mixedMaterials, notify, prependCover: fakePrependOk,
+    })).resolves.toEqual({ created: true });
+    expect(notify).toHaveBeenCalledWith(TEST_DATE);
+    expect(isXzVideoInFlight()).toBe(false);
   });
 
   it("幂等：video_path 非空且非 force → 短路，不调 MPT 也不推送", async () => {

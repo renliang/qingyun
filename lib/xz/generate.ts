@@ -45,6 +45,8 @@ const BGM_FILES = ["star-01.mp3", "star-02.mp3", "star-03.mp3"];
 /** BGM 按日期确定性轮换（重跑同日结果一致，便于 force 重生成对账） */
 export function pickBgm(date: string): string {
   const d = Math.floor(Date.parse(`${date}T12:00:00+08:00`) / 86_400_000);
+  // 导出函数可能被后续任务绕开 xzDailyBoard 校验直接调：NaN % n 得 NaN → undefined 下标拼出坏路径，必须快速失败
+  if (!Number.isFinite(d)) throw new Error(`invalid date: ${date}`);
   // 必须在 MPT bgm 白名单目录 resource/songs 内（目录外上游静默丢 BGM，见 mpt-client MptSubmitOpts 注释）
   return `/MoneyPrinterTurbo/resource/songs/xingzuo/${BGM_FILES[d % BGM_FILES.length]}`;
 }
