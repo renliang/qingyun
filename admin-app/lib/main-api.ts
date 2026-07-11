@@ -39,3 +39,13 @@ export async function regeneratePublish(date?: string): Promise<MainApiResult> {
 export async function xhsReply(body: Record<string, unknown>): Promise<MainApiResult> {
   return postInternal("/api/internal/xhs-reply", body);
 }
+
+/** 触发星座榜视频重生成（主应用 202 异步；缺 date 时主应用默认「明天」Asia/Shanghai） */
+export async function regenerateXz(date?: string): Promise<MainApiResult> {
+  return postInternal("/api/internal/xz/regenerate", date ? { date } : {});
+}
+
+/** 触发星座榜视频重新分发（主应用 202 异步，force 默认 true；缺 date 同上默认「明天」） */
+export async function regenerateXzPublish(date?: string): Promise<MainApiResult> {
+  return postInternal("/api/internal/xz/publish/regenerate", date ? { date } : {});
+}

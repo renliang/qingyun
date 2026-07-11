@@ -127,6 +127,14 @@ describe("middleware", () => {
     expect(r.status).not.toBe(401);
   });
 
+  it("星座榜内部 API /api/internal/xz/* 未登录放行（同 /api/internal/ 前缀口径，坑 #18）", () => {
+    for (const p of ["/api/internal/xz/regenerate", "/api/internal/xz/publish/regenerate"]) {
+      const r = middleware(req(p));
+      expect(r.headers.get("x-middleware-next")).toBe("1");
+      expect(r.status).not.toBe(401);
+    }
+  });
+
   it("canonical host www.wenshanai.com 不重定向", () => {
     const r = middleware(reqAtHost("www.wenshanai.com", "/s/7"));
     expect(r.headers.get("x-middleware-next")).toBe("1");

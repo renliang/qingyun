@@ -138,6 +138,26 @@ export function getPublishes(db: Database, date: string): PublishRow[] {
     .all(date) as PublishRow[];
 }
 
+export interface XzRow {
+  date: string;
+  /** TOP3 星座名 JSON array 串 */
+  top3: string;
+  script: string;
+  degraded: number;
+  /** 空串 = 未生成/失败 */
+  video_path: string;
+}
+
+/** 星座榜当行：明日优先，无则今日（xz_daily 目标日=明天，spec 2026-07-11-xz-daily） */
+export function getXzRow(db: Database, today: string, tomorrow: string): XzRow | undefined {
+  return db
+    .prepare(
+      `SELECT date, top3, script, degraded, video_path
+       FROM xz_daily WHERE date IN (?, ?) ORDER BY date DESC LIMIT 1`,
+    )
+    .get(today, tomorrow) as XzRow | undefined;
+}
+
 export function getCronRuns(db: Database, limit = 50): CronRunRow[] {
   return db
     .prepare(

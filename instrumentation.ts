@@ -47,6 +47,33 @@ export async function register(): Promise<void> {
       },
     });
   }
+  // xz-daily：明日星座运势榜（spec 2026-07-11-xz-daily）——17:00 生成 / 18:30 发布（+0-30min 抖动）。
+  // 目标日=明天（Asia/Shanghai）；XZ_ENABLED=1 才实跑（开关在 daily-task 编排壳内判定）。
+  // 同日运线口径：刻意无启动补跑，漏了去 admin 手动触发。
+  const tomorrowShanghai = (): string =>
+    new Date(Date.now() + 86_400_000).toLocaleDateString("sv-SE", { timeZone: "Asia/Shanghai" });
+  if (!listRegistered().some((j) => j.name === "xz-daily-gen")) {
+    const { generateXzVideo } = await import("@/lib/xz/generate");
+    const { runXzGen } = await import("@/lib/xz/daily-task");
+    registerJob({
+      name: "xz-daily-gen",
+      expr: process.env.CRON_XZ_GEN ?? "0 17 * * *",
+      task: async () => {
+        await runXzGen(tomorrowShanghai(), { gen: generateXzVideo });
+      },
+    });
+  }
+  if (!listRegistered().some((j) => j.name === "xz-daily-publish")) {
+    const { publishXzVideo } = await import("@/lib/xz/publish");
+    const { runXzPublish } = await import("@/lib/xz/daily-task");
+    registerJob({
+      name: "xz-daily-publish",
+      expr: process.env.CRON_XZ_PUBLISH ?? "30 18 * * *",
+      task: async () => {
+        await runXzPublish(tomorrowShanghai(), { publish: publishXzVideo });
+      },
+    });
+  }
   startCron();
   // 启动补跑：不 await，不阻塞启动（spec §2/§6）；.catch 兜底防 unhandledRejection
   ensureTodayArticle().catch((e) => console.error("[mp-daily] 启动补跑异常", e));

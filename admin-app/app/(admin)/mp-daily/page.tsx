@@ -3,8 +3,10 @@ import {
   beijingToday,
   getPublishes,
   getRecentArticles,
+  getXzRow,
   type ArticleRow,
   type PublishRow,
+  type XzRow,
 } from "@/lib/queries";
 import { assetToken } from "@/lib/asset-token";
 import { CopyArticleButton } from "./_components/CopyArticleButton";
@@ -12,6 +14,8 @@ import { CopyTextButton } from "./_components/CopyTextButton";
 import { RegenerateButton } from "./_components/RegenerateButton";
 import { VideoRegenerateButton } from "./_components/VideoRegenerateButton";
 import { PublishRetryButton } from "./_components/PublishRetryButton";
+import { XzRegenerateButton } from "./_components/XzRegenerateButton";
+import { XzPublishRetryButton } from "./_components/XzPublishRetryButton";
 import { ReplyWorkshop } from "./_components/ReplyWorkshop";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +45,24 @@ export default function MpDailyPage() {
   }
   const today = rows[0];
   const todayDate = beijingToday();
+  const tomorrowDate = beijingToday(new Date(Date.now() + 86_400_000));
+
+  // 星座榜当行（明日优先，无则今日）。独立 try/catch：主应用未迁 xz_daily 表时
+  // 这里 SELECT 会 throw，不该拖垮整页（mp_articles 部分仍要能用）。
+  let xz: XzRow | undefined;
+  try {
+    xz = getXzRow(getDb(), todayDate, tomorrowDate);
+  } catch (e) {
+    console.error("[admin-mp-daily] xz_daily 读取失败（表未迁移？）", e);
+  }
+  let xzTop3 = "";
+  if (xz) {
+    try {
+      xzTop3 = (JSON.parse(xz.top3) as string[]).join("、");
+    } catch {
+      xzTop3 = xz.top3; // 解析失败原样展示，别让坏数据崩页面
+    }
+  }
 
   // 素材直连主应用公开路由（浏览器可达地址，非容器互联名）
   const publicBase = process.env.PUBLIC_BASE_URL ?? "https://www.wenshanai.com";
@@ -193,6 +215,48 @@ export default function MpDailyPage() {
           <p style={{ color: "#8a7a9a", fontSize: 13 }}>今日未分发</p>
         )}
         <PublishRetryButton date={today?.date} />
+      </section>
+
+      <section style={{ marginTop: 24 }}>
+        <h2 style={{ fontSize: 15 }}>星座榜</h2>
+        {xz ? (
+          <div>
+            <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8, flexWrap: "wrap" }}>
+              <strong>{xz.date}</strong>
+              {xz.date === tomorrowDate ? (
+                <span style={{ fontSize: 12, color: "#8a7a9a" }}>（明日榜）</span>
+              ) : (
+                <span style={{ background: "#fef3cd", padding: "2px 8px", borderRadius: 4, fontSize: 12 }}>
+                  明日（{tomorrowDate}）榜尚未生成，展示的是 {xz.date} 的榜
+                </span>
+              )}
+              {xz.degraded ? (
+                <span style={{ background: "#fef3cd", padding: "2px 8px", borderRadius: 4, fontSize: 12 }}>
+                  口播稿降级为兜底文案，建议重新生成
+                </span>
+              ) : null}
+            </div>
+            <p style={{ fontSize: 13, margin: "4px 0" }}>TOP3：{xzTop3 || "–"}</p>
+            <p style={{ fontSize: 13, margin: "4px 0", color: xz.video_path ? undefined : "#8a7a9a" }}>
+              视频：{xz.video_path || "未生成"}
+            </p>
+            {xz.script ? (
+              <pre style={{ whiteSpace: "pre-wrap", border: "1px solid #eee", borderRadius: 8, padding: 8, fontSize: 13, background: "#fff" }}>{xz.script}</pre>
+            ) : null}
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <XzRegenerateButton />
+              <XzPublishRetryButton date={xz.date} />
+            </div>
+          </div>
+        ) : (
+          <div>
+            <p style={{ color: "#8a7a9a", fontSize: 13 }}>星座榜尚未生成（今日/明日均无记录）。</p>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <XzRegenerateButton />
+              <XzPublishRetryButton />
+            </div>
+          </div>
+        )}
       </section>
 
       {rows.length > 1 ? (
