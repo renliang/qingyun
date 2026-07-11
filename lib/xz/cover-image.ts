@@ -15,9 +15,12 @@ function ensureFont(): void {
   if (fs.existsSync(p)) {
     try {
       GlobalFonts.registerFromPath(p, FONT_FAMILY);
-    } catch {
-      /* fallback stack */
+    } catch (err: unknown) {
+      // 生产镜像（node:20-alpine）无系统 CJK 回退字体，注册失败=整图豆腐块，必须可观测
+      console.warn(`[xz-cover] 字体注册失败，中文将渲染为豆腐块: ${err instanceof Error ? err.message : String(err)}`);
     }
+  } else {
+    console.warn(`[xz-cover] 字体文件缺失 ${p}，中文将渲染为豆腐块`);
   }
   fontRegistered = true;
 }
@@ -44,13 +47,26 @@ export async function renderXzBoardCover(board: XzBoard): Promise<Buffer> {
   ctx.font = FONT(56);
   ctx.fillStyle = GOLD;
   ctx.fillText(board.date.replaceAll("-", "."), W / 2, 400);
-  const medals = ["①", "②", "③"];
+  // 名次奖牌自绘「金色描边圆 + 圈内数字」：①②③(U+2460-62) 不在 MaShanZheng cmap，
+  // 生产 alpine 镜像无系统回退字体，直接 fillText 会渲染成豆腐块
   board.signs.slice(0, 3).forEach((s, i) => {
     const y = 620 + i * 240;
-    ctx.font = FONT(96);
+    const cx = 224;
+    const cy = y - 34; // 与 96px 星座名的视觉中线对齐
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 44, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.font = FONT(56);
     ctx.fillStyle = GOLD;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(String(i + 1), cx, cy);
+    ctx.textBaseline = "alphabetic";
+    ctx.font = FONT(96);
     ctx.textAlign = "left";
-    ctx.fillText(`${medals[i]} ${s.sign}`, 180, y);
+    ctx.fillText(s.sign, 300, y);
     ctx.font = FONT(52);
     ctx.fillStyle = INK;
     ctx.textAlign = "right";
@@ -59,6 +75,7 @@ export async function renderXzBoardCover(board: XzBoard): Promise<Buffer> {
   ctx.font = FONT(58);
   ctx.fillStyle = INK;
   ctx.textAlign = "center";
+  // ">>" 而非 ▶(U+25B6)：该字形同样不在 MaShanZheng cmap，生产环境会豆腐块
   ctx.fillText("完整榜单看视频 >>", W / 2, 1420);
   ctx.font = FONT(44);
   ctx.fillStyle = "rgba(242,234,216,0.55)";
