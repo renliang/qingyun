@@ -163,7 +163,10 @@ export async function publishDailyVideo(
       db.insert(mpPublishes).values({
         date, platform, status: line.status, detail: line.detail, published_at: Date.now(),
       }).onConflictDoUpdate({
-        target: [mpPublishes.date, mpPublishes.platform],
+        // content 留空吃 schema default "daily"（本文件是日运视频线，content 恒为 daily）；
+        // 唯一索引已改三元 (date, platform, content)，target 必须跟着三元否则 SQLite 报
+        // "no unique or exclusion constraint matching the ON CONFLICT specification"
+        target: [mpPublishes.date, mpPublishes.platform, mpPublishes.content],
         set: { status: line.status, detail: line.detail, published_at: Date.now() },
       }).run();
       results.push(line);

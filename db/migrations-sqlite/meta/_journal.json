@@ -57,6 +57,13 @@
       "when": 1783567383742,
       "tag": "0007_odd_paper_doll",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1783785220048,
+      "tag": "0008_omniscient_cable",
+      "breakpoints": true
     }
   ]
 }

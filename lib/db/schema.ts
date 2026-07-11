@@ -345,9 +345,25 @@ export const mpPublishes = sqliteTable(
     detail: text("detail").notNull().default(""),
     /** 落库时间 epoch ms */
     published_at: integer("published_at").notNull(),
+    /** 内容线：daily=日运视频线 / xz=星座榜线（spec 2026-07-11-xz-daily §5.1） */
+    content: text("content").notNull().default("daily"),
   },
-  (t) => [uniqueIndex("idx_mp_publishes_date_platform").on(t.date, t.platform)],
+  (t) => [uniqueIndex("idx_mp_publishes_date_platform_content").on(t.date, t.platform, t.content)],
 );
+
+// ---------- 18. xz_daily（明日星座运势榜，spec 2026-07-11-xz-daily）----------
+export const xzDaily = sqliteTable("xz_daily", {
+  /** 目标日（=明天）yyyy-mm-dd */
+  date: text("date").primaryKey(),
+  /** 12 星座确定性参数 JSON（XzBoard 序列化） */
+  indices_json: text("indices_json").notNull(),
+  /** TOP3 星座名 JSON array */
+  top3: text("top3").notNull(),
+  script: text("script").notNull().default(""),
+  degraded: integer("degraded", { mode: "boolean" }).notNull().default(false),
+  video_path: text("video_path").notNull().default(""),
+  created_at: tsNow("created_at"),
+});
 
 // ---------- 类型 export（drizzle $inferSelect / $inferInsert） ----------
 export type User = typeof users.$inferSelect;
@@ -400,4 +416,6 @@ export type MpArticleInsert = typeof mpArticles.$inferInsert;
 
 export type MpPublish = typeof mpPublishes.$inferSelect;
 export type MpPublishInsert = typeof mpPublishes.$inferInsert;
+
+export type XzDaily = typeof xzDaily.$inferSelect;
 

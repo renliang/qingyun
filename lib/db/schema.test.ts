@@ -206,7 +206,7 @@ describe("mp_publishes", () => {
     db.delete(mpPublishes).where(eq(mpPublishes.date, TEST_DATE)).run();
   });
 
-  it("插入读回 + (date, platform) 唯一冲突 upsert 覆盖", () => {
+  it("插入读回 + (date, platform, content) 唯一冲突 upsert 覆盖", () => {
     const db = getDb();
     db.insert(mpPublishes)
       .values({
@@ -226,7 +226,7 @@ describe("mp_publishes", () => {
         published_at: 2,
       })
       .onConflictDoUpdate({
-        target: [mpPublishes.date, mpPublishes.platform],
+        target: [mpPublishes.date, mpPublishes.platform, mpPublishes.content],
         set: { status: "ok", detail: "", published_at: 2 },
       })
       .run();
@@ -247,6 +247,35 @@ describe("mp_publishes", () => {
           status: "skipped",
           detail: "cookie 过期",
           published_at: 1,
+        },
+      ])
+      .run();
+    expect(
+      db.select().from(mpPublishes).where(eq(mpPublishes.date, TEST_DATE)).all(),
+    ).toHaveLength(2);
+  });
+
+  // content 默认 "daily"；星座线写 content="xz" 不与日运线撞 (date, platform) 键
+  // （spec 2026-07-11-xz-daily §5.1，星座线今晚写 kuaishou/xz，日运线明早写 kuaishou/daily）
+  it("同日同平台不同 content 可并存（三元唯一索引）", () => {
+    const db = getDb();
+    db.insert(mpPublishes)
+      .values([
+        {
+          date: TEST_DATE,
+          platform: "kuaishou",
+          status: "ok",
+          detail: "",
+          published_at: 1,
+          content: "daily",
+        },
+        {
+          date: TEST_DATE,
+          platform: "kuaishou",
+          status: "ok",
+          detail: "",
+          published_at: 2,
+          content: "xz",
         },
       ])
       .run();
