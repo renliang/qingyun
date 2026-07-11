@@ -72,3 +72,4 @@ next-env.d.ts
 # 本地运行时数据（生产在数据卷）
 data/
 .playwright-mcp/
+__pycache__/
