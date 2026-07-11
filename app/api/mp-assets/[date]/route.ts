@@ -11,6 +11,9 @@ const FILE_BY_VARIANT: Record<string, (date: string) => { rel: string; type: str
   card: (d) => ({ rel: `data/mp/${d}.png`, type: "image/png" }),
   xhs: (d) => ({ rel: `data/mp/${d}-xhs.png`, type: "image/png" }),
   video: (d) => ({ rel: `data/videos/${d}.mp4`, type: "video/mp4" }),
+  // 星座榜线素材（spec 2026-07-11-xz-daily）：token 签名口径与日运线共用（按日期，不分线）
+  "xz-cover": (d) => ({ rel: `data/mp/${d}-xz.png`, type: "image/png" }),
+  "xz-video": (d) => ({ rel: `data/videos/${d}-xz.mp4`, type: "video/mp4" }),
 };
 
 /**
@@ -46,7 +49,8 @@ export async function GET(
   };
 
   const range = req.headers.get("range");
-  if (variant === "video" && range) {
+  // 所有视频变体（video / xz-video）都支持单段 Range：<video> 拖进度条必需
+  if (type === "video/mp4" && range) {
     const m = /^bytes=(\d+)-(\d*)$/.exec(range);
     if (!m) return new NextResponse(null, { status: 416 });
     const start = Number(m[1]);

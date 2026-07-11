@@ -66,6 +66,28 @@ describe("GET /api/mp-assets/[date]", () => {
     expect(r.status).toBe(416);
   });
 
+  it("xz-cover：读 data/mp/{date}-xz.png，content-type image/png", async () => {
+    vi.mocked(fs.readFile).mockResolvedValue(Buffer.from("PNG"));
+    const r = await call(`v=xz-cover&token=${assetToken(DATE)}`);
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-type")).toBe("image/png");
+    expect(String(vi.mocked(fs.readFile).mock.calls[0][0])).toContain(`data/mp/${DATE}-xz.png`);
+  });
+
+  it("xz-video：读 data/videos/{date}-xz.mp4，content-type video/mp4，支持 Range", async () => {
+    vi.mocked(fs.readFile).mockResolvedValue(Buffer.from("0123456789"));
+    const r = await call(`v=xz-video&token=${assetToken(DATE)}`);
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-type")).toBe("video/mp4");
+    expect(String(vi.mocked(fs.readFile).mock.calls[0][0])).toContain(`data/videos/${DATE}-xz.mp4`);
+    expect(await r.text()).toBe("0123456789");
+    // <video> 拖进度条依赖 Range，xz-video 与 video 同语义
+    const r2 = await call(`v=xz-video&token=${assetToken(DATE)}`, { range: "bytes=2-5" });
+    expect(r2.status).toBe(206);
+    expect(r2.headers.get("content-range")).toBe("bytes 2-5/10");
+    expect(await r2.text()).toBe("2345");
+  });
+
   it("文件缺失 → 404", async () => {
     vi.mocked(fs.readFile).mockRejectedValue(Object.assign(new Error("ENOENT"), { code: "ENOENT" }));
     expect((await call(`v=video&token=${assetToken(DATE)}`)).status).toBe(404);

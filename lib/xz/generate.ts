@@ -12,6 +12,7 @@ import { prependCover } from "@/lib/video/cover";
 import { xzDailyBoard } from "./attributes";
 import { buildXzScript, buildXzScriptPrompt } from "./script";
 import { renderXzBoardCover } from "./cover-image";
+import { notifyXzAssets } from "./notify";
 
 /**
  * 星座榜视频编排（spec 2026-07-11-xz-daily §5）
@@ -31,7 +32,7 @@ export interface XzGenerateOpts {
   ai?: AiFn;
   mpt?: MptClient;
   materials?: () => Promise<string[]>;
-  /** 生产推送实现 Task 12 才有（xz 专属钉钉消息），当前默认 no-op，只留注入点 */
+  /** 测试注入推送；生产缺省 notifyXzAssets（xz 专属钉钉素材消息，吞一切错误） */
   notify?: (date: string) => Promise<void>;
   /** 测试注入封面片头合成；生产缺省 prependCover */
   prependCover?: typeof prependCover;
@@ -69,7 +70,7 @@ export async function generateXzVideo(date: string, opts: XzGenerateOpts = {}): 
     return { created: false };
   }
   const t0 = Date.now();
-  const notify = opts.notify ?? (async () => {});
+  const notify = opts.notify ?? notifyXzAssets;
   // 下载先落 tmp 再 rename，保证正式路径要么是完整旧片要么是完整新片（force 重生成防半途损坏）
   const rel = `data/videos/${date}-xz.mp4`;
   const abs = path.join(process.cwd(), rel);
