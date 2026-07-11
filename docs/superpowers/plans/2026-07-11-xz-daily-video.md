@@ -18,7 +18,7 @@
 
 **Files:**
 - Modify: `lib/db/schema.ts`（mpPublishes 定义处 + 文件尾类型导出）
-- Create: `scripts/migrate-xz.mjs`（服务器/本地一次性迁移脚本；本仓库历史是 wipe+重建，无增量迁移体系）
+- Create: `scripts/migrate-xz.mjs`（**T1 实施纠偏**：仓库实际有 drizzle 增量迁移链且 `lib/db/client.ts` 启动自动应用——主路径是生成 0008 迁移，脚本仅作已部署后的兜底，且**绝不可在部署前跑生产库**）
 
 - [ ] **Step 1: schema.ts 加 xz_daily 表与 content 列**
 

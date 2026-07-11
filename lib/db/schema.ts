@@ -418,4 +418,5 @@ export type MpPublish = typeof mpPublishes.$inferSelect;
 export type MpPublishInsert = typeof mpPublishes.$inferInsert;
 
 export type XzDaily = typeof xzDaily.$inferSelect;
+export type XzDailyInsert = typeof xzDaily.$inferInsert;
 
