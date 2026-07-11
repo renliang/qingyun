@@ -60,6 +60,17 @@ pnpm db:migrate    # drizzle-kit + better-sqlite3
 - 风控口径（spec xhs-growth-pivot §3；**2026-07-10 因「封建迷信」违规修订**）：小红书素材水印只放品牌名「问山」，不带 IP/域名；文案禁词「测算/付费/加微信/私聊」+ 题材禁词「开光/祭祀/祈福/求嗣/抽签/签文/算命」（宜忌直出前必过 `lib/mp/almanac-filter.ts`）；**禁一对一占卜服务式互动**（回签文/回生肖宜忌已废止，互动栏目=小目标打卡/幸运色穿搭，评论回复不做命理解读）；导流只放主页简介 + 图片角落水印，正文与评论区永不放联系方式。
 - 素材直链：`/api/mp-assets/{date}?v=card|xhs|video&token=…`（HMAC token，SESSION_SECRET 签发，公开路由）。
 
+### 星座榜视频线（xz-daily，2026-07-12 上线）
+
+- 每晚发**明日**十二星座运势榜合集（~2 分钟竖屏），快手+小红书同「问山」账号。排榜**无外部 API**：`lib/xz/attributes.ts` 日期种子确定性排榜（窗口轮转保证连续两天 TOP3 不相交、每星座 4 天内必进 TOP3）。
+- cron：`xz-daily-gen` 17:00 生成明日榜（`CRON_XZ_GEN` 覆盖）、`xz-daily-publish` 18:30+0-30min 抖动发布（`CRON_XZ_PUBLISH`）。总开关 `XZ_ENABLED=1`（不开=cron 静默跳过，admin/internal 手动触发**不受限**）。目标日一律「明天」（Asia/Shanghai）。
+- 产物：`data/mp/{date}-xz.png` 封面（夜蓝金字榜单卡，奖牌是自绘画圈数字——①②③/▶ 不在 MaShanZheng cmap，生产 alpine 无回退字体会豆腐块）+ `data/videos/{date}-xz.mp4`。直链 `v=xz-cover|xz-video`。
+- TTS：默认 `volcano:zh_male_wennuanahu_uranus_bigtts`（豆包温暖阿虎），凭据只在 MPT `config.toml [app.volcano_tts]`（appid+token 必须成对；**appid 暂缺 → volcano 失败自动回落 edge 云希**，有 appid 后填 config.toml 重启 MPT 即切换）。MPT volcano 补丁源在 `ops/mpt-patches/voice.py`，服务器经 compose bind-mount 覆盖容器 `app/services/voice.py`。
+- BGM：`pickBgm(date)` 三首星空曲按日轮换，路径必须在 MPT 白名单 `resource/songs/` 内（服务器 `storage/bgm-xingzuo/` 挂载到 `resource/songs/xingzuo/`），目录外**静默丢 BGM**。曲目许可记录 `ops/mpt-patches/BGM.md`。素材过滤 basename `xingzuo-` 前缀（20 张水墨星座图在 `storage/local_videos/`）。
+- 账本：`mp_publishes` 三元唯一索引 `(date, platform, content)`，xz 行 `content='xz'`。⚠️ **两线幂等互相必须按 content 过滤**——xz 是 D-1 晚发「明日」内容，日运线次日同 date 同平台会撞行；`publish-daily.ts` 已加 `content='daily'` 过滤（commit 47f16ca），改任一侧账本查询时保住这两个过滤器。
+- internal 触发：`/api/internal/xz/regenerate`、`/api/internal/xz/publish/regenerate`（token 门/404 掩护同 mp-daily 系列；默认 date=明天，publish 默认 force:true）。admin `/admin/mp-daily` 页尾「星座榜」区块可点。
+- 查账：xz_daily 表（date pk，degraded=1 表示 AI 降级用模板稿）；发布以 `mp_publishes` content='xz' 行为准；生成失败不外抛，以钉钉素材消息 ✓/✗ 为准。
+
 ### 一行 SSH
 
 ```bash
