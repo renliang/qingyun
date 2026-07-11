@@ -332,13 +332,13 @@ it("opts 覆盖 voice/bgm；缺省行为与日运线完全一致", async () => {
   const c = createMptClient(BASE, { fetchFn });
   await c.submit("稿", "明日星座榜", ["/MoneyPrinterTurbo/storage/local_videos/xingzuo-01.jpg"], {
     voiceName: "volcano:zh_male_wennuanahu_uranus_bigtts",
-    bgmFile: "/MoneyPrinterTurbo/storage/bgm-xingzuo/star-01.mp3",
+    bgmFile: "/MoneyPrinterTurbo/resource/songs/xingzuo/star-01.mp3",
     bgmVolume: 0.25,
   });
   const p = JSON.parse(vi.mocked(fetchFn).mock.calls[0][1]!.body as string);
   expect(p.voice_name).toBe("volcano:zh_male_wennuanahu_uranus_bigtts");
   expect(p.bgm_type).toBe("custom");
-  expect(p.bgm_file).toBe("/MoneyPrinterTurbo/storage/bgm-xingzuo/star-01.mp3");
+  expect(p.bgm_file).toBe("/MoneyPrinterTurbo/resource/songs/xingzuo/star-01.mp3");
   expect(p.bgm_volume).toBe(0.25);
 });
 ```
@@ -643,7 +643,7 @@ it("全链路成功：xz_daily 落 script/video_path，MPT 收到 volcano 音色
   expect(r.created).toBe(true);
   expect(mpt.submitArgs.materials).toEqual(["/MoneyPrinterTurbo/storage/local_videos/xingzuo-01.jpg"]);
   expect(mpt.submitArgs.opts.voiceName).toMatch(/^volcano:/);
-  expect(mpt.submitArgs.opts.bgmFile).toMatch(/bgm-xingzuo\/star-0[123]\.mp3$/);
+  expect(mpt.submitArgs.opts.bgmFile).toMatch(/songs\/xingzuo\/star-0[123]\.mp3$/);
   const row = getXzRow("2026-07-12");
   expect(row.video_path).toBe("data/videos/2026-07-12-xz.mp4");
   expect(JSON.parse(row.top3)).toHaveLength(3);
