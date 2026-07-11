@@ -13,6 +13,9 @@ describe("buildXzScriptPrompt", () => {
       expect(p).toContain(kw);
     }
     expect(p).toContain("测算"); // 禁词清单出现在 prompt 里
+    // few-shot 范例稿 guard（沿 lib/video/script.ts 模式）：防模型照抄范例数据
+    expect(p).toContain("范例结束");
+    expect(p).toContain("禁止照抄");
   });
 });
 
@@ -23,6 +26,8 @@ describe("fallbackXzScript", () => {
     expect(s).toContain("关注问山，每晚");
     expect(s.length).toBeGreaterThan(300);
     expect(s.length).toBeLessThan(500);
+    // 反向合规断言：模板稿绝不含导流/服务化禁词（spec xhs-growth-pivot §3）
+    for (const w of ["测算", "付费", "加微信", "私聊"]) expect(s).not.toContain(w);
   });
 });
 
