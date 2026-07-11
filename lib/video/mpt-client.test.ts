@@ -31,6 +31,7 @@ describe("submit", () => {
       stroke_color: "#000000", stroke_width: 1.5,
     });
     expect(p.video_materials).toEqual([{ provider: "local", url: "/MoneyPrinterTurbo/storage/local_videos/a.mp4", duration: 0 }]);
+    expect(p).not.toHaveProperty("bgm_file"); // 缺省分支不得出现 bgm_file 键（日运线 payload 原样）
   });
   it("HTTP 非 200 → throw", async () => {
     const fetchFn = vi.fn().mockResolvedValue(new Response("boom", { status: 500 }));
@@ -42,13 +43,14 @@ describe("submit", () => {
     const c = createMptClient(BASE, { fetchFn });
     await c.submit("稿", "明日星座榜", ["/MoneyPrinterTurbo/storage/local_videos/xingzuo-01.jpg"], {
       voiceName: "volcano:zh_male_wennuanahu_uranus_bigtts",
-      bgmFile: "/MoneyPrinterTurbo/storage/bgm-xingzuo/star-01.mp3",
+      // bgm_file 必须在 MPT 白名单 resource/songs/ 目录下，目录外上游会静默丢 BGM（见 MptSubmitOpts 注释）
+      bgmFile: "/MoneyPrinterTurbo/resource/songs/xingzuo/star-01.mp3",
       bgmVolume: 0.25,
     });
     const p = JSON.parse(vi.mocked(fetchFn).mock.calls[0][1]!.body as string);
     expect(p.voice_name).toBe("volcano:zh_male_wennuanahu_uranus_bigtts");
     expect(p.bgm_type).toBe("custom");
-    expect(p.bgm_file).toBe("/MoneyPrinterTurbo/storage/bgm-xingzuo/star-01.mp3");
+    expect(p.bgm_file).toBe("/MoneyPrinterTurbo/resource/songs/xingzuo/star-01.mp3");
     expect(p.bgm_volume).toBe(0.25);
   });
 });
