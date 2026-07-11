@@ -542,7 +542,8 @@ ssh -i /Users/edy/Downloads/renliangbj.pem ubuntu@140.143.168.131 \
   'sudo mkdir -p ~/MoneyPrinterTurbo/storage/bgm-xingzuo && sudo mv /tmp/star-0*.mp3 ~/MoneyPrinterTurbo/storage/bgm-xingzuo/'
 ```
 
-compose `api` 服务 volumes 加 `- ./storage/bgm-xingzuo:/MoneyPrinterTurbo/storage/bgm-xingzuo:ro`，`up -d` 重建（与 Task 6 的 compose 改动合并做一次）。
+compose `api` 服务 volumes 加 `- ./storage/bgm-xingzuo:/MoneyPrinterTurbo/resource/songs/xingzuo:ro`，`up -d` 重建（与 Task 6 的 compose 改动合并做一次）。
+**T4 实施纠偏**：MPT `bgm_file` 有安全白名单（video.py `_resolve_bgm_file_path`）只认 `resource/songs` 目录内路径，目录外静默丢 BGM；`random` 只 glob 根目录 `*.mp3` 不递归——故挂载点必须是 `resource/songs/xingzuo/` 子目录（日运 random 不受影响，星座 bgm_file 在白名单内）。
 - [ ] **Step 3: 记录曲名与许可来源**到 `ops/mpt-patches/BGM.md` 并 commit
 
 ---
@@ -664,7 +665,8 @@ const XZ_VOICE = process.env.XZ_TTS_VOICE ?? "volcano:zh_male_wennuanahu_uranus_
 const BGM_FILES = ["star-01.mp3", "star-02.mp3", "star-03.mp3"];
 export function pickBgm(date: string): string {
   const d = Math.floor(Date.parse(`${date}T12:00:00+08:00`) / 86_400_000);
-  return `/MoneyPrinterTurbo/storage/bgm-xingzuo/${BGM_FILES[d % BGM_FILES.length]}`;
+  // 必须在 MPT bgm 白名单目录 resource/songs 内（T4 纠偏，见 Task 8）
+  return `/MoneyPrinterTurbo/resource/songs/xingzuo/${BGM_FILES[d % BGM_FILES.length]}`;
 }
 // 流程：xzDailyBoard(date) → buildXzScript(board, ai) → upsert xz_daily(indices/top3/script/degraded)
 // → renderXzBoardCover(board) 落 data/mp/{date}-xz.png
