@@ -63,7 +63,9 @@ describe("generateDailyVideo", () => {
     expect(row.video_path).toBe(`data/videos/${TEST_DATE}.mp4`);
     expect(notify).toHaveBeenCalledWith(TEST_DATE);
     // 干支断言：以 getDayPillar 实际输出为准，实现后跑一次取值再固化
-    expect(mpt.submit).toHaveBeenCalledWith("口播稿正文，我是问山。", expect.stringMatching(/^今日运势 .{2}日$/), ["/MoneyPrinterTurbo/storage/local_videos/a.mp4"]);
+    expect(mpt.submit).toHaveBeenCalledWith("口播稿正文，我是问山。", expect.stringMatching(/^今日运势 .{2}日$/), ["/MoneyPrinterTurbo/storage/local_videos/a.mp4"], {
+      voiceName: "volcano:zh_male_wennuanahu_uranus_bigtts", // 2026-07-12 日运切豆包阿虎
+    });
   });
 
   it("封面片头成功 → 正式路径是带片头版本，tmp 清理干净（2026-07-10 封面逻辑）", async () => {

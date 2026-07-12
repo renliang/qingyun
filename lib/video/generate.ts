@@ -98,7 +98,10 @@ export async function generateDailyVideo(date: string, opts: VideoGenerateOpts =
     const materials = await (opts.materials ?? listMaterials)();
     const mpt = opts.mpt ?? createMptClient(baseUrl);
 
-    const taskId = await mpt.submit(script, `今日运势 ${ganzhi}日`, materials);
+    // 2026-07-12 起日运也用豆包阿虎（与星座榜同一品牌声音）；volcano 失败 MPT 补丁自动回落 edge 云希
+    const taskId = await mpt.submit(script, `今日运势 ${ganzhi}日`, materials, {
+      voiceName: process.env.DAILY_TTS_VOICE ?? "volcano:zh_male_wennuanahu_uranus_bigtts",
+    });
     console.info(`[mp-video] submitted date=${date} taskId=${taskId}`);
     await mpt.poll(taskId);
 
