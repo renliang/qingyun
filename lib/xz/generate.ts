@@ -104,8 +104,10 @@ export async function generateXzVideo(date: string, opts: XzGenerateOpts = {}): 
     await fs.mkdir(path.dirname(coverPng), { recursive: true });
     await fs.writeFile(coverPng, await renderXzBoardCover(board));
 
-    // 与日运 guofeng-* 同目录混放，靠 xingzuo- 前缀分线；空 = 素材没上传，同 listMaterials 空目录语义直接抛
-    const all = await (opts.materials ?? listMaterials)();
+    // 与日运 guofeng-* 同目录混放，靠 xingzuo- 前缀分线；空 = 素材没上传，同 listMaterials 空目录语义直接抛。
+    // listMaterials 2026-07-12 起默认只收 guofeng-（日运口径），xz 必须显式传前缀；
+    // 本地 filter 保留 = 对注入 materials 的第二道防线
+    const all = await (opts.materials ?? (() => listMaterials("xingzuo-")))();
     const mats = all.filter((p) => path.basename(p).startsWith("xingzuo-"));
     if (mats.length === 0) throw new Error(`星座素材为空：无 xingzuo-* 文件（共 ${all.length} 个素材）`);
     const mpt = opts.mpt ?? createMptClient(baseUrl);
