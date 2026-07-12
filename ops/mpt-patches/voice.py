@@ -244,39 +244,23 @@ def is_volcano_voice(voice_name: str) -> bool:
     return str(voice_name or "").startswith("volcano:")
 
 
-def volcano_tts(
-    text: str, voice_name: str, voice_rate: float, voice_file: str
-) -> Union[SubMaker, None]:
-    """
-    火山 openspeech /api/v1/tts 一次性合成（音频 base64 返回）。
-
-    字幕结构不解析火山时间戳，直接沿用项目对 Gemini/SiliconFlow 的
-    「标点断句 + 字符数比例分配时长」路径（populate_legacy_submaker_with_full_text），
-    保证 subtitle_provider=edge 聚合可用、绝不回退 Whisper（国内被墙必失败）。
-    失败返回 None，由 tts() 分流处回落 edge 音色——换声不断更。
-    凭据从 config.toml [app.volcano_tts] 读（appid/token）。
-    """
+def _volcano_tts_one_sentence(
+    sentence: str, voice_type: str, voice_rate: float, appid: str, token: str
+) -> Union[tuple, None]:
+    """单句合成：返回 (mp3_bytes, duration_ms)；两次重试后仍失败返回 None。"""
     import uuid as _uuid
-
-    text = text.strip()
-    cfg = config.app.get("volcano_tts", {})
-    appid = cfg.get("appid", "")
-    token = cfg.get("token", "")
-    if not token:
-        logger.error("volcano tts token not set (config.toml [app.volcano_tts])")
-        return None
 
     payload = {
         "app": {"appid": appid, "token": token, "cluster": "volcano_tts"},
         "user": {"uid": "wenshan"},
         "audio": {
-            "voice_type": voice_name.split(":", 1)[1],
+            "voice_type": voice_type,
             "encoding": "mp3",
             "speed_ratio": voice_rate,
         },
         "request": {
             "reqid": str(_uuid.uuid4()),
-            "text": text,
+            "text": sentence,
             "text_type": "plain",
             "operation": "query",
         },
@@ -296,22 +280,89 @@ def volcano_tts(
                 )
                 payload["request"]["reqid"] = str(_uuid.uuid4())
                 continue
-            ensure_file_path_exists(voice_file)
-            with open(voice_file, "wb") as f:
-                f.write(base64.b64decode(data["data"]))
-            from moviepy import AudioFileClip
-
-            clip = AudioFileClip(voice_file)
-            duration = clip.duration
-            clip.close()
-            sub_maker = ensure_legacy_submaker_fields(SubMaker())
-            return populate_legacy_submaker_with_full_text(
-                sub_maker=sub_maker, text=text, audio_duration_seconds=duration
-            )
-        except Exception as e:  # noqa: BLE001 — 任何异常都不许打死上层视频合成
-            logger.error(f"volcano tts exception (try {attempt + 1}): {e}")
+            duration_ms = int(float((data.get("addition") or {}).get("duration") or 0))
+            return base64.b64decode(data["data"]), duration_ms
+        except Exception as e:  # noqa: BLE001
+            logger.error(f"volcano tts sentence exception (try {attempt + 1}): {e}")
             payload["request"]["reqid"] = str(_uuid.uuid4())
     return None
+
+
+def volcano_tts(
+    text: str, voice_name: str, voice_rate: float, voice_file: str
+) -> Union[SubMaker, None]:
+    """
+    火山 openspeech /api/v1/tts **逐句**合成（2026-07-12 改造）。
+
+    v1 接口不返回字级时间戳（with_timestamp/extra_param 均实测无效），整段合成 +
+    字符比例估时会导致字幕音画漂移（用户实拍反馈）。改为按 split_string_by_punctuations
+    分句逐句合成：每句 addition.duration 是精确毫秒时长，字幕偏移=真实时长累计，
+    末句结束对齐 moviepy 实测总长（吸收拼接误差）。分句函数与 create_subtitle 的
+    脚本断句一致，聚合链路不变、绝不回退 Whisper（国内被墙必失败）。
+    任一句合成失败 → 整体返回 None，由 tts() 分流处回落 edge 音色——换声不断更。
+    凭据从 config.toml [app.volcano_tts] 读（appid/token）。
+    """
+    text = text.strip()
+    cfg = config.app.get("volcano_tts", {})
+    appid = cfg.get("appid", "")
+    token = cfg.get("token", "")
+    if not token:
+        logger.error("volcano tts token not set (config.toml [app.volcano_tts])")
+        return None
+    voice_type = voice_name.split(":", 1)[1]
+
+    sentences = [
+        s.strip() for s in (utils.split_string_by_punctuations(text) or [text]) if s.strip()
+    ]
+    if not sentences:
+        return None
+
+    audio_parts = []
+    durations_ms = []
+    for sentence in sentences:
+        result = _volcano_tts_one_sentence(sentence, voice_type, voice_rate, appid, token)
+        if result is None:
+            logger.error(f"volcano tts sentence failed, fallback whole task: {sentence[:30]}")
+            return None
+        part, duration_ms = result
+        audio_parts.append(part)
+        durations_ms.append(duration_ms)
+
+    try:
+        ensure_file_path_exists(voice_file)
+        with open(voice_file, "wb") as f:
+            f.write(b"".join(audio_parts))  # 同参数 mp3 帧流拼接，ffmpeg/moviepy 解码兼容
+        from moviepy import AudioFileClip
+
+        clip = AudioFileClip(voice_file)
+        total_100ns = max(int(clip.duration * 10_000_000), 1)
+        clip.close()
+
+        # duration 偶发缺失（=0）时按字符比例从总长补齐该句，避免 offset 塌缩
+        if any(d <= 0 for d in durations_ms):
+            total_chars = sum(len(s) for s in sentences) or 1
+            est_total_ms = total_100ns / 10_000
+            durations_ms = [
+                d if d > 0 else int(est_total_ms * len(s) / total_chars)
+                for d, s in zip(durations_ms, sentences)
+            ]
+
+        sub_maker = ensure_legacy_submaker_fields(SubMaker())
+        sub_maker.subs = []
+        sub_maker.offset = []
+        current = 0
+        for index, (sentence, duration_ms) in enumerate(zip(sentences, durations_ms)):
+            if index == len(sentences) - 1:
+                end = total_100ns  # 末句兜底吃掉拼接/取整误差
+            else:
+                end = min(current + duration_ms * 10_000, total_100ns)
+            sub_maker.subs.append(sentence)
+            sub_maker.offset.append((current, end))
+            current = end
+        return sub_maker
+    except Exception as e:  # noqa: BLE001 — 任何异常都不许打死上层视频合成
+        logger.error(f"volcano tts assemble exception: {e}")
+        return None
 # ===== end wenshan volcano patch =====
 
 
