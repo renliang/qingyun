@@ -80,13 +80,22 @@ export async function generateDailyArticle(date: string, opts: GenerateOpts = {}
   let cardPath = "";
   try {
     const render = opts.renderCard ?? renderMpCardToBuffer;
-    const buf = await render({
+    const cardInput = {
       ...cardBase,
       shareUrl: `${process.env.PUBLIC_BASE_URL ?? "https://www.wenshanai.com"}?src=mp`,
-    });
+    };
+    const buf = await render(cardInput);
     const rel = `data/mp/${date}.png`;
     await fs.writeFile(path.join(process.cwd(), rel), buf);
     cardPath = rel;
+    // 视频封面版（无二维码，2026-07-12）：二维码烧进视频首帧是平台眼里的导流
+    // 特征，疑致限流。独立 try——此版失败不影响主卡片，视频线会回落 {date}.png。
+    try {
+      const noQr = await render(cardInput, { qr: false });
+      await fs.writeFile(path.join(process.cwd(), `data/mp/${date}-videocover.png`), noQr);
+    } catch (e) {
+      console.error(`[mp-daily] 视频封面版卡片生成失败 date=${date}，视频将回落带码卡片`, e);
+    }
   } catch (e) {
     console.error(`[mp-daily] 卡片图生成失败 date=${date}，文章照常落库`, e);
   }

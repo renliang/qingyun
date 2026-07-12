@@ -47,7 +47,17 @@ function ensureFont(): void {
  *
  * 防御 M0.8：返回 PNG 必须 > 30KB（字形真的写进去了，不是只剩背景）。
  */
-export async function renderMpCardToBuffer(input: MpCardInput): Promise<Buffer> {
+export interface MpCardRenderOpts {
+  /**
+   * false = 视频封面版：右下不画二维码与「扫码测今日运势」，改画品牌名。
+   * 二维码是平台眼里的导流/营销特征（2026-07-12 用户反馈播放数据下滑），
+   * 且违反风控口径「导流只放主页简介 + 品牌水印」（CLAUDE.md 日运线风控）。
+   * 默认 true 保持公众号/分享场景现状。
+   */
+  qr?: boolean;
+}
+
+export async function renderMpCardToBuffer(input: MpCardInput, opts: MpCardRenderOpts = {}): Promise<Buffer> {
   ensureFont();
   const W = 900;
   const H = 500;
@@ -79,14 +89,25 @@ export async function renderMpCardToBuffer(input: MpCardInput): Promise<Buffer> 
   ctx.fillText(`幸运数字  ${input.luckyNumber}    吉方  ${input.direction}`, 64, 320);
   ctx.fillText(`吉时  ${input.hourLabel}`, 64, 385);
 
-  // 右侧 QR + CTA
-  const qrDataUrl = await QRCode.toDataURL(input.shareUrl, { width: 180, margin: 1 });
-  const qrImg = await loadImage(qrDataUrl);
-  ctx.drawImage(qrImg, W - 250, H - 280, 180, 180);
-  ctx.font = `22px ${FONT_FALLBACK_STACK}`;
-  ctx.fillStyle = "rgba(160, 130, 195, 0.95)";
-  ctx.textAlign = "center";
-  ctx.fillText("扫码测今日运势", W - 160, H - 70);
+  if (opts.qr ?? true) {
+    // 右侧 QR + CTA（公众号/分享场景）
+    const qrDataUrl = await QRCode.toDataURL(input.shareUrl, { width: 180, margin: 1 });
+    const qrImg = await loadImage(qrDataUrl);
+    ctx.drawImage(qrImg, W - 250, H - 280, 180, 180);
+    ctx.font = `22px ${FONT_FALLBACK_STACK}`;
+    ctx.fillStyle = "rgba(160, 130, 195, 0.95)";
+    ctx.textAlign = "center";
+    ctx.fillText("扫码测今日运势", W - 160, H - 70);
+  } else {
+    // 视频封面版：品牌名替代二维码区（风控口径：水印只放品牌名）
+    ctx.font = `64px ${FONT_FALLBACK_STACK}`;
+    ctx.fillStyle = "rgba(160, 130, 195, 0.85)";
+    ctx.textAlign = "center";
+    ctx.fillText("问山", W - 160, H - 170);
+    ctx.font = `24px ${FONT_FALLBACK_STACK}`;
+    ctx.fillStyle = "rgba(160, 130, 195, 0.7)";
+    ctx.fillText("每日运势", W - 160, H - 120);
+  }
 
   return Buffer.from(canvas.toBuffer("image/png"));
 }

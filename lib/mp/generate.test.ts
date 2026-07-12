@@ -10,7 +10,7 @@ const TEST_DATE = "2031-01-15"; // 用遥远日期避免与真实跑批数据冲
 
 afterEach(() => {
   getDb().delete(mpArticles).where(eq(mpArticles.date, TEST_DATE)).run();
-  for (const suffix of [".png", "-xhs.png", "-xhs-2.png", "-xhs-3.png", "-interactive.png"]) {
+  for (const suffix of [".png", "-videocover.png", "-xhs.png", "-xhs-2.png", "-xhs-3.png", "-interactive.png"]) {
     fs.rmSync(path.join(process.cwd(), `data/mp/${TEST_DATE}${suffix}`), { force: true });
   }
   vi.restoreAllMocks();
@@ -26,6 +26,29 @@ describe("generateDailyArticle", () => {
     expect(row.content_html).toContain("<section");
     expect(row.degraded).toBe(false);
     expect(row.card_image_path).toBe(`data/mp/${TEST_DATE}.png`);
+  });
+
+  it("同批产出无二维码视频封面版（-videocover.png），renderCard 第二次以 qr:false 调用", async () => {
+    const renderCard = vi.fn(async (_input: unknown, o?: { qr?: boolean }) =>
+      Buffer.from(o?.qr === false ? "NOQR" : "QR"));
+    const r = await generateDailyArticle(TEST_DATE, { ai: okAi, renderCard });
+    expect(r.created).toBe(true);
+    expect(renderCard).toHaveBeenCalledTimes(2);
+    expect(renderCard.mock.calls[1][1]).toEqual({ qr: false });
+    const noQr = path.join(process.cwd(), `data/mp/${TEST_DATE}-videocover.png`);
+    expect(fs.readFileSync(noQr, "utf8")).toBe("NOQR");
+  });
+
+  it("视频封面版渲染失败 → 主卡片照常落库落盘", async () => {
+    const renderCard = vi.fn(async (_input: unknown, o?: { qr?: boolean }) => {
+      if (o?.qr === false) throw new Error("noqr boom");
+      return Buffer.from("QR");
+    });
+    const r = await generateDailyArticle(TEST_DATE, { ai: okAi, renderCard });
+    expect(r.created).toBe(true);
+    const [row] = getDb().select().from(mpArticles).where(eq(mpArticles.date, TEST_DATE)).all();
+    expect(row.card_image_path).toBe(`data/mp/${TEST_DATE}.png`);
+    expect(fs.existsSync(path.join(process.cwd(), `data/mp/${TEST_DATE}-videocover.png`))).toBe(false);
   });
 
   it("幂等：已存在且非 force → 不重新生成（AI 不被调用）", async () => {

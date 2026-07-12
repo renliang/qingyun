@@ -105,10 +105,13 @@ export async function generateDailyVideo(date: string, opts: VideoGenerateOpts =
     await fs.mkdir(path.dirname(abs), { recursive: true });
     await mpt.download(taskId, tmp);
 
-    // 封面片头（2026-07-10）：卡片图（{date}.png，干支+幸运项速览）烧进首帧，快手/视频号取首帧当封面。
+    // 封面片头（2026-07-10）：卡片图（干支+幸运项速览）烧进首帧，快手/视频号取首帧当封面。
     // 用户 2026-07-10 定：封面用卡片图，不用小红书封面图（-xhs.png）。
+    // 2026-07-12 起优先无二维码版（-videocover.png）：二维码=平台导流特征疑致限流；
+    // 历史日期无此文件时回落带码 {date}.png（重发旧片兼容）。
     // prependCover 契约永不 throw；.catch 防注入函数违约——封面失败只回落原片，不毁生成。
-    const coverPng = path.join(process.cwd(), `data/mp/${date}.png`);
+    const noQrPng = path.join(process.cwd(), `data/mp/${date}-videocover.png`);
+    const coverPng = await fs.access(noQrPng).then(() => noQrPng, () => path.join(process.cwd(), `data/mp/${date}.png`));
     const covered = `${abs}.cover.tmp`;
     const hasCover = await (opts.prependCover ?? prependCover)({
       videoPath: tmp, coverPath: coverPng, outPath: covered,

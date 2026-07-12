@@ -80,12 +80,33 @@ describe("generateDailyVideo", () => {
     expect(r.created).toBe(true);
     const abs = path.join(process.cwd(), `data/videos/${TEST_DATE}.mp4`);
     expect(await fs.readFile(abs, "utf8")).toBe("MP4+COVER");
-    // 封面源指向当天卡片图（2026-07-10 用户定：卡片图而非小红书封面图）
+    // 封面源指向当天卡片图（2026-07-10 用户定：卡片图而非小红书封面图）；
+    // TEST_DATE 无 -videocover.png → 回落带码卡片（历史日期兼容路径）
     expect(fakePrepend).toHaveBeenCalledWith(expect.objectContaining({
       coverPath: path.join(process.cwd(), `data/mp/${TEST_DATE}.png`),
     }));
     await expect(fs.access(`${abs}.tmp`)).rejects.toThrow();
     await expect(fs.access(`${abs}.cover.tmp`)).rejects.toThrow();
+  });
+
+  it("存在无二维码封面版（-videocover.png）→ 优先用它（2026-07-12 去导流特征）", async () => {
+    seedArticle();
+    const noQr = path.join(process.cwd(), `data/mp/${TEST_DATE}-videocover.png`);
+    await fs.mkdir(path.dirname(noQr), { recursive: true });
+    await fs.writeFile(noQr, "NOQR");
+    try {
+      const fakePrepend = vi.fn().mockImplementation(async (o: { outPath: string }) => {
+        await fs.writeFile(o.outPath, "MP4+COVER");
+        return true;
+      });
+      await generateDailyVideo(TEST_DATE, {
+        ai: okAi, mpt: fakeMpt(), materials: okMaterials,
+        notify: vi.fn().mockResolvedValue(undefined), ensureArticle: noopEnsure, prependCover: fakePrepend,
+      });
+      expect(fakePrepend).toHaveBeenCalledWith(expect.objectContaining({ coverPath: noQr }));
+    } finally {
+      await fs.rm(noQr, { force: true });
+    }
   });
 
   it("封面片头失败（false）→ 回落原片，生成照常成功", async () => {
