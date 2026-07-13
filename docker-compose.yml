@@ -10,8 +10,11 @@ services:
     volumes:
       # SQLite + WAL 文件持久化（容器重建不丢档案/对话历史）
       - ./data:/app/data
-      # MPT 本地素材只读挂载（日运视频 listMaterials 读文件名映射容器路径，spec daily-video-p2 §4.2）
+      # 视频素材只读挂载（listMaterials 返回本容器路径直接喂 ffmpeg；目录沿历史位置，MPT 容器已非依赖）
       - /home/ubuntu/MoneyPrinterTurbo/storage/local_videos:/app/mpt-materials:ro
+      # BGM 只读挂载（星座榜三首轮换；日运 BGM 落 bgm-daily 目录后自动生效，见 .env.prod.example BGM_DIR）
+      - /home/ubuntu/MoneyPrinterTurbo/storage/bgm-xingzuo:/app/bgm/xingzuo:ro
+      - /home/ubuntu/MoneyPrinterTurbo/storage/bgm-daily:/app/bgm/daily:ro
     env_file:
       - .env.prod
     environment:

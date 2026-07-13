@@ -61,8 +61,9 @@ WORKDIR /app
 
 RUN sed -i 's|dl-cdn.alpinelinux.org|mirrors.tencent.com|g' /etc/apk/repositories
 # better-sqlite3 运行时需要 libc6-compat（musl ↔ glibc 桥接）
-# ffmpeg：视频封面片头合成（lib/video/cover.ts，2026-07-10）
-RUN apk add --no-cache libc6-compat tini ffmpeg
+# ffmpeg：视频合成（lib/video/render/ 原生管线 + lib/video/cover.ts 片头；alpine 包带 libass 烧字幕）
+# font-noto-cjk：ASS 字幕字体（Noto Sans CJK SC，subtitle.ts 默认；无 CJK 字体=字幕豆腐块）
+RUN apk add --no-cache libc6-compat tini ffmpeg font-noto-cjk
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1

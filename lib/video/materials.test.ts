@@ -15,47 +15,39 @@ afterEach(async () => {
 });
 
 describe("listMaterials", () => {
-  it("默认只取 guofeng- 前缀，映射为 MPT 容器内路径，排序稳定", async () => {
+  it("默认只取 guofeng- 前缀，返回本地绝对路径（2026-07-13 去 MPT 化），排序稳定", async () => {
     await fs.writeFile(path.join(dir, "guofeng-01.mp4"), "");
     await fs.writeFile(path.join(dir, "guofeng-02.jpg"), "");
     await fs.writeFile(path.join(dir, "notes.txt"), "");
     expect(await listMaterials()).toEqual([
-      "/MoneyPrinterTurbo/storage/local_videos/guofeng-01.mp4",
-      "/MoneyPrinterTurbo/storage/local_videos/guofeng-02.jpg",
+      path.join(dir, "guofeng-01.mp4"),
+      path.join(dir, "guofeng-02.jpg"),
     ]);
   });
   it("前缀分线：xingzuo-* 不进日运清单，传前缀可取星座素材（2026-07-12 素材串线事故回归）", async () => {
     await fs.writeFile(path.join(dir, "guofeng-01.jpg"), "");
     await fs.writeFile(path.join(dir, "xingzuo-01.jpg"), "");
-    expect(await listMaterials()).toEqual([
-      "/MoneyPrinterTurbo/storage/local_videos/guofeng-01.jpg",
-    ]);
-    expect(await listMaterials("xingzuo-")).toEqual([
-      "/MoneyPrinterTurbo/storage/local_videos/xingzuo-01.jpg",
-    ]);
+    expect(await listMaterials()).toEqual([path.join(dir, "guofeng-01.jpg")]);
+    expect(await listMaterials("xingzuo-")).toEqual([path.join(dir, "xingzuo-01.jpg")]);
   });
-  it("MPT 运镜缓存 .jpg.mp4 被排除（同图双份）", async () => {
+  it("MPT 时代的运镜缓存 .jpg.mp4 被排除（同图双份）", async () => {
     await fs.writeFile(path.join(dir, "guofeng-01.jpg"), "");
     await fs.writeFile(path.join(dir, "guofeng-01.jpg.mp4"), "");
     await fs.writeFile(path.join(dir, "guofeng-01.JPG.MP4"), "");
-    expect(await listMaterials()).toEqual([
-      "/MoneyPrinterTurbo/storage/local_videos/guofeng-01.jpg",
-    ]);
+    expect(await listMaterials()).toEqual([path.join(dir, "guofeng-01.jpg")]);
   });
-  it("大写 .MP4 被收录，映射结果保留原文件名大小写", async () => {
+  it("大写 .MP4 被收录，结果保留原文件名大小写", async () => {
     await fs.writeFile(path.join(dir, "guofeng-CLOUD.MP4"), "");
     await fs.writeFile(path.join(dir, "guofeng-mist.mp4"), "");
     expect(await listMaterials()).toEqual([
-      "/MoneyPrinterTurbo/storage/local_videos/guofeng-CLOUD.MP4",
-      "/MoneyPrinterTurbo/storage/local_videos/guofeng-mist.mp4",
+      path.join(dir, "guofeng-CLOUD.MP4"),
+      path.join(dir, "guofeng-mist.mp4"),
     ]);
   });
   it("名字以 .mp4 结尾的子目录被排除", async () => {
     await fs.mkdir(path.join(dir, "guofeng-fake.mp4"));
     await fs.writeFile(path.join(dir, "guofeng-mist.mp4"), "");
-    expect(await listMaterials()).toEqual([
-      "/MoneyPrinterTurbo/storage/local_videos/guofeng-mist.mp4",
-    ]);
+    expect(await listMaterials()).toEqual([path.join(dir, "guofeng-mist.mp4")]);
   });
   it("目录里只有别线前缀 → throw（等同为空）", async () => {
     await fs.writeFile(path.join(dir, "xingzuo-01.jpg"), "");

@@ -1,11 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { mpArticles } from "@/lib/db/schema";
 import { generateDailyVideo, isVideoInFlight } from "./generate";
-import type { MptClient } from "./mpt-client";
+import type { RenderRequest } from "./render";
 
 const TEST_DATE = "1999-02-02"; // 历史日期，避免与真实跑批数据冲突
 const db = getDb();
@@ -18,24 +18,19 @@ function seedArticle(overrides: Partial<typeof mpArticles.$inferInsert> = {}) {
   }).run();
 }
 
-function fakeMpt(overrides: Partial<MptClient> = {}): MptClient {
-  return {
-    submit: vi.fn().mockResolvedValue("task-1"),
-    poll: vi.fn().mockResolvedValue(undefined),
-    download: vi.fn().mockImplementation(async (_id: string, dest: string) => {
-      await fs.mkdir(path.dirname(dest), { recursive: true });
-      await fs.writeFile(dest, "MP4");
-    }),
-    ...overrides,
-  };
+/** 注入 render（替代旧 fakeMpt）：默认把产物写到 outPath，模拟原生合成落盘 */
+function fakeRender(impl?: (req: RenderRequest) => Promise<void>): Mock {
+  return vi.fn().mockImplementation(impl ?? (async (req: RenderRequest) => {
+    await fs.mkdir(path.dirname(req.outPath), { recursive: true });
+    await fs.writeFile(req.outPath, "MP4");
+  }));
 }
 
 const okAi = async () => ({ text: "口播稿正文，我是问山。", tokensUsed: 1 });
-const okMaterials = async () => ["/MoneyPrinterTurbo/storage/local_videos/a.mp4"];
+const okMaterials = async () => ["/app/mpt-materials/guofeng-a.mp4"];
 // 文章兜底注入 no-op：TEST_DATE 行由 seedArticle 控制，不让真实 ensureTodayArticle 走 AI
 const noopEnsure = async () => {};
 
-beforeEach(() => vi.stubEnv("MPT_API_BASE_URL", "http://mpt:8080"));
 afterEach(async () => {
   vi.unstubAllEnvs();
   db.delete(mpArticles).where(eq(mpArticles.date, TEST_DATE)).run();
@@ -44,40 +39,60 @@ afterEach(async () => {
   await fs.rm(path.join(process.cwd(), `data/videos/${TEST_DATE}.mp4.cover.tmp`), { force: true });
 });
 
+beforeEach(() => {
+  // 注入 render 的用例不依赖凭据；开关用例单独清空
+  vi.stubEnv("VOLCANO_TTS_APPID", "app1");
+  vi.stubEnv("VOLCANO_TTS_TOKEN", "tok1");
+});
+
 describe("generateDailyVideo", () => {
-  it("MPT_API_BASE_URL 未配置 → 功能关闭，不推送", async () => {
-    vi.stubEnv("MPT_API_BASE_URL", "");
+  it("火山 TTS 凭据未配置且未注入 render → 功能关闭，不推送", async () => {
+    vi.stubEnv("VOLCANO_TTS_APPID", "");
+    vi.stubEnv("VOLCANO_TTS_TOKEN", "");
     const notify = vi.fn();
     const r = await generateDailyVideo(TEST_DATE, { notify });
     expect(r.created).toBe(false);
     expect(notify).not.toHaveBeenCalled();
   });
 
-  it("成功链路：落盘 + 更新 video_path + 收尾推送", async () => {
+  it("成功链路：落盘 + 更新 video_path + 收尾推送，render 收到口播稿/素材/音色/种子", async () => {
     seedArticle();
     const notify = vi.fn().mockResolvedValue(undefined);
-    const mpt = fakeMpt();
-    const r = await generateDailyVideo(TEST_DATE, { ai: okAi, mpt, materials: okMaterials, notify, ensureArticle: noopEnsure });
+    const render = fakeRender();
+    const r = await generateDailyVideo(TEST_DATE, { ai: okAi, render, materials: okMaterials, notify, ensureArticle: noopEnsure });
     expect(r.created).toBe(true);
     const [row] = db.select().from(mpArticles).where(eq(mpArticles.date, TEST_DATE)).all();
     expect(row.video_path).toBe(`data/videos/${TEST_DATE}.mp4`);
     expect(notify).toHaveBeenCalledWith(TEST_DATE);
-    // 干支断言：以 getDayPillar 实际输出为准，实现后跑一次取值再固化
-    expect(mpt.submit).toHaveBeenCalledWith("口播稿正文，我是问山。", expect.stringMatching(/^今日运势 .{2}日$/), ["/MoneyPrinterTurbo/storage/local_videos/a.mp4"], {
-      voiceName: "volcano:zh_male_wennuanahu_uranus_bigtts", // 2026-07-12 日运切豆包阿虎
+    expect(render).toHaveBeenCalledWith(expect.objectContaining({
+      script: "口播稿正文，我是问山。",
+      materials: ["/app/mpt-materials/guofeng-a.mp4"],
+      seed: TEST_DATE,
+      voice: "volcano:zh_male_m191_uranus_bigtts", // 2026-07-14 日运改云舟（老成磁性）
+      bgmVolume: 0.2,
+      outPath: path.join(process.cwd(), `data/videos/${TEST_DATE}.mp4.tmp`), // 先落 tmp 再 rename
+    }));
+  });
+
+  it("DAILY_TTS_VOICE 可覆盖音色", async () => {
+    seedArticle();
+    vi.stubEnv("DAILY_TTS_VOICE", "volcano:zh_female_other");
+    const render = fakeRender();
+    await generateDailyVideo(TEST_DATE, {
+      ai: okAi, render, materials: okMaterials, notify: vi.fn().mockResolvedValue(undefined), ensureArticle: noopEnsure,
     });
+    expect(render).toHaveBeenCalledWith(expect.objectContaining({ voice: "volcano:zh_female_other" }));
   });
 
   it("封面片头成功 → 正式路径是带片头版本，tmp 清理干净（2026-07-10 封面逻辑）", async () => {
     seedArticle();
     const notify = vi.fn().mockResolvedValue(undefined);
-    const mpt = fakeMpt();
     const fakePrepend = vi.fn().mockImplementation(async (o: { outPath: string }) => {
       await fs.writeFile(o.outPath, "MP4+COVER");
       return true;
     });
     const r = await generateDailyVideo(TEST_DATE, {
-      ai: okAi, mpt, materials: okMaterials, notify, ensureArticle: noopEnsure, prependCover: fakePrepend,
+      ai: okAi, render: fakeRender(), materials: okMaterials, notify, ensureArticle: noopEnsure, prependCover: fakePrepend,
     });
     expect(r.created).toBe(true);
     const abs = path.join(process.cwd(), `data/videos/${TEST_DATE}.mp4`);
@@ -102,7 +117,7 @@ describe("generateDailyVideo", () => {
         return true;
       });
       await generateDailyVideo(TEST_DATE, {
-        ai: okAi, mpt: fakeMpt(), materials: okMaterials,
+        ai: okAi, render: fakeRender(), materials: okMaterials,
         notify: vi.fn().mockResolvedValue(undefined), ensureArticle: noopEnsure, prependCover: fakePrepend,
       });
       expect(fakePrepend).toHaveBeenCalledWith(expect.objectContaining({ coverPath: noQr }));
@@ -114,9 +129,8 @@ describe("generateDailyVideo", () => {
   it("封面片头失败（false）→ 回落原片，生成照常成功", async () => {
     seedArticle();
     const notify = vi.fn().mockResolvedValue(undefined);
-    const mpt = fakeMpt();
     const r = await generateDailyVideo(TEST_DATE, {
-      ai: okAi, mpt, materials: okMaterials, notify, ensureArticle: noopEnsure,
+      ai: okAi, render: fakeRender(), materials: okMaterials, notify, ensureArticle: noopEnsure,
       prependCover: vi.fn().mockResolvedValue(false),
     });
     expect(r.created).toBe(true);
@@ -127,9 +141,8 @@ describe("generateDailyVideo", () => {
   it("prependCover 违约抛错 → 同样回落原片不毁生成", async () => {
     seedArticle();
     const notify = vi.fn().mockResolvedValue(undefined);
-    const mpt = fakeMpt();
     const r = await generateDailyVideo(TEST_DATE, {
-      ai: okAi, mpt, materials: okMaterials, notify, ensureArticle: noopEnsure,
+      ai: okAi, render: fakeRender(), materials: okMaterials, notify, ensureArticle: noopEnsure,
       prependCover: vi.fn().mockRejectedValue(new Error("boom")),
     });
     expect(r.created).toBe(true);
@@ -137,68 +150,66 @@ describe("generateDailyVideo", () => {
     expect(await fs.readFile(abs, "utf8")).toBe("MP4");
   });
 
-  it("幂等：video_path 非空且非 force → 短路，不调 MPT 也不推送", async () => {
+  it("幂等：video_path 非空且非 force → 短路，不调 render 也不推送", async () => {
     seedArticle({ video_path: `data/videos/${TEST_DATE}.mp4` });
-    const mpt = fakeMpt();
+    const render = fakeRender();
     const notify = vi.fn();
-    const r = await generateDailyVideo(TEST_DATE, { ai: okAi, mpt, materials: okMaterials, notify, ensureArticle: noopEnsure });
+    const r = await generateDailyVideo(TEST_DATE, { ai: okAi, render, materials: okMaterials, notify, ensureArticle: noopEnsure });
     expect(r.created).toBe(false);
-    expect(mpt.submit).not.toHaveBeenCalled();
+    expect(render).not.toHaveBeenCalled();
     expect(notify).not.toHaveBeenCalled();
   });
 
-  it("MPT poll 失败 → 不外抛、video_path 空、仍推送（失败态消息）", async () => {
+  it("render 失败（TTS/ffmpeg 任一环节）→ 不外抛、video_path 空、仍推送（失败态消息）", async () => {
     seedArticle();
     const notify = vi.fn().mockResolvedValue(undefined);
-    const mpt = fakeMpt({ poll: vi.fn().mockRejectedValue(new Error("MPT 任务失败")) });
-    const r = await generateDailyVideo(TEST_DATE, { ai: okAi, mpt, materials: okMaterials, notify, ensureArticle: noopEnsure });
+    const render = fakeRender(async () => { throw new Error("volcano TTS 单句合成失败"); });
+    const r = await generateDailyVideo(TEST_DATE, { ai: okAi, render, materials: okMaterials, notify, ensureArticle: noopEnsure });
     expect(r.created).toBe(false);
     const [row] = db.select().from(mpArticles).where(eq(mpArticles.date, TEST_DATE)).all();
     expect(row.video_path).toBe("");
     expect(notify).toHaveBeenCalledWith(TEST_DATE);
   });
 
-  it("素材列举失败 → 不外抛且不 submit，仍推送", async () => {
+  it("素材列举失败 → 不外抛且不调 render，仍推送", async () => {
     seedArticle();
-    const mpt = fakeMpt();
+    const render = fakeRender();
     const notify = vi.fn();
     const r = await generateDailyVideo(TEST_DATE, {
-      ai: okAi, mpt, materials: async () => { throw new Error("ENOENT"); }, notify, ensureArticle: noopEnsure,
+      ai: okAi, render, materials: async () => { throw new Error("ENOENT"); }, notify, ensureArticle: noopEnsure,
     });
     expect(r.created).toBe(false);
-    expect(mpt.submit).not.toHaveBeenCalled();
+    expect(render).not.toHaveBeenCalled();
     expect(notify).toHaveBeenCalledWith(TEST_DATE);
   });
 
   it("文章行缺失（ensure 后仍无）→ 放弃且仍推送（推送函数自己会发警示）", async () => {
     db.delete(mpArticles).where(eq(mpArticles.date, TEST_DATE)).run();
-    const mpt = fakeMpt();
+    const render = fakeRender();
     const notify = vi.fn();
-    const r = await generateDailyVideo(TEST_DATE, { ai: okAi, mpt, materials: okMaterials, notify, ensureArticle: noopEnsure });
+    const r = await generateDailyVideo(TEST_DATE, { ai: okAi, render, materials: okMaterials, notify, ensureArticle: noopEnsure });
     expect(r.created).toBe(false);
-    expect(mpt.submit).not.toHaveBeenCalled();
+    expect(render).not.toHaveBeenCalled();
     expect(notify).toHaveBeenCalledWith(TEST_DATE);
   });
 
-  it("force 重生成 download 半途失败 → 旧片不损坏、video_path 不变、无 tmp 残留", async () => {
+  it("force 重生成合成半途失败 → 旧片不损坏、video_path 不变、无 tmp 残留", async () => {
     const rel = `data/videos/${TEST_DATE}.mp4`;
     const abs = path.join(process.cwd(), rel);
     seedArticle({ video_path: rel });
     await fs.mkdir(path.dirname(abs), { recursive: true });
     await fs.writeFile(abs, "OLD"); // 已有好视频
     const notify = vi.fn().mockResolvedValue(undefined);
-    const mpt = fakeMpt({
-      download: vi.fn().mockImplementation(async (_id: string, dest: string) => {
-        await fs.mkdir(path.dirname(dest), { recursive: true });
-        await fs.writeFile(dest, "HALF"); // 写了一半
-        throw new Error("connection reset");
-      }),
+    const render = fakeRender(async (req: RenderRequest) => {
+      await fs.mkdir(path.dirname(req.outPath), { recursive: true });
+      await fs.writeFile(req.outPath, "HALF"); // 写了一半
+      throw new Error("connection reset");
     });
     const r = await generateDailyVideo(TEST_DATE, {
-      force: true, ai: okAi, mpt, materials: okMaterials, notify, ensureArticle: noopEnsure,
+      force: true, ai: okAi, render, materials: okMaterials, notify, ensureArticle: noopEnsure,
     });
     expect(r.created).toBe(false);
-    // 旧片原样保留：download 必须写 tmp，失败不碰正式路径
+    // 旧片原样保留：render 必须写 tmp，失败不碰正式路径
     expect(await fs.readFile(abs, "utf8")).toBe("OLD");
     const [row] = db.select().from(mpArticles).where(eq(mpArticles.date, TEST_DATE)).all();
     expect(row.video_path).toBe(rel);
@@ -207,22 +218,26 @@ describe("generateDailyVideo", () => {
     expect(notify).toHaveBeenCalledWith(TEST_DATE);
   });
 
-  it("in-flight：并发第二次调用直接返回 created=false 不重复 submit 且不推送", async () => {
+  it("in-flight：并发第二次调用直接返回 created=false 不重复 render 且不推送", async () => {
     seedArticle();
     let release!: () => void;
     const gate = new Promise<void>((r) => { release = r; });
-    const mpt = fakeMpt({ poll: vi.fn().mockImplementation(() => gate) });
+    const render = fakeRender(async (req: RenderRequest) => {
+      await gate;
+      await fs.mkdir(path.dirname(req.outPath), { recursive: true });
+      await fs.writeFile(req.outPath, "MP4");
+    });
     const notify = vi.fn().mockResolvedValue(undefined);
-    const p1 = generateDailyVideo(TEST_DATE, { ai: okAi, mpt, materials: okMaterials, notify, ensureArticle: noopEnsure });
-    // 等到 p1 真正推进到 submit（而非仅仅 isVideoInFlight() 已置 true）再发第二次调用：
-    // isVideoInFlight() 在 p1 第一个 await 之前就已同步置 true，但 p1 走到 submit 前还要经过
+    const p1 = generateDailyVideo(TEST_DATE, { ai: okAi, render, materials: okMaterials, notify, ensureArticle: noopEnsure });
+    // 等到 p1 真正推进到 render（而非仅仅 isVideoInFlight() 已置 true）再发第二次调用：
+    // isVideoInFlight() 在 p1 第一个 await 之前就已同步置 true，但 p1 走到 render 前还要经过
     // ensureArticle / buildVideoScript(内部又 await ai()) / materials 好几跳微任务；
-    // 若只等 isVideoInFlight()，微任务排队顺序会让本行断言抢在 p1 到达 submit 之前跑完（确定性 race，非偶发）。
-    await vi.waitFor(() => expect(mpt.submit).toHaveBeenCalled());
+    // 若只等 isVideoInFlight()，微任务排队顺序会让本行断言抢在 p1 到达 render 之前跑完（确定性 race，非偶发）。
+    await vi.waitFor(() => expect(render).toHaveBeenCalled());
     expect(isVideoInFlight()).toBe(true);
-    const r2 = await generateDailyVideo(TEST_DATE, { ai: okAi, mpt, materials: okMaterials, notify, ensureArticle: noopEnsure });
+    const r2 = await generateDailyVideo(TEST_DATE, { ai: okAi, render, materials: okMaterials, notify, ensureArticle: noopEnsure });
     expect(r2.created).toBe(false);
-    expect(mpt.submit).toHaveBeenCalledTimes(1);
+    expect(render).toHaveBeenCalledTimes(1);
     expect(notify).toHaveBeenCalledTimes(0); // 第二次调用不推送；第一次尚未收尾
     release();
     await p1;

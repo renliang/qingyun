@@ -70,7 +70,7 @@ const ACCOUNTS_TIMEOUT_MS = 3 * 60_000; // 逐账号起浏览器验 cookie，慢
 
 /**
  * 解析 SAU_UPLOAD_TIMEOUT_MS，垃圾值/非正数一律回落默认 5 分钟。
- * 同 mpt-client.ts resolveTimeoutMs() 的防御逻辑（CLAUDE.md 坑 #8/#9）。
+ * env 数值垃圾值防御口径同 lib/video/render resolveThreads()（CLAUDE.md 坑 #8/#9）。
  */
 export function resolveUploadTimeoutMs(): number {
   const raw = Number(process.env.SAU_UPLOAD_TIMEOUT_MS);

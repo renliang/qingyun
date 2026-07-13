@@ -13,15 +13,17 @@ import type { AiFn } from "@/lib/mp/article-content";
 import { notifyDailyAssets } from "@/lib/notify/daily-assets";
 import { buildVideoScript, buildScriptPrompt, type VideoScriptInput } from "./script";
 import { listMaterials } from "./materials";
-import { createMptClient, type MptClient } from "./mpt-client";
+import { renderVideo, isRenderConfigured, type RenderFn } from "./render";
+import { pickDailyBgm } from "./render/bgm";
 import { prependCover } from "./cover";
 
 /**
- * 日运视频编排（spec daily-video-p2 §4.4）
+ * 日运视频编排（spec daily-video-p2 §4.4；2026-07-13 去 MPT 化：
+ * 接口方式改为主应用内原生合成 lib/video/render/）
  *
  * 视频线是文章线的下游附属：cron 08:30 调用，任何环节失败都不外抛，
  * 不污染 mp_articles 的文章字段（video_path 留空即可，文章照常可用）。
- * MPT_API_BASE_URL 未配置（本地 dev/测试天然如此）= 功能整体关闭，静默跳过。
+ * VOLCANO_TTS_APPID/TOKEN 未配置（本地 dev/测试天然如此）= 功能整体关闭，静默跳过。
  * 幂等：video_path 已非空且非 force → 短路。
  * in-flight 标记防并发：cron 与 admin regenerate 同受控，同进程内只允许一个生成任务在跑。
  * 收尾推送：真正尝试过生成（attempted=true）才推送一次，无论成败；
@@ -31,7 +33,7 @@ import { prependCover } from "./cover";
 export interface VideoGenerateOpts {
   force?: boolean;
   ai?: AiFn;
-  mpt?: MptClient;
+  render?: RenderFn;
   materials?: () => Promise<string[]>;
   notify?: (date: string) => Promise<void>;
   /** 测试注入文章补跑；生产缺省 ensureTodayArticle */
@@ -48,9 +50,8 @@ export function isVideoInFlight(): boolean {
 }
 
 export async function generateDailyVideo(date: string, opts: VideoGenerateOpts = {}): Promise<{ created: boolean }> {
-  const baseUrl = process.env.MPT_API_BASE_URL ?? "";
-  if (!baseUrl && !opts.mpt) {
-    console.info(`[mp-video] MPT_API_BASE_URL 未配置，视频功能关闭 date=${date}`);
+  if (!opts.render && !isRenderConfigured()) {
+    console.info(`[mp-video] VOLCANO_TTS_APPID/TOKEN 未配置，视频功能关闭 date=${date}`);
     return { created: false };
   }
   if (inFlight) {
@@ -59,7 +60,7 @@ export async function generateDailyVideo(date: string, opts: VideoGenerateOpts =
   }
   const t0 = Date.now();
   const notify = opts.notify ?? notifyDailyAssets;
-  // 下载先落 tmp 再 rename，保证正式路径要么是完整旧片要么是完整新片（force 重生成防半途损坏）
+  // 合成先落 tmp 再 rename，保证正式路径要么是完整旧片要么是完整新片（force 重生成防半途损坏）
   const rel = `data/videos/${date}.mp4`;
   const abs = path.join(process.cwd(), rel);
   const tmp = `${abs}.tmp`;
@@ -96,17 +97,20 @@ export async function generateDailyVideo(date: string, opts: VideoGenerateOpts =
     if (degraded) console.warn(`[mp-video] 口播稿降级 fallback date=${date}`);
 
     const materials = await (opts.materials ?? listMaterials)();
-    const mpt = opts.mpt ?? createMptClient(baseUrl);
-
-    // 2026-07-12 起日运也用豆包阿虎（与星座榜同一品牌声音）；volcano 失败 MPT 补丁自动回落 edge 云希
-    const taskId = await mpt.submit(script, `今日运势 ${ganzhi}日`, materials, {
-      voiceName: process.env.DAILY_TTS_VOICE ?? "volcano:zh_male_wennuanahu_uranus_bigtts",
-    });
-    console.info(`[mp-video] submitted date=${date} taskId=${taskId}`);
-    await mpt.poll(taskId);
 
     await fs.mkdir(path.dirname(abs), { recursive: true });
-    await mpt.download(taskId, tmp);
+    // 2026-07-14 日运改云舟（老成磁性男声，与运势榜温暖阿虎/反应梗小何三线区分）；
+    // TTS 失败即整体失败（去 MPT 后无 edge 回落）
+    await (opts.render ?? renderVideo)({
+      script,
+      materials,
+      outPath: tmp,
+      seed: date,
+      voice: process.env.DAILY_TTS_VOICE ?? "volcano:zh_male_m191_uranus_bigtts",
+      // MPT 时代日运用其内置曲库随机；原生管线从 BGM_DIR/daily 取，目录空 = 无 BGM 出片
+      bgmPath: await pickDailyBgm(date),
+      bgmVolume: 0.2,
+    });
 
     // 封面片头（2026-07-10）：卡片图（干支+幸运项速览）烧进首帧，快手/视频号取首帧当封面。
     // 用户 2026-07-10 定：封面用卡片图，不用小红书封面图（-xhs.png）。
