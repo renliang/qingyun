@@ -36,9 +36,9 @@ describe("GET /api/mp-assets/[date]", () => {
     const r = await call(`v=card&token=${assetToken(DATE)}`);
     expect(r.status).toBe(200);
     expect(r.headers.get("content-type")).toBe("image/png");
-    expect(String(vi.mocked(fs.readFile).mock.calls[0][0])).toContain(`data/mp/${DATE}.png`);
+    expect(String(vi.mocked(fs.readFile).mock.calls[0][0]).replace(/\\/g, "/")).toContain(`data/mp/${DATE}.png`);
     await call(`v=xhs&token=${assetToken(DATE)}`);
-    expect(String(vi.mocked(fs.readFile).mock.calls[1][0])).toContain(`data/mp/${DATE}-xhs.png`);
+    expect(String(vi.mocked(fs.readFile).mock.calls[1][0]).replace(/\\/g, "/")).toContain(`data/mp/${DATE}-xhs.png`);
   });
 
   it("video 无 Range → 200 全量 video/mp4 + accept-ranges", async () => {
@@ -71,7 +71,7 @@ describe("GET /api/mp-assets/[date]", () => {
     const r = await call(`v=xz-cover&token=${assetToken(DATE)}`);
     expect(r.status).toBe(200);
     expect(r.headers.get("content-type")).toBe("image/png");
-    expect(String(vi.mocked(fs.readFile).mock.calls[0][0])).toContain(`data/mp/${DATE}-xz.png`);
+    expect(String(vi.mocked(fs.readFile).mock.calls[0][0]).replace(/\\/g, "/")).toContain(`data/mp/${DATE}-xz.png`);
   });
 
   it("xz-video：读 data/videos/{date}-xz.mp4，content-type video/mp4，支持 Range", async () => {
@@ -79,13 +79,24 @@ describe("GET /api/mp-assets/[date]", () => {
     const r = await call(`v=xz-video&token=${assetToken(DATE)}`);
     expect(r.status).toBe(200);
     expect(r.headers.get("content-type")).toBe("video/mp4");
-    expect(String(vi.mocked(fs.readFile).mock.calls[0][0])).toContain(`data/videos/${DATE}-xz.mp4`);
+    expect(String(vi.mocked(fs.readFile).mock.calls[0][0]).replace(/\\/g, "/")).toContain(`data/videos/${DATE}-xz.mp4`);
     expect(await r.text()).toBe("0123456789");
     // <video> 拖进度条依赖 Range，xz-video 与 video 同语义
     const r2 = await call(`v=xz-video&token=${assetToken(DATE)}`, { range: "bytes=2-5" });
     expect(r2.status).toBe(206);
     expect(r2.headers.get("content-range")).toBe("bytes 2-5/10");
     expect(await r2.text()).toBe("2345");
+  });
+
+  it("xreact-cover/xreact-video：反应梗线直链变体（2026-07-14）", async () => {
+    vi.mocked(fs.readFile).mockResolvedValue(Buffer.from("0123456789"));
+    const cover = await call(`v=xreact-cover&token=${assetToken(DATE)}`);
+    expect(cover.headers.get("content-type")).toBe("image/png");
+    expect(String(vi.mocked(fs.readFile).mock.calls[0][0]).replace(/\\/g, "/")).toContain(`data/mp/${DATE}-xzreact.png`);
+    const video = await call(`v=xreact-video&token=${assetToken(DATE)}`, { range: "bytes=2-5" });
+    expect(video.status).toBe(206);
+    expect(video.headers.get("content-range")).toBe("bytes 2-5/10");
+    expect(String(vi.mocked(fs.readFile).mock.calls[1][0]).replace(/\\/g, "/")).toContain(`data/videos/${DATE}-xzreact.mp4`);
   });
 
   it("文件缺失 → 404", async () => {

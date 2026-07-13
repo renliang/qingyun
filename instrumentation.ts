@@ -74,6 +74,33 @@ export async function register(): Promise<void> {
       },
     });
   }
+  // xz-react：星座反应梗（星座第二条视频线，2026-07-14）——当天 11:00 生成 / 12:30 发布（+0-30min 抖动）。
+  // 目标日=今天（Asia/Shanghai，与运势榜的「明天」相反）；共用 XZ_ENABLED 总开关（判定在 daily-task 编排壳内）。
+  // 复用 runXzGen/runXzPublish 编排壳：它们只依赖 XZ_ENABLED 判定与抖动，与线无关。
+  const todayShanghai = (): string =>
+    new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Shanghai" });
+  if (!listRegistered().some((j) => j.name === "xz-react-gen")) {
+    const { generateReactVideo } = await import("@/lib/xz/react-generate");
+    const { runXzGen } = await import("@/lib/xz/daily-task");
+    registerJob({
+      name: "xz-react-gen",
+      expr: process.env.CRON_XZ_REACT_GEN ?? "0 11 * * *",
+      task: async () => {
+        await runXzGen(todayShanghai(), { gen: generateReactVideo });
+      },
+    });
+  }
+  if (!listRegistered().some((j) => j.name === "xz-react-publish")) {
+    const { publishReactVideo } = await import("@/lib/xz/react-publish");
+    const { runXzPublish } = await import("@/lib/xz/daily-task");
+    registerJob({
+      name: "xz-react-publish",
+      expr: process.env.CRON_XZ_REACT_PUBLISH ?? "30 12 * * *",
+      task: async () => {
+        await runXzPublish(todayShanghai(), { publish: publishReactVideo });
+      },
+    });
+  }
   startCron();
   // 启动补跑：不 await，不阻塞启动（spec §2/§6）；.catch 兜底防 unhandledRejection
   ensureTodayArticle().catch((e) => console.error("[mp-daily] 启动补跑异常", e));

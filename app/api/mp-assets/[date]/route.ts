@@ -14,6 +14,9 @@ const FILE_BY_VARIANT: Record<string, (date: string) => { rel: string; type: str
   // 星座榜线素材（spec 2026-07-11-xz-daily）：token 签名口径与日运线共用（按日期，不分线）
   "xz-cover": (d) => ({ rel: `data/mp/${d}-xz.png`, type: "image/png" }),
   "xz-video": (d) => ({ rel: `data/videos/${d}-xz.mp4`, type: "video/mp4" }),
+  // 星座反应梗线素材（星座第二条视频线，2026-07-14）
+  "xreact-cover": (d) => ({ rel: `data/mp/${d}-xzreact.png`, type: "image/png" }),
+  "xreact-video": (d) => ({ rel: `data/videos/${d}-xzreact.mp4`, type: "video/mp4" }),
 };
 
 /**

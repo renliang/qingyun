@@ -365,6 +365,18 @@ export const xzDaily = sqliteTable("xz_daily", {
   created_at: tsNow("created_at"),
 });
 
+// ---------- 19. xz_react_daily（星座反应梗，星座第二条视频线，2026-07-14）----------
+export const xzReactDaily = sqliteTable("xz_react_daily", {
+  /** 目标日（=当天）yyyy-mm-dd */
+  date: text("date").primaryKey(),
+  /** 当天选中的生活场景（如「加班到晚上十点」） */
+  topic: text("topic").notNull(),
+  script: text("script").notNull().default(""),
+  degraded: integer("degraded", { mode: "boolean" }).notNull().default(false),
+  video_path: text("video_path").notNull().default(""),
+  created_at: tsNow("created_at"),
+});
+
 // ---------- 类型 export（drizzle $inferSelect / $inferInsert） ----------
 export type User = typeof users.$inferSelect;
 export type UserInsert = typeof users.$inferInsert;
@@ -419,4 +431,7 @@ export type MpPublishInsert = typeof mpPublishes.$inferInsert;
 
 export type XzDaily = typeof xzDaily.$inferSelect;
 export type XzDailyInsert = typeof xzDaily.$inferInsert;
+
+export type XzReactDaily = typeof xzReactDaily.$inferSelect;
+export type XzReactDailyInsert = typeof xzReactDaily.$inferInsert;
 
