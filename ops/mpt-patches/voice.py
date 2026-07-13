@@ -244,10 +244,57 @@ def is_volcano_voice(voice_name: str) -> bool:
     return str(voice_name or "").startswith("volcano:")
 
 
+def _parse_wav_pcm(wav_bytes: bytes) -> Union[tuple, None]:
+    """解析 WAV：返回 (pcm_bytes, sample_rate, channels, bits)；非法返回 None。"""
+    import struct
+
+    if len(wav_bytes) < 44 or wav_bytes[:4] != b"RIFF" or wav_bytes[8:12] != b"WAVE":
+        return None
+    pos = 12
+    fmt = None
+    pcm = None
+    while pos + 8 <= len(wav_bytes):
+        chunk_id = wav_bytes[pos : pos + 4]
+        chunk_size = struct.unpack("<I", wav_bytes[pos + 4 : pos + 8])[0]
+        body = wav_bytes[pos + 8 : pos + 8 + chunk_size]
+        if chunk_id == b"fmt ":
+            _, channels, rate = struct.unpack("<HHI", body[:8])
+            bits = struct.unpack("<H", body[14:16])[0]
+            fmt = (rate, channels, bits)
+        elif chunk_id == b"data":
+            pcm = body
+        pos += 8 + chunk_size + (chunk_size & 1)
+    if fmt is None or pcm is None:
+        return None
+    return pcm, fmt[0], fmt[1], fmt[2]
+
+
+def _build_wav(pcm: bytes, rate: int, channels: int, bits: int) -> bytes:
+    """PCM → 标准 44 字节头 WAV。"""
+    import struct
+
+    byte_rate = rate * channels * bits // 8
+    block_align = channels * bits // 8
+    return (
+        b"RIFF"
+        + struct.pack("<I", 36 + len(pcm))
+        + b"WAVEfmt "
+        + struct.pack("<IHHIIHH", 16, 1, channels, rate, byte_rate, block_align, bits)
+        + b"data"
+        + struct.pack("<I", len(pcm))
+        + pcm
+    )
+
+
 def _volcano_tts_one_sentence(
     sentence: str, voice_type: str, voice_rate: float, appid: str, token: str
 ) -> Union[tuple, None]:
-    """单句合成：返回 (mp3_bytes, duration_ms)；两次重试后仍失败返回 None。"""
+    """单句合成（wav）：返回 (pcm_bytes, rate, channels, bits)；两次重试后仍失败返回 None。
+
+    ⚠️ 必须 wav 不能 mp3：mp3 编码器每段帧填充使真实解码时长比 addition.duration
+    多 ~100ms，逐句累计后字幕漂移 1s+（2026-07-13 silencedetect 实测），PCM 按
+    样本数计时零误差。
+    """
     import uuid as _uuid
 
     payload = {
@@ -255,7 +302,7 @@ def _volcano_tts_one_sentence(
         "user": {"uid": "wenshan"},
         "audio": {
             "voice_type": voice_type,
-            "encoding": "mp3",
+            "encoding": "wav",
             "speed_ratio": voice_rate,
         },
         "request": {
@@ -280,8 +327,12 @@ def _volcano_tts_one_sentence(
                 )
                 payload["request"]["reqid"] = str(_uuid.uuid4())
                 continue
-            duration_ms = int(float((data.get("addition") or {}).get("duration") or 0))
-            return base64.b64decode(data["data"]), duration_ms
+            parsed = _parse_wav_pcm(base64.b64decode(data["data"]))
+            if parsed is None:
+                logger.error("volcano tts wav parse failed")
+                payload["request"]["reqid"] = str(_uuid.uuid4())
+                continue
+            return parsed
         except Exception as e:  # noqa: BLE001
             logger.error(f"volcano tts sentence exception (try {attempt + 1}): {e}")
             payload["request"]["reqid"] = str(_uuid.uuid4())
@@ -317,45 +368,36 @@ def volcano_tts(
     if not sentences:
         return None
 
-    audio_parts = []
-    durations_ms = []
+    pcm_parts = []
+    fmt = None  # (rate, channels, bits)
     for sentence in sentences:
         result = _volcano_tts_one_sentence(sentence, voice_type, voice_rate, appid, token)
         if result is None:
             logger.error(f"volcano tts sentence failed, fallback whole task: {sentence[:30]}")
             return None
-        part, duration_ms = result
-        audio_parts.append(part)
-        durations_ms.append(duration_ms)
+        pcm, rate, channels, bits = result
+        if fmt is None:
+            fmt = (rate, channels, bits)
+        elif fmt != (rate, channels, bits):
+            logger.error(f"volcano tts wav fmt mismatch: {fmt} vs {(rate, channels, bits)}")
+            return None
+        pcm_parts.append(pcm)
 
     try:
+        rate, channels, bits = fmt
+        byte_rate = rate * channels * bits // 8
         ensure_file_path_exists(voice_file)
+        # voice_file 扩展名固定 .mp3 但内容写 WAV——ffmpeg/moviepy 按 RIFF 头嗅探，扩展名不影响解码
         with open(voice_file, "wb") as f:
-            f.write(b"".join(audio_parts))  # 同参数 mp3 帧流拼接，ffmpeg/moviepy 解码兼容
-        from moviepy import AudioFileClip
+            f.write(_build_wav(b"".join(pcm_parts), rate, channels, bits))
 
-        clip = AudioFileClip(voice_file)
-        total_100ns = max(int(clip.duration * 10_000_000), 1)
-        clip.close()
-
-        # duration 偶发缺失（=0）时按字符比例从总长补齐该句，避免 offset 塌缩
-        if any(d <= 0 for d in durations_ms):
-            total_chars = sum(len(s) for s in sentences) or 1
-            est_total_ms = total_100ns / 10_000
-            durations_ms = [
-                d if d > 0 else int(est_total_ms * len(s) / total_chars)
-                for d, s in zip(durations_ms, sentences)
-            ]
-
+        # 字幕偏移 = PCM 样本时长精确累计（100ns 单位），零累计误差
         sub_maker = ensure_legacy_submaker_fields(SubMaker())
         sub_maker.subs = []
         sub_maker.offset = []
         current = 0
-        for index, (sentence, duration_ms) in enumerate(zip(sentences, durations_ms)):
-            if index == len(sentences) - 1:
-                end = total_100ns  # 末句兜底吃掉拼接/取整误差
-            else:
-                end = min(current + duration_ms * 10_000, total_100ns)
+        for sentence, pcm in zip(sentences, pcm_parts):
+            end = current + int(len(pcm) * 10_000_000 / byte_rate)
             sub_maker.subs.append(sentence)
             sub_maker.offset.append((current, end))
             current = end
