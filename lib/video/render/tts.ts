@@ -26,9 +26,18 @@ export interface VolcanoTtsOpts {
   token: string;
   /** 裸音色名（不带 volcano: 前缀），如 zh_male_wennuanahu_uranus_bigtts */
   voiceType: string;
+  /**
+   * 火山 TTS 集群。豆包大模型音色（`*_uranus_bigtts`）必须用 `volcano_icl_concurr`，
+   * 不是老 TTS 的 `volcano_tts`——用错报 code=3001 invalid request（2026-07-14 线上踩坑，
+   * MPT config.toml `[app.volcano_tts] cluster` 就是 volcano_icl_concurr）。默认对齐大模型音色。
+   */
+  cluster?: string;
   speedRatio?: number;
   fetchFn?: typeof fetch;
 }
+
+/** 豆包大模型音色的默认集群（见 VolcanoTtsOpts.cluster 注释） */
+const DEFAULT_CLUSTER = "volcano_icl_concurr";
 
 export interface TtsOutput {
   wav: Buffer;
@@ -70,7 +79,7 @@ async function synthesizeSentence(sentence: string, opts: VolcanoTtsOpts): Promi
           authorization: `Bearer;${opts.token}`,
         },
         body: JSON.stringify({
-          app: { appid: opts.appid, token: opts.token, cluster: "volcano_tts" },
+          app: { appid: opts.appid, token: opts.token, cluster: opts.cluster ?? DEFAULT_CLUSTER },
           user: { uid: "wenshan" },
           audio: {
             voice_type: opts.voiceType,

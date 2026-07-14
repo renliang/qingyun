@@ -74,4 +74,13 @@ describe("synthesizeVolcano", () => {
   it("口播稿分句后为空 → throw", async () => {
     await expect(synthesizeVolcano("，。！", { ...OPTS, fetchFn: okFetch() })).rejects.toThrow(/为空/);
   });
+
+  it("默认集群 volcano_icl_concurr（豆包大模型音色必需，用 volcano_tts 报 3001）；opts.cluster 可覆盖", async () => {
+    const fetchFn = okFetch();
+    await synthesizeVolcano("你好。", { ...OPTS, fetchFn });
+    expect(JSON.parse(String((fetchFn.mock.calls[0][1] as RequestInit).body)).app.cluster).toBe("volcano_icl_concurr");
+    const fetchFn2 = okFetch();
+    await synthesizeVolcano("你好。", { ...OPTS, cluster: "volcano_tts", fetchFn: fetchFn2 });
+    expect(JSON.parse(String((fetchFn2.mock.calls[0][1] as RequestInit).body)).app.cluster).toBe("volcano_tts");
+  });
 });

@@ -71,7 +71,12 @@ export async function renderVideo(req: RenderRequest, deps: RenderDeps = {}): Pr
   const voiceType = req.voice.startsWith("volcano:") ? req.voice.slice("volcano:".length) : req.voice;
 
   const t0 = Date.now();
-  const tts = await synthesizeVolcano(req.script, { appid, token, voiceType, fetchFn: deps.fetchFn });
+  const tts = await synthesizeVolcano(req.script, {
+    appid, token, voiceType,
+    // 集群默认 volcano_icl_concurr（豆包大模型音色必需）；env 可覆盖，见 tts.ts DEFAULT_CLUSTER
+    cluster: process.env.VOLCANO_TTS_CLUSTER || undefined,
+    fetchFn: deps.fetchFn,
+  });
   console.info(`[video-render] TTS 完成 sentences=${tts.timings.length} durationMs=${Math.round(tts.durationMs)} ms=${Date.now() - t0}`);
 
   const workdir = await fs.mkdtemp(path.join(os.tmpdir(), "vid-render-"));

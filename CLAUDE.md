@@ -73,9 +73,26 @@ pnpm db:migrate    # drizzle-kit + better-sqlite3
 
 ### 一行 SSH
 
+Mac（原环境）：
+
 ```bash
 ssh -i /Users/edy/Downloads/renliangbj.pem -o StrictHostKeyChecking=accept-new ubuntu@140.143.168.131 '<cmd>'
 ```
+
+**Windows 本机（C:\Users\mailr，2026-07-14 起）**：私钥 `C:\Users\mailr\Downloads\windows.pem`（RSA，腾讯云密钥对 `lhkp-mjmx4yys`，用户 2026-07-14 重绑）。这台机连服务器有**两个必踩的坑**：
+
+1. **key 权限**：Windows NTFS 上 `chmod 600` 不生效，ssh 会因权限过开放拒绝加载私钥（报 `type -1` / `Permission denied (publickey)`）。**必须先把 key 复制到 `/tmp` 再 chmod**：`cp /c/Users/mailr/Downloads/windows.pem /tmp/wk.pem && chmod 600 /tmp/wk.pem`，之后 `-i /tmp/wk.pem`。
+2. **Clash 绕海外致 SSH 不通**：本机挂 Clash（TUN 模式，端口 `127.0.0.1:7897`，海外出口 `66.90.99.58`）时，SSH 到国内服务器 22 会被绕到海外节点，卡在 `Connection timed out during banner exchange`（TCP 22 通、curl 443 通，唯独 SSH banner 收不到就是这个）。判断：`curl -s ifconfig.me` 出口是不是海外 IP、`/dev/tcp/127.0.0.1/7897` 是否开着。**两种解**：① 关掉 Clash 走裸网络直连（出口变国内 IP 即通）；② Clash 加规则 `IP-CIDR,140.143.168.131/32,DIRECT` 后走代理：SSH 加 `-o ProxyCommand='connect -H 127.0.0.1:7897 %h %p'`（`connect` 是 Git Bash 自带 `/mingw64/bin/connect`）。
+
+RSA key + OpenSSH 10.x 默认禁 ssh-rsa(SHA-1)，需加 `-o PubkeyAcceptedKeyTypes=+ssh-rsa`。完整一行（Clash 常开、已配 DIRECT 规则时）：
+
+```bash
+ssh -o ProxyCommand='connect -H 127.0.0.1:7897 %h %p' -i /tmp/wk.pem \
+  -o IdentitiesOnly=yes -o PubkeyAcceptedKeyTypes=+ssh-rsa \
+  -o StrictHostKeyChecking=accept-new ubuntu@140.143.168.131 '<cmd>'
+```
+
+关掉 Clash 时去掉 `-o ProxyCommand=...` 那段即可（裸网络直连）。腾讯云控制台侧还有两条不依赖本机网络的通道：实例「登录」开 **OrcaTerm**（TAT 免密），或「执行命令」页跑非交互脚本（都从腾讯云内网连服务器，不受本机 Clash 影响）。
 
 ### 推改动 + 重建（rsync 全量，最稳）
 
