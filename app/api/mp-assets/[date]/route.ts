@@ -45,11 +45,16 @@ export async function GET(
     return new NextResponse(null, { status: 404 });
   }
 
-  const common = {
+  const common: Record<string, string> = {
     "content-type": type,
     "cache-control": "private, max-age=3600",
     "accept-ranges": "bytes",
   };
+  // dl=1：强制下载而非浏览器 inline 播放（钉钉素材「下载视频」链接用；
+  // 封面预览图不带 dl，仍 inline 显示。filename 用产物 basename，含日期+线别后缀）
+  if (url.searchParams.get("dl") === "1") {
+    common["content-disposition"] = `attachment; filename="${rel.split("/").pop()}"`;
+  }
 
   const range = req.headers.get("range");
   // 所有视频变体（video / xz-video）都支持单段 Range：<video> 拖进度条必需

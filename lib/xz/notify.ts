@@ -37,7 +37,8 @@ export function buildXzAssetsMarkdown(row: XzAssetRow): { title: string; text: s
     `**TOP3：${top3}**${row.degraded ? "（⚠️ AI 降级，建议后台重生成）" : ""} · 视频 ${row.video_path ? "✓" : "✗ 未生成，可去后台重试"}`,
     `![星座榜封面](${asset("xz-cover")})`,
   ];
-  if (row.video_path) lines.push(`- [下载视频 mp4](${asset("xz-video")})`);
+  // 下载类链接带 &dl=1：强制浏览器下载而非 inline 播放（route Content-Disposition: attachment）
+  if (row.video_path) lines.push(`- [下载视频 mp4](${asset("xz-video")}&dl=1)`);
 
   return { title: `问山星座榜素材 ${row.date}`, text: lines.join("\n\n") };
 }

@@ -33,8 +33,9 @@ export function buildDailyAssetsMarkdown(row: AssetRow): { title: string; text: 
     `**${row.ganzhi}日** · 文章 ✓${row.degraded ? "（⚠️ AI 降级，建议后台重生成）" : ""} · 视频 ${row.video_path ? "✓" : "✗ 未生成，可去后台重试"}`,
   ];
   if (row.card_image_path) lines.push(`![卡片](${asset("card")})`);
-  if (row.video_path) lines.push(`- [下载视频 mp4](${asset("video")})`);
-  if (row.xhs_image_path) lines.push(`- [下载小红书竖图](${asset("xhs")})`);
+  // 下载类链接带 &dl=1：强制浏览器下载而非 inline 打开（route Content-Disposition: attachment）
+  if (row.video_path) lines.push(`- [下载视频 mp4](${asset("video")}&dl=1)`);
+  if (row.xhs_image_path) lines.push(`- [下载小红书竖图](${asset("xhs")}&dl=1)`);
 
   return { title: `问山日运素材 ${row.date}`, text: lines.join("\n\n") };
 }

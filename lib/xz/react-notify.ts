@@ -34,7 +34,8 @@ export function buildReactAssetsMarkdown(row: XzReactAssetRow): { title: string;
     `**主题：十二星座遇到「${row.topic}」**${row.degraded ? "（⚠️ AI 降级，建议后台重生成）" : ""} · 视频 ${row.video_path ? "✓" : "✗ 未生成，可去后台重试"}`,
     `![反应梗封面](${asset("xreact-cover")})`,
   ];
-  if (row.video_path) lines.push(`- [下载视频 mp4](${asset("xreact-video")})`);
+  // 下载类链接带 &dl=1：强制浏览器下载而非 inline 播放（route Content-Disposition: attachment）
+  if (row.video_path) lines.push(`- [下载视频 mp4](${asset("xreact-video")}&dl=1)`);
 
   return { title: `问山星座反应梗素材 ${row.date}`, text: lines.join("\n\n") };
 }

@@ -99,6 +99,19 @@ describe("GET /api/mp-assets/[date]", () => {
     expect(String(vi.mocked(fs.readFile).mock.calls[1][0]).replace(/\\/g, "/")).toContain(`data/videos/${DATE}-xzreact.mp4`);
   });
 
+  it("dl=1 → Content-Disposition attachment（钉钉下载链接强制下载而非 inline 播放）", async () => {
+    vi.mocked(fs.readFile).mockResolvedValue(Buffer.from("0123456789"));
+    const r = await call(`v=xreact-video&token=${assetToken(DATE)}&dl=1`);
+    expect(r.headers.get("content-disposition")).toBe(`attachment; filename="${DATE}-xzreact.mp4"`);
+    // 带 Range 的下载分段同样带 attachment
+    const r2 = await call(`v=video&token=${assetToken(DATE)}&dl=1`, { range: "bytes=2-5" });
+    expect(r2.status).toBe(206);
+    expect(r2.headers.get("content-disposition")).toBe(`attachment; filename="${DATE}.mp4"`);
+    // 不带 dl → 无 disposition（inline，admin <video> 正常播放）
+    const r3 = await call(`v=video&token=${assetToken(DATE)}`);
+    expect(r3.headers.get("content-disposition")).toBeNull();
+  });
+
   it("文件缺失 → 404", async () => {
     vi.mocked(fs.readFile).mockRejectedValue(Object.assign(new Error("ENOENT"), { code: "ENOENT" }));
     expect((await call(`v=video&token=${assetToken(DATE)}`)).status).toBe(404);
