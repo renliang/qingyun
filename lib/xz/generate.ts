@@ -121,7 +121,7 @@ export async function generateXzVideo(date: string, opts: XzGenerateOpts = {}): 
       seed: date,
       voice: process.env.XZ_TTS_VOICE ?? DEFAULT_XZ_VOICE,
       bgmPath: pickBgm(date),
-      bgmVolume: 0.25,
+      bgmVolume: 0.4,
     });
 
     // 榜单封面卡烧进首帧（快手/视频号取首帧当封面）。

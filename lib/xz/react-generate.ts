@@ -113,7 +113,7 @@ export async function generateReactVideo(date: string, opts: ReactGenerateOpts =
       seed: `${date}#react`,
       voice: process.env.XZ_REACT_TTS_VOICE ?? DEFAULT_REACT_VOICE,
       bgmPath: pickReactBgm(date),
-      bgmVolume: 0.25,
+      bgmVolume: 0.4,
     });
 
     // 反应梗封面卡烧进首帧（快手/视频号取首帧当封面）。

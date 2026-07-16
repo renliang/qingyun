@@ -32,9 +32,10 @@ export interface ComposeOpts {
 const W = 1080;
 const H = 1920;
 const FPS = 30;
-/** zoompan 上采样倍率：先放大再推镜，避免运镜画质糊 */
-const KB_W = 1620;
-const KB_H = 2880;
+/** 正方形/非竖屏图片素材：前景缩到占满宽度（FG 见方）居中，上下露放大模糊的同图背景填满 9:16，
+ *  主体不裁、无黑边。前景 zoompan 上采样 FG_KB 见方避免推镜糊（同旧逻辑）。 */
+const FG = 1080;
+const FG_KB = 1620;
 
 const IMAGE_EXTS = [".jpg", ".jpeg", ".png"];
 
@@ -116,11 +117,14 @@ export function buildComposeArgs(o: ComposeOpts): string[] {
   const chains: string[] = [];
   o.clips.forEach((clip, k) => {
     if (clip.kind === "image") {
-      // 先上采样再 zoompan（d=1：每输入帧出 1 帧，on 随播放推进 → 慢推运镜）
+      // 模糊背景填充：正方形/非竖屏图不裁主体——前景缩到占满宽度居中（zoompan 慢推运镜），
+      // 背景用同图放大裁满 9:16 再 boxblur，上下露背景。split 复制输入两路，overlay 居中合成。
       chains.push(
-        `[${k}:v]scale=${KB_W}:${KB_H}:force_original_aspect_ratio=increase,crop=${KB_W}:${KB_H},` +
-          `zoompan=z='min(1+0.0008*on,1.12)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=${FPS},` +
-          `setsar=1,format=yuv420p[c${k}]`,
+        `[${k}:v]split=2[bg${k}][fg${k}];` +
+          `[bg${k}]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},boxblur=20:2,setsar=1[bb${k}];` +
+          `[fg${k}]scale=${FG_KB}:${FG_KB}:force_original_aspect_ratio=increase,crop=${FG_KB}:${FG_KB},` +
+          `zoompan=z='min(1+0.0008*on,1.12)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${FG}x${FG}:fps=${FPS},setsar=1[ff${k}];` +
+          `[bb${k}][ff${k}]overlay=(W-w)/2:(H-h)/2,format=yuv420p[c${k}]`,
       );
     } else {
       chains.push(

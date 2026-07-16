@@ -59,12 +59,15 @@ describe("buildComposeArgs", () => {
     expect(s).toContain("-t 7.500");
   });
 
-  it("filter_complex：逐素材缩放裁剪 1080×1920、图片走 zoompan、concat 后烧 ASS", () => {
+  it("filter_complex：视频缩裁 1080×1920、图片模糊背景填充+前景 zoompan、concat 后烧 ASS", () => {
     const args = buildComposeArgs(base);
     const fc = args[args.indexOf("-filter_complex") + 1];
     expect(fc).toContain("[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920");
-    expect(fc).toContain("[1:v]scale=1620:2880");
+    // 图片：split 两路 → 背景 boxblur + 前景 zoompan → overlay 居中，主体不裁不留黑边
+    expect(fc).toContain("[1:v]split=2[bg1][fg1]");
+    expect(fc).toContain("boxblur=20:2");
     expect(fc).toContain("zoompan=");
+    expect(fc).toContain("[bb1][ff1]overlay=(W-w)/2:(H-h)/2,format=yuv420p[c1]");
     expect(fc).toContain("[c0][c1]concat=n=2:v=1:a=0[body]");
     expect(fc).toContain("[body]ass=filename='/w/subs.ass'[vout]");
   });

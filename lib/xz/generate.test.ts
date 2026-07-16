@@ -90,7 +90,7 @@ describe("generateXzVideo", () => {
       materials: ["/app/mpt-materials/xingzuo-01.jpg"],
       seed: TEST_DATE,
       voice: expect.stringMatching(/^volcano:/),
-      bgmVolume: 0.25,
+      bgmVolume: 0.4,
       outPath: path.join(process.cwd(), `data/videos/${TEST_DATE}-xz.mp4.tmp`),
     }));
     const bgmPath = (render.mock.calls[0][0] as RenderRequest).bgmPath!;

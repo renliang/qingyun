@@ -79,7 +79,7 @@ describe("generateReactVideo", () => {
       materials: ["/app/mpt-materials/xingzuo-01.jpg"],
       seed: `${TEST_DATE}#react`,
       voice: expect.stringMatching(/xiaohe/),
-      bgmVolume: 0.25,
+      bgmVolume: 0.4,
       outPath: path.join(process.cwd(), `data/videos/${TEST_DATE}-xzreact.mp4.tmp`),
     }));
     const row = getRow(TEST_DATE);
