@@ -30,7 +30,7 @@ pnpm db:migrate    # drizzle-kit + better-sqlite3
 | Container | `qingyun-ai`（`docker compose ... ps`），镜像 `occult-qingyun:latest` |
 | 端口 | `0.0.0.0:3100:3000`（主机 3100→容器 3000；本机无其他业务） |
 | 数据卷 | `~/occult/data:/app/data`（uid=1001；这台机 uid=1001 恰好是系统自带 `lighthouse` 用户，`ls` 显示 lighthouse 属主即正确） |
-| 公网 | **https://www.wenshanai.com（主入口，2026-07-09 起）**。本机 nginx 直接终结 TLS（`/etc/nginx/sites-available/wenshanai`，TrustAsia 证书 2027-01-23 到期），反代 127.0.0.1:3100。⚠️ **域名未备案**：2026-07-09 下午起观测到腾讯云对该 SNI **间歇性 RST**（用户浏览器可达、curl/海外经常被重置）——因此跑**双入口混合模式**：middleware 收口 301 只对裸域/demo.aifuturex.com 生效，**IP:3100 刻意不 301**（逃生入口，备案通过后在 middleware LEGACY_HOSTS 加回两个 IP）；`.env.prod`：`PUBLIC_BASE_URL=https://www.wenshanai.com` + `COOKIE_SECURE=false`（IP http 入口要能种 cookie） |
+| 公网 | **https://www.wenshanai.com（主入口，2026-07-09 起）**。本机 nginx 直接终结 TLS（`/etc/nginx/sites-available/wenshanai`，TrustAsia 证书 2027-01-23 到期），反代 127.0.0.1:3100。✅ **2026-07-15 备案通过**，腾讯云对该 SNI 的间歇性 RST 已解除（海外 curl 5/5 通）。2026-07-09～07-15 未备案期间域名 443 被 RST，曾跑**双入口混合模式**（middleware 刻意不收口 IP:3100 当逃生入口 + `COOKIE_SECURE=false`）——**该妥协已撤销**：middleware `LEGACY_HOSTS` 恢复收口两个 IP + 裸域 + demo.aifuturex.com → 301 到 www；`.env.prod`：`PUBLIC_BASE_URL=https://www.wenshanai.com` + `COOKIE_SECURE=true` |
 
 ⚠️ Lighthouse 防火墙需放通入站 TCP **3100**（控制台「防火墙」页，非 CVM 安全组）。
 
@@ -124,7 +124,7 @@ curl -sS https://www.wenshanai.com/api/healthz
 ## 3. 已知坑 / 反复踩
 
 1. **`conversationId: null` 必须用 `.nullish()` 不是 `.optional()`** — 4 个 route schema：`/api/chat`、`/api/divination/{qianwen,bazi,meihua}`。ChatWindow 首次会话显式传 `null`，`.optional()` 只接 string|undefined 会 400。dream 路由是手解析 typeof 的不受影响。
-2. **Cookie secure flag** 走 `lib/auth/cookie-flags.ts` 的 `shouldSecureCookie()`。2026-07-09 起双入口混合模式：`.env.prod` 保留 `COOKIE_SECURE=false`——IP:3100 http 逃生入口要能登录。备案通过、IP 收口 301 恢复后再删掉改回 secure=true。
+2. **Cookie secure flag** 走 `lib/auth/cookie-flags.ts` 的 `shouldSecureCookie()`。2026-07-15 域名备案通过、IP 入口已 301 收口 → `.env.prod` 恢复 `COOKIE_SECURE=true`。（2026-07-09～07-15 未备案期间曾设 `false`，为的是让 IP:3100 http 逃生入口能种 cookie；该妥协已随备案撤销。）
 3. **腾讯云防火墙/安全组 :3100** 必须放通入站 TCP `0.0.0.0/0 → 3100`。现机是 Lighthouse，走控制台「防火墙」页（不是 CVM 安全组）。出现"内部 healthz 200，外部 timeout 000"就是防火墙没生效（不是 docker / iptables 的问题）。
 4. **AI 网关** 用 `lib/ai/gateway.ts` 抽象，env 优先级 `AI_GATEWAY_* > DEEPSEEK_* > 默认`。线上是火山方舟 ARK：
    - `AI_GATEWAY_BASE_URL=https://ark.cn-beijing.volces.com/api/v3`

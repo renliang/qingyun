@@ -94,9 +94,16 @@ describe("middleware", () => {
 
   // ===== 域名收口：旧 IP / 旧域名 host 301 到 www.wenshanai.com（spec A3，2026-07-09 恢复）=====
 
-  it("IP host（140.143.168.131:3100）不收口（域名备案拦截期唯一可用入口）", () => {
+  it("IP host（140.143.168.131:3100）→ 301 收口到 www（2026-07-15 备案通过后恢复）", () => {
     const r = middleware(reqAtHost("140.143.168.131:3100", "/s/7?d=career"));
-    expect(r.headers.get("x-middleware-next")).toBe("1");
+    expect(r.status).toBe(301);
+    expect(r.headers.get("location")).toBe("https://www.wenshanai.com/s/7?d=career");
+  });
+
+  it("老机 IP host（101.32.221.117:3100）→ 301 收口（历史链接兜底）", () => {
+    const r = middleware(reqAtHost("101.32.221.117:3100", "/s/7"));
+    expect(r.status).toBe(301);
+    expect(r.headers.get("location")).toBe("https://www.wenshanai.com/s/7");
   });
 
   it("旧域名 demo.aifuturex.com → 301 到新域名同路径", () => {

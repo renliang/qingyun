@@ -19,11 +19,13 @@ import { SESSION_COOKIE_KEY } from "@/lib/auth/session";
  * 常量而非 env：middleware 跑在 edge runtime，且这两个值变更频率 = 换机/换域名频率。
  */
 const LEGACY_HOSTS = new Set([
-  // ⚠️ 两个 IP host 暂不收口（2026-07-09 下午）：wenshanai.com 未备案被腾讯云
-  // SNI 拦截（443 RST），IP:3100 是唯一可用入口，301 过去等于整站自杀。
-  // 备案通过后把 "101.32.221.117:3100"、"140.143.168.131:3100" 加回来。
   "demo.aifuturex.com",
   "wenshanai.com", // 裸域归一到 www
+  // 2026-07-15 www.wenshanai.com 备案通过、腾讯云 SNI 拦截解除 → IP 入口恢复收口。
+  // （2026-07-09～07-15 期间这两个 IP 刻意不收口：那时域名 443 被 RST，
+  //   IP:3100 是唯一可用的逃生入口，301 过去等于整站自杀。）
+  "101.32.221.117:3100", // 香港老机（已退役；历史签图 QR / 分享链接兜底）
+  "140.143.168.131:3100", // 现机
 ]);
 const CANONICAL_ORIGIN = "https://www.wenshanai.com";
 
